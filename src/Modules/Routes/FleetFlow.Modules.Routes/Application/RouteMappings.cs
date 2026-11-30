@@ -11,7 +11,8 @@ internal static class RouteMappings
         route.Name,
         route.VehicleId,
         route.DriverId,
-        route.Stops.OrderBy(s => s.Order).Select(ToDto).ToList());
+        route.Stops.OrderBy(s => s.Order).Select(ToDto).ToList(),
+        0);
 
     public static StopDto ToDto(this Stop stop) =>
         new(stop.Id, stop.Order, stop.Name, stop.Latitude, stop.Longitude, stop.ScheduledTime);
