@@ -1,0 +1,95 @@
+using FleetFlow.Modules.Routes.Contracts.Passengers;
+using FleetFlow.Modules.Routes.Domain;
+using FleetFlow.Modules.Routes.Infrastructure.Persistence;
+using Microsoft.EntityFrameworkCore;
+
+namespace FleetFlow.Modules.Routes.Application;
+
+/// <summary>Casos de uso de pasajeros por parada (spec 004). El filtro global limita a la empresa actual.</summary>
+internal sealed class PassengerService(RoutesDbContext db, TimeProvider timeProvider)
+{
+    public const int MaxNameLength = 100;
+
+    public async Task<ServiceResult<IReadOnlyList<PassengerDto>>> ListAsync(Guid routeId, CancellationToken ct)
+    {
+        var route = await FindRouteAsync(routeId, ct);
+        if (route is null)
+        {
+            return ServiceResult<IReadOnlyList<PassengerDto>>.NotFound();
+        }
+
+        var passengers = await db.Passengers.AsNoTracking().Where(p => p.RouteId == routeId).ToListAsync(ct);
+        return ServiceResult<IReadOnlyList<PassengerDto>>.Ok(passengers
+            .Select(p => p.ToDto(route))
+            .OrderBy(p => p.StopOrder)
+            .ThenBy(p => p.FullName, StringComparer.CurrentCulture)
+            .ToList());
+    }
+
+    public async Task<ServiceResult<PassengerDto>> CreateAsync(Guid routeId, SavePassengerRequest request, CancellationToken ct)
+    {
+        var route = await FindRouteAsync(routeId, ct);
+        if (route is null)
+        {
+            return ServiceResult<PassengerDto>.NotFound();
+        }
+
+        if (Validate(route, request) is { } invalid)
+        {
+            return invalid;
+        }
+
+        var passenger = Passenger.Create(route.TenantId, route.Id, request.StopId, request.FullName!);
+        db.Passengers.Add(passenger);
+        await db.SaveChangesAsync(ct);
+        return ServiceResult<PassengerDto>.Ok(passenger.ToDto(route));
+    }
+
+    public async Task<ServiceResult<PassengerDto>> UpdateAsync(Guid routeId, Guid passengerId, SavePassengerRequest request, CancellationToken ct)
+    {
+        var route = await FindRouteAsync(routeId, ct);
+        var passenger = await db.Passengers.FirstOrDefaultAsync(p => p.Id == passengerId && p.RouteId == routeId, ct);
+        if (route is null || passenger is null)
+        {
+            return ServiceResult<PassengerDto>.NotFound();
+        }
+
+        if (Validate(route, request) is { } invalid)
+        {
+            return invalid;
+        }
+
+        passenger.Update(request.StopId, request.FullName!);
+        await db.SaveChangesAsync(ct);
+        return ServiceResult<PassengerDto>.Ok(passenger.ToDto(route));
+    }
+
+    public async Task<ServiceResult<PassengerDto>> DeleteAsync(Guid routeId, Guid passengerId, CancellationToken ct)
+    {
+        var route = await FindRouteAsync(routeId, ct);
+        var passenger = await db.Passengers.FirstOrDefaultAsync(p => p.Id == passengerId && p.RouteId == routeId, ct);
+        if (route is null || passenger is null)
+        {
+            return ServiceResult<PassengerDto>.NotFound();
+        }
+
+        passenger.Delete(timeProvider.GetUtcNow());
+        await db.SaveChangesAsync(ct);
+        return ServiceResult<PassengerDto>.Ok(passenger.ToDto(route));
+    }
+
+    private Task<Route?> FindRouteAsync(Guid routeId, CancellationToken ct) =>
+        db.Routes.AsNoTracking().Include(r => r.Stops).FirstOrDefaultAsync(r => r.Id == routeId, ct);
+
+    private static ServiceResult<PassengerDto>? Validate(Route route, SavePassengerRequest request)
+    {
+        if (string.IsNullOrWhiteSpace(request.FullName) || request.FullName.Trim().Length > MaxNameLength)
+        {
+            return ServiceResult<PassengerDto>.Invalid("FullName", $"El nombre es obligatorio (máx. {MaxNameLength}).");
+        }
+
+        return route.Stops.Any(s => s.Id == request.StopId)
+            ? null
+            : ServiceResult<PassengerDto>.Invalid("StopId", "La parada no pertenece a esta ruta.");
+    }
+}

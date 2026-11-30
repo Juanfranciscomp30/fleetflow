@@ -1,0 +1,66 @@
+using FleetFlow.Modules.Routes.Application;
+using FleetFlow.Modules.Routes.Contracts.Passengers;
+using FleetFlow.Modules.Routes.Contracts.Trips;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Routing;
+
+namespace FleetFlow.Modules.Routes.Api;
+
+/// <summary>Endpoints de pasajeros y viajes bajo /api/routes (spec 004).</summary>
+internal static class TripEndpoints
+{
+    public static void MapPassengerEndpoints(this RouteGroupBuilder routes)
+    {
+        var group = routes.MapGroup("/{routeId:guid}/passengers")
+            .RequireAuthorization(RoutesModule.ManageRoutesPolicy);
+
+        group.MapGet("/", async (Guid routeId, PassengerService service, CancellationToken ct) =>
+            ToHttp(await service.ListAsync(routeId, ct), TypedResults.Ok));
+
+        group.MapPost("/", async (Guid routeId, SavePassengerRequest request, PassengerService service, CancellationToken ct) =>
+            ToHttp(await service.CreateAsync(routeId, request, ct), p => TypedResults.Created($"/api/routes/{routeId}/passengers/{p.Id}", p)));
+
+        group.MapPut("/{passengerId:guid}", async (Guid routeId, Guid passengerId, SavePassengerRequest request, PassengerService service, CancellationToken ct) =>
+            ToHttp(await service.UpdateAsync(routeId, passengerId, request, ct), TypedResults.Ok));
+
+        group.MapDelete("/{passengerId:guid}", async (Guid routeId, Guid passengerId, PassengerService service, CancellationToken ct) =>
+            ToHttp(await service.DeleteAsync(routeId, passengerId, ct), _ => TypedResults.NoContent()));
+    }
+
+    public static void MapTripEndpoints(this RouteGroupBuilder routes)
+    {
+        routes.MapGet("/mine", async (TripService service, CancellationToken ct) => TypedResults.Ok(await service.MyRoutesAsync(ct)))
+            .RequireAuthorization(RoutesModule.DriveRoutesPolicy);
+
+        routes.MapPost("/{routeId:guid}/trips", async (Guid routeId, TripService service, CancellationToken ct) =>
+                ToHttp(await service.StartAsync(routeId, ct), t => TypedResults.Created($"/api/routes/trips/{t.Id}", t)))
+            .RequireAuthorization(RoutesModule.OperateTripsPolicy);
+
+        var trips = routes.MapGroup("/trips");
+
+        trips.MapGet("/active", async (TripService service, CancellationToken ct) => TypedResults.Ok(await service.ActiveAsync(ct)))
+            .RequireAuthorization(RoutesModule.ManageRoutesPolicy);
+
+        var trip = trips.MapGroup("/{tripId:guid}").RequireAuthorization(RoutesModule.OperateTripsPolicy);
+
+        trip.MapGet("/", async (Guid tripId, TripService service, CancellationToken ct) =>
+            ToHttp(await service.GetAsync(tripId, ct), TypedResults.Ok));
+
+        trip.MapPost("/boardings", async (Guid tripId, RecordBoardingRequest request, TripService service, CancellationToken ct) =>
+            ToHttp(await service.RecordAsync(tripId, request, ct), TypedResults.Ok));
+
+        trip.MapPost("/finish", async (Guid tripId, TripService service, CancellationToken ct) =>
+            ToHttp(await service.FinishAsync(tripId, ct), TypedResults.Ok));
+    }
+
+    private static IResult ToHttp<T>(ServiceResult<T> result, Func<T, IResult> onSuccess)
+        where T : class => result.Failure switch
+    {
+        ServiceFailure.None => onSuccess(result.Value!),
+        ServiceFailure.Invalid => TypedResults.ValidationProblem(result.Errors!),
+        ServiceFailure.NotFound => TypedResults.NotFound(),
+        ServiceFailure.Conflict => TypedResults.Problem(title: "Operación no permitida", detail: result.Detail, statusCode: StatusCodes.Status409Conflict),
+        _ => throw new InvalidOperationException($"Resultado inesperado: {result.Failure}"),
+    };
+}
