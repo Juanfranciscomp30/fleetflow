@@ -1,5 +1,6 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, computed, inject, OnInit, signal } from '@angular/core';
+import { Component, computed, DestroyRef, inject, OnInit, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Observable, Subscription } from 'rxjs';
 import { Icon } from '../../design/icon';
 import { RouteDetail } from '../live-map/tracking.models';
@@ -25,6 +26,7 @@ const STATE_TONES: Record<string, string | null> = { Pending: 'info', Boarded: '
 })
 export class DriverPage implements OnInit {
   private readonly api = inject(DriverTripsService);
+  private readonly destroyRef = inject(DestroyRef);
 
   protected readonly routes = signal<RouteDetail[]>([]);
   protected readonly selectedId = signal<string | null>(null);
@@ -38,6 +40,8 @@ export class DriverPage implements OnInit {
   private tripRequest?: Subscription;
   protected readonly error = signal<string | null>(null);
 
+  /** Botones del viaje desactivados mientras hay una acción en marcha o se vuelve a consultar el viaje. */
+  protected readonly locked = computed(() => this.busy() || this.loadingTrip());
   protected readonly selected = computed(() => this.routes().find((r) => r.id === this.selectedId()) ?? null);
   protected readonly onBoard = computed(() => this.trip()?.passengers.filter((p) => p.state === 'Boarded').length ?? 0);
 
@@ -59,19 +63,46 @@ export class DriverPage implements OnInit {
   });
 
   ngOnInit(): void {
-    this.api.myRoutes().subscribe({
-      next: (routes) => {
-        this.routes.set(routes);
-        this.loading.set(false);
-        if (routes.length > 0) {
-          this.select(routes[0]);
-        }
-      },
-      error: (err: unknown) => {
-        this.loading.set(false);
-        this.error.set(describe(err));
-      },
-    });
+    this.loadRoutes();
+  }
+
+  /**
+   * Pide las rutas del conductor. Si se indica <paramref name="keepRouteId"/> y sigue siendo suya, se queda en ella;
+   * si no, pasa a la primera (o al estado vacío) sin borrar el mensaje de error que explica el cambio.
+   */
+  private loadRoutes(keepRouteId?: string): void {
+    this.api
+      .myRoutes()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (routes) => {
+          this.routes.set(routes);
+          this.loading.set(false);
+          const keep = keepRouteId ? routes.find((r) => r.id === keepRouteId) : undefined;
+          const next = keep ?? routes[0];
+          if (!next) {
+            this.tripRequest?.unsubscribe();
+            this.selectedId.set(null);
+            this.trip.set(null);
+            this.loadingTrip.set(false);
+            return;
+          }
+          if (keepRouteId === undefined) {
+            this.select(next);
+          } else {
+            this.selectedId.set(next.id);
+            if (!keep) {
+              this.trip.set(null);
+            }
+            this.loadCurrent(next.id);
+          }
+        },
+        error: (err: unknown) => {
+          this.loading.set(false);
+          this.loadingTrip.set(false);
+          this.error.set(describe(err));
+        },
+      });
   }
 
   protected select(route: RouteDetail): void {
@@ -125,7 +156,7 @@ export class DriverPage implements OnInit {
     this.tripRequest?.unsubscribe();
     this.loadingTrip.set(true);
     this.tripLoadFailed.set(false);
-    this.tripRequest = this.api.currentTrip(routeId).subscribe({
+    this.tripRequest = this.api.currentTrip(routeId).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (trip) => {
         if (this.selectedId() === routeId) {
           this.trip.set(trip);
@@ -151,7 +182,7 @@ export class DriverPage implements OnInit {
     const routeId = this.selectedId();
     this.busy.set(true);
     this.error.set(null);
-    call.subscribe({
+    call.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (trip) => {
         if (this.selectedId() === routeId) {
           this.trip.set(trip.status === 'InProgress' ? trip : null);
@@ -164,7 +195,14 @@ export class DriverPage implements OnInit {
           return;
         }
         this.error.set(describe(err));
-        if (err instanceof HttpErrorResponse && reloadOn.includes(err.status)) {
+        if (!(err instanceof HttpErrorResponse) || !reloadOn.includes(err.status)) {
+          return;
+        }
+        if (err.status === 404) {
+          // La ruta o el viaje ya no son suyos: se vuelven a pedir sus rutas antes de ofrecer nada.
+          this.loadingTrip.set(true);
+          this.loadRoutes(routeId);
+        } else {
           this.loadCurrent(routeId, options);
         }
       },

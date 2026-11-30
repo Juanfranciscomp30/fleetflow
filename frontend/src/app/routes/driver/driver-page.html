@@ -56,9 +56,9 @@
                   <span class="name">{{ p.fullName }}</span>
                   <span class="badge" [attr.data-tone]="stateTone(p.state)">{{ stateLabel(p.state) }}</span>
                   @if (p.state === 'Pending') {
-                    <button type="button" [disabled]="busy()" (click)="record(p, 'Boarded')">Sube</button>
+                    <button type="button" [disabled]="locked()" (click)="record(p, 'Boarded')">Sube</button>
                   } @else if (p.state === 'Boarded') {
-                    <button type="button" class="secondary" [disabled]="busy()" (click)="record(p, 'Alighted')">Baja</button>
+                    <button type="button" class="secondary" [disabled]="locked()" (click)="record(p, 'Alighted')">Baja</button>
                   }
                 </li>
               }
@@ -69,7 +69,7 @@
         }
 
         <div class="trip-actions">
-          <button type="button" class="danger" [disabled]="busy()" (click)="finish()">Finalizar viaje</button>
+          <button type="button" class="danger" [disabled]="locked()" (click)="finish()">Finalizar viaje</button>
         </div>
       </div>
     } @else if (tripLoadFailed()) {
@@ -80,7 +80,7 @@
     } @else if (!loadingTrip()) {
       <div class="card card-body start">
         <p>{{ route.name }} · {{ route.stops.length }} paradas. No hay ningún viaje en curso.</p>
-        <button type="button" [disabled]="busy()" (click)="start()">Iniciar viaje</button>
+        <button type="button" [disabled]="locked()" (click)="start()">Iniciar viaje</button>
       </div>
     }
   }
