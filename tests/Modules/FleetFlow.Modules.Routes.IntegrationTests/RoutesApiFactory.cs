@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Testcontainers.PostgreSql;
+using Testcontainers.Redis;
 
 namespace FleetFlow.Modules.Routes.IntegrationTests;
 
@@ -15,13 +16,15 @@ namespace FleetFlow.Modules.Routes.IntegrationTests;
 public sealed class RoutesApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
 {
     private readonly PostgreSqlContainer _postgres = new PostgreSqlBuilder("postgres:17-alpine").Build();
+    private readonly RedisContainer _redis = new RedisBuilder("redis:7-alpine").Build();
 
-    public async Task InitializeAsync() => await _postgres.StartAsync();
+    public async Task InitializeAsync() => await Task.WhenAll(_postgres.StartAsync(), _redis.StartAsync());
 
     public new async Task DisposeAsync()
     {
         await base.DisposeAsync();
         await _postgres.DisposeAsync();
+        await _redis.DisposeAsync();
     }
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
@@ -30,8 +33,10 @@ public sealed class RoutesApiFactory : WebApplicationFactory<Program>, IAsyncLif
         builder.UseSetting("ConnectionStrings:fleetflowdb", _postgres.GetConnectionString());
         // Tenants valida al arrancar que exista la clave del JWT (estos tests usan TestAuthHandler).
         builder.UseSetting("Jwt:SigningKey", "clave-de-test-con-al-menos-32-bytes-ok");
-        // Redis no se usa en estos tests; abortConnect=false evita que falle el arranque.
-        builder.UseSetting("ConnectionStrings:redis", "localhost:6379,abortConnect=false");
+        // Redis real: es el backplane de SignalR (spec 007).
+        builder.UseSetting("ConnectionStrings:redis", _redis.GetConnectionString());
+        // El simulador GPS no corre solo: los tests lanzan cada paso a mano (spec 007).
+        builder.UseSetting("Routes:Simulation:Enabled", "false");
 
         builder.ConfigureTestServices(services =>
         {

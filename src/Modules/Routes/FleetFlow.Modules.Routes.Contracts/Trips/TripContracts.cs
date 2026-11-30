@@ -29,4 +29,15 @@ public sealed record TripDto(
     DateTimeOffset? FinishedAt,
     IReadOnlyList<TripPassengerDto> Passengers);
 
-public sealed record ActiveTripDto(Guid Id, Guid RouteId, string RouteName, Guid? VehicleId, Guid? DriverId, DateTimeOffset StartedAt, int PassengersOnBoard);
+/// <summary>Viaje en curso con su última posición conocida (null hasta el primer paso del simulador).</summary>
+public sealed record ActiveTripDto(
+    Guid Id,
+    Guid RouteId,
+    string RouteName,
+    Guid? VehicleId,
+    Guid? DriverId,
+    DateTimeOffset StartedAt,
+    int PassengersOnBoard,
+    double? Latitude = null,
+    double? Longitude = null,
+    DateTimeOffset? PositionAt = null);
