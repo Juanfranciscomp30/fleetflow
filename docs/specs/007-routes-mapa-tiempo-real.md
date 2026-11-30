@@ -1,6 +1,6 @@
 # Spec 007 · GPS simulado y mapa de viajes en tiempo real
 
-- **Estado:** Implementada
+- **Estado:** En curso: API implementada (CA-1 a CA-6); el mapa Angular (CA-7, CA-8) va en la PR siguiente
 - **Módulo:** Routes (+ host y frontend)
 - **Rama:** feature/routes-gps-tiempo-real (API) y feature/routes-mapa-vivo (Angular)
 - **Tests:** `tests/Modules/FleetFlow.Modules.Routes.IntegrationTests/TrackingTests.cs` (CA-1 a CA-6) y `frontend/src/app/routes/live-map/*.spec.ts` (CA-7, CA-8)
