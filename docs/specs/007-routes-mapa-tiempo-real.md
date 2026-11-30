@@ -32,6 +32,9 @@ por defecto) desde `StartedAt`. Al llegar a la última parada se queda en ella. 
 
 **Redis**: si existe la cadena de conexión `redis`, SignalR usa `AddStackExchangeRedis` como backplane.
 
+**JWT en el hub**: el navegador no puede mandar la cabecera `Authorization` por WebSocket, así que el frontend envía el token en
+`?access_token=`. El JWT de Tenants debe leerlo en `OnMessageReceived` para las rutas que empiezan por `/hubs` (pendiente al integrar Tenants).
+
 ## Criterios de aceptación
 
 **CA-1. Posición al iniciar**

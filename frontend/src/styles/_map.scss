@@ -1,0 +1,21 @@
+/* Marcadores de vehículo del mapa en vivo (spec 007). Leaflet los crea fuera de los componentes. */
+.ff-vehicle {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+
+  &__bus {
+    font-size: 22px;
+    line-height: 28px;
+  }
+
+  &__label {
+    padding: 2px 6px;
+    border-radius: 4px;
+    background: var(--ff-accent);
+    color: var(--ff-on-accent);
+    font-size: var(--ff-text-xs);
+    font-weight: 600;
+  }
+}

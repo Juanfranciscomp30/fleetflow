@@ -41,5 +41,12 @@ export const routes: Routes = [
     data: { roles: OFFICE },
     loadComponent: () => import('./billing/invoices/invoices-page').then((m) => m.InvoicesPage),
   },
+  {
+    path: 'mapa',
+    title: 'Mapa · FleetFlow',
+    canActivate: [authGuard],
+    data: { roles: OFFICE },
+    loadComponent: () => import('./routes/live-map/live-map-page').then((m) => m.LiveMapPage),
+  },
   { path: '**', redirectTo: '' },
 ];
