@@ -1,6 +1,6 @@
 # Spec 01 · Tenants: empresas, usuarios y JWT
 
-- **Estado:** Aprobada (30/11/2026)
+- **Estado:** Implementada (aprobada el 30/11/2026)
 - **Módulo:** Tenants (+ mecanismo transversal de aislamiento en `SharedKernel`)
 - **Rama:** feature/tenants
 - **Tests:** `tests/FleetFlow.IntegrationTests/Tenants/`, `tests/Modules/FleetFlow.Modules.Tenants.UnitTests/`, `tests/FleetFlow.ArchitectureTests/TenantFilterTests.cs`

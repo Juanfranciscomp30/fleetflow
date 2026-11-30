@@ -13,4 +13,7 @@ public interface IModule
     void Register(IServiceCollection services, IConfiguration configuration);
 
     void MapEndpoints(IEndpointRouteBuilder endpoints);
+
+    /// <summary>Tareas de arranque (p. ej. aplicar migraciones en Development y Testing). Opcional.</summary>
+    Task InitializeAsync(IServiceProvider services, CancellationToken cancellationToken) => Task.CompletedTask;
 }

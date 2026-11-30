@@ -6,4 +6,4 @@ Copia `_plantilla.md` como `NNN-nombre.md`.
 | Nº | Spec | Módulo | Estado |
 |---|---|---|---|
 | 000 | [Reglas de dependencia del monolito modular](000-arquitectura-modular.md) | Todos | Implementada |
-| 01 | [Tenants: empresas, usuarios y JWT](01-tenants.md) | Tenants | Aprobada |
+| 01 | [Tenants: empresas, usuarios y JWT](01-tenants.md) | Tenants | Implementada |

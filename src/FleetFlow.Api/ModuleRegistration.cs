@@ -38,4 +38,13 @@ internal static class ModuleRegistration
 
         return app;
     }
+
+    public static async Task InitializeFleetFlowModulesAsync(this WebApplication app, CancellationToken cancellationToken = default)
+    {
+        await using var scope = app.Services.CreateAsyncScope();
+        foreach (var module in Modules)
+        {
+            await module.InitializeAsync(scope.ServiceProvider, cancellationToken);
+        }
+    }
 }

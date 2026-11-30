@@ -1,24 +1,94 @@
+using FleetFlow.Modules.Tenants.Auth;
+using FleetFlow.Modules.Tenants.Contracts;
+using FleetFlow.Modules.Tenants.Domain;
+using FleetFlow.Modules.Tenants.Endpoints;
+using FleetFlow.Modules.Tenants.Infrastructure;
 using FleetFlow.SharedKernel.Modules;
+using FleetFlow.SharedKernel.MultiTenancy;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Options;
+using Microsoft.IdentityModel.Tokens;
+using Npgsql;
 
 namespace FleetFlow.Modules.Tenants;
 
-/// <summary>Punto de entrada del módulo Tenants: registra sus servicios y expone sus endpoints.</summary>
+/// <summary>Punto de entrada del módulo Tenants: empresas, usuarios, Identity y autenticación JWT.</summary>
 public sealed class TenantsModule : IModule
 {
     public string Name => "tenants";
 
     public void Register(IServiceCollection services, IConfiguration configuration)
     {
+        services.TryAddSingleton(TimeProvider.System);
+
+        services.AddDbContext<TenantsDbContext>((sp, options) => options
+            .UseNpgsql(sp.GetRequiredService<NpgsqlDataSource>(),
+                npgsql => npgsql.MigrationsHistoryTable("__EFMigrationsHistory", TenantsDbContext.Schema))
+            .AddInterceptors(sp.GetRequiredService<TenantSaveChangesInterceptor>()));
+
+        services.AddIdentityCore<User>(options =>
+            {
+                options.Password.RequiredLength = 8;
+                options.Password.RequireUppercase = true;
+                options.Password.RequireLowercase = true;
+                options.Password.RequireDigit = true;
+                options.Password.RequireNonAlphanumeric = false;
+                // La unicidad del email es global y la garantiza un índice único: la comprobación de Identity
+                // pasaría por el filtro de empresa y no vería a las demás.
+                options.User.RequireUniqueEmail = false;
+            })
+            .AddEntityFrameworkStores<TenantsDbContext>();
+
+        services.AddOptions<JwtOptions>()
+            .Bind(configuration.GetSection(JwtOptions.SectionName))
+            .ValidateDataAnnotations()
+            .ValidateOnStart();
+        services.AddSingleton<JwtTokenIssuer>();
+
+        services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer();
+        services.AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme)
+            .Configure<IOptions<JwtOptions>>((bearer, jwtOptions) =>
+            {
+                var jwt = jwtOptions.Value;
+                bearer.MapInboundClaims = false;
+                bearer.TokenValidationParameters = new TokenValidationParameters
+                {
+                    ValidIssuer = jwt.Issuer,
+                    ValidAudience = jwt.Audience,
+                    IssuerSigningKey = JwtTokenIssuer.CreateKey(jwt.SigningKey),
+                    ValidAlgorithms = [SecurityAlgorithms.HmacSha256],
+                    NameClaimType = FleetFlowClaims.UserId,
+                    RoleClaimType = FleetFlowClaims.Role,
+                    ClockSkew = TimeSpan.FromSeconds(30),
+                };
+            });
+        services.AddAuthorization();
     }
 
     public void MapEndpoints(IEndpointRouteBuilder endpoints)
     {
-        var group = endpoints.MapGroup("/api/tenants").WithTags("Tenants");
-        group.MapGet("/ping", () => TypedResults.Ok(new { module = Name, status = "ok" }));
+        endpoints.MapGet("/api/tenants/ping", () => TypedResults.Ok(new { module = Name, status = "ok" }))
+            .WithTags("Tenants")
+            .AllowAnonymous();
+        endpoints.MapTenantEndpoints();
+        endpoints.MapAuthEndpoints();
+        endpoints.MapUserEndpoints();
+    }
+
+    public async Task InitializeAsync(IServiceProvider services, CancellationToken cancellationToken)
+    {
+        var environment = services.GetRequiredService<IHostEnvironment>();
+        if (environment.IsDevelopment() || environment.IsEnvironment("Testing"))
+        {
+            await services.GetRequiredService<TenantsDbContext>().Database.MigrateAsync(cancellationToken);
+        }
     }
 }

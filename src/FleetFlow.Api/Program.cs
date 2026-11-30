@@ -1,4 +1,5 @@
 using FleetFlow.Api;
+using FleetFlow.SharedKernel.MultiTenancy;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -12,12 +13,20 @@ builder.AddRedisClient(connectionName: "redis");
 builder.Services.AddOpenApi();
 builder.Services.AddProblemDetails();
 
-// Cada módulo registra sus propios servicios.
+// Empresa de la petición (claim tenant_id del JWT) e interceptor de TenantId para los DbContext.
+builder.Services.AddTenantContext();
+
+// Cada módulo registra sus propios servicios (Tenants añade la autenticación JWT).
 builder.Services.AddFleetFlowModules(builder.Configuration);
 
 var app = builder.Build();
 
 app.UseExceptionHandler();
+// Los 4xx sin cuerpo (401, 403, 404...) también salen como ProblemDetails.
+app.UseStatusCodePages();
+
+app.UseAuthentication();
+app.UseAuthorization();
 
 if (app.Environment.IsDevelopment())
 {
@@ -30,7 +39,10 @@ app.MapDefaultEndpoints();
 // Cada módulo expone sus endpoints bajo /api/{modulo}.
 app.MapFleetFlowModules();
 
-app.Run();
+// Arranque de cada módulo (migraciones en Development y Testing).
+await app.InitializeFleetFlowModulesAsync();
+
+await app.RunAsync();
 
 // Expuesto para WebApplicationFactory en los tests de integración.
 public partial class Program;
