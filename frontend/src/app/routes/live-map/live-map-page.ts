@@ -33,6 +33,9 @@ export class LiveMapPage implements AfterViewInit {
   /** Viajes que esta página sabe finalizados: sus posiciones tardías se ignoran. */
   private readonly finishedTrips = new Set<string>();
   private loadSubscription: Subscription | null = null;
+  /** Orden en que se vio cada viaje por SignalR, para no quitarlo con una recarga pedida antes. */
+  private readonly seenAt = new Map<string, number>();
+  private tick = 0;
 
   protected readonly routes = signal<RouteSummary[]>([]);
   /** Viajes en curso por id, con su última posición. */
@@ -63,6 +66,7 @@ export class LiveMapPage implements AfterViewInit {
 
     this.tracking.positions$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((position) => this.onPosition(position));
     this.refresh.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.load());
+    this.tracking.reconnected$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.load());
     this.tracking.connect().catch(() => undefined);
     this.load();
   }
@@ -79,9 +83,12 @@ export class LiveMapPage implements AfterViewInit {
     return this.busy().has(routeId);
   }
 
-  protected load(): void {
-    this.error.set(null);
+  protected load(options: { clearError?: boolean } = {}): void {
+    if (options.clearError ?? true) {
+      this.error.set(null);
+    }
     this.loadSubscription?.unsubscribe();
+    const requestedAt = this.tick;
     this.loadSubscription = forkJoin({ routes: this.trips.routes(), active: this.trips.activeTrips() }).subscribe({
       next: ({ routes, active }) => {
         this.routes.set(routes);
@@ -89,12 +96,18 @@ export class LiveMapPage implements AfterViewInit {
         const next: Record<string, ActiveMarker> = {};
         for (const trip of active) {
           this.finishedTrips.delete(trip.id);
+          this.seenAt.delete(trip.id);
           next[trip.id] = { ...toMarker(trip), ...keptFrom(previous[trip.id], trip) };
           this.showTrip(next[trip.id]);
         }
 
         for (const old of Object.values(previous).filter((trip) => !next[trip.tripId])) {
-          this.finishedTrips.add(old.tripId);
+          if ((this.seenAt.get(old.tripId) ?? 0) > requestedAt) {
+            // Llegó por SignalR después de pedir la recarga: la respuesta aún no lo conocía.
+            next[old.tripId] = old;
+            continue;
+          }
+          this.markFinished(old.tripId);
           this.map.removeVehicle(old.tripId);
         }
 
@@ -124,7 +137,7 @@ export class LiveMapPage implements AfterViewInit {
   private run(routeId: string, action: Observable<unknown>): void {
     this.setBusy(routeId, true);
     this.error.set(null);
-    action.subscribe({
+    action.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: () => {
         this.setBusy(routeId, false);
         this.load();
@@ -132,6 +145,8 @@ export class LiveMapPage implements AfterViewInit {
       error: (err: unknown) => {
         this.setBusy(routeId, false);
         this.error.set(describe(err));
+        // Otro usuario pudo iniciar o finalizar el viaje: se recarga el panel sin perder el mensaje.
+        this.load({ clearError: false });
       },
     });
   }
@@ -148,9 +163,21 @@ export class LiveMapPage implements AfterViewInit {
     });
   }
 
+  private markFinished(tripId: string): void {
+    this.seenAt.delete(tripId);
+    this.finishedTrips.add(tripId);
+    if (this.finishedTrips.size > MAX_FINISHED) {
+      this.finishedTrips.delete(this.finishedTrips.values().next().value!);
+    }
+  }
+
   private onPosition(position: TripPosition): void {
     if (this.finishedTrips.has(position.tripId)) {
       return;
+    }
+
+    if (!this.active()[position.tripId]) {
+      this.seenAt.set(position.tripId, ++this.tick);
     }
 
     const marker: ActiveMarker = {
@@ -176,7 +203,7 @@ export class LiveMapPage implements AfterViewInit {
     }
 
     this.requestedRoutes.add(trip.routeId);
-    this.trips.route(trip.routeId).subscribe({
+    this.trips.route(trip.routeId).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (route) => {
         if (this.requestedRoutes.has(route.id)) {
           this.map.drawRoute(route.id, route.stops);
@@ -189,6 +216,9 @@ export class LiveMapPage implements AfterViewInit {
 }
 
 type ActiveMarker = VehicleMarker & { routeId: string };
+
+/** Viajes finalizados que se recuerdan para ignorar sus posiciones tardías. */
+const MAX_FINISHED = 200;
 
 function toMarker(trip: ActiveTrip): ActiveMarker {
   return {

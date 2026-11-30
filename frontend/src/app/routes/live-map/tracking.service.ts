@@ -33,8 +33,9 @@ export class TrackingService implements OnDestroy {
 
   readonly positions$: Observable<TripPosition> = this.positionsSubject.asObservable();
   readonly state = signal<TrackingState>('disconnected');
-  /** Emite cuando SignalR se reconecta solo tras un corte (pendiente). */
-  readonly reconnected$: Observable<void> = new Subject<void>().asObservable();
+  private readonly reconnectedSubject = new Subject<void>();
+  /** Emite cuando SignalR se reconecta solo tras un corte: quien escucha debe resincronizarse. */
+  readonly reconnected$: Observable<void> = this.reconnectedSubject.asObservable();
 
   async connect(): Promise<void> {
     if (this.connection) {
@@ -45,8 +46,12 @@ export class TrackingService implements OnDestroy {
     this.connection = connection;
     this.state.set('connecting');
     connection.on(POSITION_UPDATED, (position: TripPosition) => this.positionsSubject.next(position));
-    connection.onreconnecting(() => this.state.set('reconnecting'));
-    connection.onreconnected(() => this.state.set('connected'));
+    connection.onreconnecting(() => this.setStateIfCurrent(connection, 'reconnecting'));
+    connection.onreconnected(() => {
+      if (this.setStateIfCurrent(connection, 'connected')) {
+        this.reconnectedSubject.next();
+      }
+    });
     connection.onclose(() => {
       // Al cerrarse (p. ej. al caducar el JWT) se suelta la conexión para que connect() pueda crear otra.
       if (this.connection === connection) {
@@ -57,14 +62,22 @@ export class TrackingService implements OnDestroy {
 
     try {
       await connection.start();
-      this.state.set('connected');
+      this.setStateIfCurrent(connection, 'connected');
     } catch (error) {
-      if (this.connection === connection) {
+      if (this.setStateIfCurrent(connection, 'disconnected')) {
         this.connection = null;
       }
-      this.state.set('disconnected');
       throw error;
     }
+  }
+
+  /** Una conexión abandonada (disconnect o sustituida) ya no cambia el estado. */
+  private setStateIfCurrent(connection: HubConnection, state: TrackingState): boolean {
+    if (this.connection !== connection) {
+      return false;
+    }
+    this.state.set(state);
+    return true;
   }
 
   async disconnect(): Promise<void> {
