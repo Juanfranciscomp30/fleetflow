@@ -1,7 +1,6 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { of, throwError } from 'rxjs';
-import { VehiclesService } from '../fleet/vehicles/vehicles.service';
 import { Incident, IncidentSummary } from './incident';
 import { IncidentsPage } from './incidents-page';
 import { IncidentsService } from './incidents.service';
@@ -24,8 +23,8 @@ describe('IncidentsPage (spec 005, CA-13)', () => {
     get: ReturnType<typeof vi.fn>;
     report: ReturnType<typeof vi.fn>;
     changeStatus: ReturnType<typeof vi.fn>;
+    vehicles: ReturnType<typeof vi.fn>;
   };
-  let vehicles: { list: ReturnType<typeof vi.fn> };
   let fixture: ComponentFixture<IncidentsPage>;
   let page: HTMLElement;
 
@@ -35,14 +34,13 @@ describe('IncidentsPage (spec 005, CA-13)', () => {
       get: vi.fn(() => of(detail)),
       report: vi.fn(() => of(detail)),
       changeStatus: vi.fn(() => of({ ...detail, status: 'Resolved', allowedTransitions: ['Closed', 'InProgress'] })),
+      vehicles: vi.fn(() => of([{ id: 'v1', plate: '1234ABC', brand: 'Irizar', model: 'i6', seats: 55 }])),
     };
-    vehicles = { list: vi.fn(() => of([{ id: 'v1', plate: '1234ABC', brand: 'Irizar', model: 'i6', seats: 55 }])) };
 
     await TestBed.configureTestingModule({
       imports: [IncidentsPage],
       providers: [
         { provide: IncidentsService, useValue: service },
-        { provide: VehiclesService, useValue: vehicles },
       ],
     }).compileComponents();
 
@@ -118,8 +116,8 @@ describe('IncidentsPage (spec 005, CA-13)', () => {
     expect(service.report).not.toHaveBeenCalled();
   });
 
-  it('CA13_el formulario sigue funcionando si no se pueden cargar los vehículos (conductor)', async () => {
-    vehicles.list.mockReturnValue(throwError(() => new HttpErrorResponse({ status: 403 })));
+  it('CA13_el formulario sigue funcionando si no se pueden cargar los vehículos', async () => {
+    service.vehicles.mockReturnValue(throwError(() => new HttpErrorResponse({ status: 403 })));
     fixture = TestBed.createComponent(IncidentsPage);
     page = fixture.nativeElement as HTMLElement;
     await fixture.whenStable();
