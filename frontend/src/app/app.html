@@ -1,18 +1,95 @@
-<nav class="topbar">
-  <strong>FleetFlow</strong>
-  @for (link of links(); track link.path) {
-    <a [routerLink]="link.path" routerLinkActive="active">{{ link.label }}</a>
-  }
-  @if (user(); as user) {
-    <div class="account">
-      <span class="who">
-        <span class="name">{{ user.fullName }}</span>
-        <span class="meta">{{ user.companyName }} · {{ roleLabel() }}</span>
-      </span>
-      <button type="button" (click)="logout()">Cerrar sesión</button>
+@if (user(); as user) {
+  <a class="skip-link" href="#contenido">Saltar al contenido</a>
+
+  <div class="shell">
+    <nav id="menu-principal" class="sidebar" [class.open]="menuOpen()" aria-label="Menú principal">
+      <div class="brand">
+        <span class="logo" aria-hidden="true">
+          <svg viewBox="0 0 32 32" width="32" height="32">
+            <rect width="32" height="32" rx="9" fill="var(--ff-accent)" />
+            <path
+              d="M9 22V10h10M9 16h7"
+              stroke="#1f1300"
+              stroke-width="3"
+              stroke-linecap="round"
+              fill="none"
+            />
+            <circle cx="22.5" cy="21.5" r="2.5" fill="#1f1300" />
+          </svg>
+        </span>
+        <span class="brand-name">FleetFlow</span>
+      </div>
+
+      <p class="section-label">Gestión</p>
+      <ul class="menu">
+        @for (link of links(); track link.path) {
+          <li>
+            <a
+              [routerLink]="link.path"
+              routerLinkActive="active"
+              ariaCurrentWhenActive="page"
+              (click)="closeMenu()"
+              ><app-icon [name]="link.icon" />{{ link.label }}</a
+            >
+          </li>
+        }
+      </ul>
+
+      <div class="account">
+        <span class="avatar" aria-hidden="true">{{ initials() }}</span>
+        <span class="who">
+          <span class="name">{{ user.fullName }}</span>
+          <span class="meta">{{ user.companyName }} · {{ roleLabel() }}</span>
+        </span>
+        <button type="button" class="logout" (click)="logout()">
+          <app-icon name="logout" [size]="18" />Cerrar sesión
+        </button>
+      </div>
+    </nav>
+
+    @if (menuOpen()) {
+      <div class="backdrop" (click)="closeMenu()" aria-hidden="true"></div>
+    }
+
+    <div class="main-col">
+      <header class="app-header">
+        <button
+          type="button"
+          class="ghost icon-only menu-toggle"
+          aria-label="Abrir menú"
+          aria-controls="menu-principal"
+          [attr.aria-expanded]="menuOpen()"
+          (click)="toggleMenu()"
+        >
+          <app-icon name="menu" />
+        </button>
+        <p class="crumbs">
+          <span class="crumb-company">{{ user.companyName }}</span>
+          @if (currentLabel()) {
+            <span class="crumb-sep" aria-hidden="true">/</span>
+            <span class="crumb-current">{{ currentLabel() }}</span>
+          }
+        </p>
+        <button
+          type="button"
+          class="ghost icon-only"
+          [attr.aria-label]="
+            theme.effective() === 'dark' ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'
+          "
+          [title]="theme.effective() === 'dark' ? 'Modo claro' : 'Modo oscuro'"
+          (click)="theme.toggle()"
+        >
+          <app-icon [name]="theme.effective() === 'dark' ? 'sun' : 'moon'" />
+        </button>
+      </header>
+
+      <main id="contenido" tabindex="-1">
+        <router-outlet />
+      </main>
     </div>
-  }
-</nav>
-<main>
-  <router-outlet />
-</main>
+  </div>
+} @else {
+  <main id="contenido" tabindex="-1">
+    <router-outlet />
+  </main>
+}

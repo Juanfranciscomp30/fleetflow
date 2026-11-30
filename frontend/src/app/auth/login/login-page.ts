@@ -5,11 +5,12 @@ import { trimmedEmail } from '../trimmed-email.validator';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AuthService, UnknownRoleError } from '../../core/auth.service';
 import { safeReturnUrl } from '../../core/session';
+import { BrandPanel } from '../brand-panel';
 
 /** Pantalla de inicio de sesión (spec 012, CA-2 a CA-5 y CA-7). */
 @Component({
   selector: 'app-login-page',
-  imports: [ReactiveFormsModule, RouterLink],
+  imports: [ReactiveFormsModule, RouterLink, BrandPanel],
   templateUrl: './login-page.html',
   styleUrl: '../auth-card.scss',
 })
