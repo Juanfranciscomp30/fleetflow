@@ -37,6 +37,10 @@ internal static class TripEndpoints
                 ToHttp(await service.StartAsync(routeId, ct), t => TypedResults.Created($"/api/routes/trips/{t.Id}", t)))
             .RequireAuthorization(RoutesModule.OperateTripsPolicy);
 
+        routes.MapGet("/{routeId:guid}/trips/current", async (Guid routeId, TripService service, CancellationToken ct) =>
+                ToHttp(await service.CurrentAsync(routeId, ct), TypedResults.Ok))
+            .RequireAuthorization(RoutesModule.OperateTripsPolicy);
+
         var trips = routes.MapGroup("/trips");
 
         trips.MapGet("/active", async (TripService service, CancellationToken ct) => TypedResults.Ok(await service.ActiveAsync(ct)))
