@@ -22,6 +22,12 @@ public sealed class RoutesModule : IModule
     /// <summary>Admin y Office, siempre con empresa (claim tenant_id con un Guid válido).</summary>
     public const string ManageRoutesPolicy = "routes:manage";
 
+    /// <summary>Admin, Office y Driver con empresa: operar viajes (el servicio limita al conductor a lo suyo).</summary>
+    public const string OperateTripsPolicy = "routes:operate";
+
+    /// <summary>Driver con empresa: sus rutas asignadas.</summary>
+    public const string DriveRoutesPolicy = "routes:drive";
+
     internal const string MigrationsHistoryTable = "__EFMigrationsHistory";
 
     public string Name => "routes";
@@ -38,11 +44,22 @@ public sealed class RoutesModule : IModule
 
         services.AddHostedService<RoutesMigrationsHostedService>();
         services.AddScoped<RouteService>();
+        services.AddScoped<PassengerService>();
+        services.AddScoped<TripService>();
+        services.AddScoped<CurrentUser>();
 
         services.AddAuthorizationBuilder()
             .AddPolicy(ManageRoutesPolicy, policy => policy
                 .RequireAuthenticatedUser()
                 .RequireRole(Roles.Admin, Roles.Office)
+                .RequireTenant())
+            .AddPolicy(OperateTripsPolicy, policy => policy
+                .RequireAuthenticatedUser()
+                .RequireRole(Roles.Admin, Roles.Office, Roles.Driver)
+                .RequireTenant())
+            .AddPolicy(DriveRoutesPolicy, policy => policy
+                .RequireAuthenticatedUser()
+                .RequireRole(Roles.Driver)
                 .RequireTenant());
     }
 
@@ -51,5 +68,7 @@ public sealed class RoutesModule : IModule
         var group = endpoints.MapGroup("/api/routes").WithTags("Routes");
         group.MapGet("/ping", () => TypedResults.Ok(new { module = Name, status = "ok" }));
         group.MapRouteEndpoints();
+        group.MapPassengerEndpoints();
+        group.MapTripEndpoints();
     }
 }

@@ -9,6 +9,8 @@ internal enum RouteFailure
     NotFound,
     DuplicateName,
     ConcurrentUpdate,
+    StopInUse,
+    TripInProgress,
 }
 
 /// <summary>Resultado de un caso de uso de rutas. Los endpoints lo traducen a códigos HTTP.</summary>
@@ -23,4 +25,8 @@ internal sealed record RouteResult(RouteFailure Failure, RouteDto? Route = null,
     public static readonly RouteResult DuplicateName = new(RouteFailure.DuplicateName);
 
     public static readonly RouteResult ConcurrentUpdate = new(RouteFailure.ConcurrentUpdate);
+
+    public static readonly RouteResult StopInUse = new(RouteFailure.StopInUse);
+
+    public static readonly RouteResult TripInProgress = new(RouteFailure.TripInProgress);
 }

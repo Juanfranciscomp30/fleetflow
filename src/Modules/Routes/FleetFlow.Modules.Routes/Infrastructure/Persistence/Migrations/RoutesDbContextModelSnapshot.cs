@@ -23,6 +23,37 @@ namespace FleetFlow.Modules.Routes.Infrastructure.Persistence.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("FleetFlow.Modules.Routes.Domain.Passenger", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset?>("DeletedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("FullName")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<Guid>("RouteId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("StopId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("StopId");
+
+                    b.HasIndex("TenantId", "RouteId");
+
+                    b.ToTable("passengers", "routes");
+                });
+
             modelBuilder.Entity("FleetFlow.Modules.Routes.Domain.Route", b =>
                 {
                     b.Property<Guid>("Id")
@@ -97,6 +128,74 @@ namespace FleetFlow.Modules.Routes.Infrastructure.Persistence.Migrations
                     b.ToTable("route_stops", "routes");
                 });
 
+            modelBuilder.Entity("FleetFlow.Modules.Routes.Domain.Trip", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("DriverId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset?>("FinishedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("RouteId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("StartedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("VehicleId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("RouteId")
+                        .IsUnique()
+                        .HasFilter("\"Status\" = 'InProgress'");
+
+                    b.HasIndex("TenantId", "Status");
+
+                    b.ToTable("trips", "routes");
+                });
+
+            modelBuilder.Entity("FleetFlow.Modules.Routes.Domain.TripEvent", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("At")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<Guid>("PassengerId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("TripId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TripId", "PassengerId");
+
+                    b.ToTable("trip_events", "routes");
+                });
+
             modelBuilder.Entity("FleetFlow.Modules.Routes.Domain.Stop", b =>
                 {
                     b.HasOne("FleetFlow.Modules.Routes.Domain.Route", null)
@@ -106,9 +205,56 @@ namespace FleetFlow.Modules.Routes.Infrastructure.Persistence.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("FleetFlow.Modules.Routes.Domain.Trip", b =>
+                {
+                    b.OwnsMany("FleetFlow.Modules.Routes.Domain.TripPassenger", "Passengers", b1 =>
+                        {
+                            b1.Property<Guid>("TripId")
+                                .HasColumnType("uuid");
+
+                            b1.Property<Guid>("PassengerId")
+                                .ValueGeneratedOnAdd()
+                                .HasColumnType("uuid");
+
+                            b1.Property<string>("FullName")
+                                .IsRequired()
+                                .HasMaxLength(100)
+                                .HasColumnType("character varying(100)");
+
+                            b1.Property<Guid>("StopId")
+                                .HasColumnType("uuid");
+
+                            b1.Property<int>("StopOrder")
+                                .HasColumnType("integer");
+
+                            b1.HasKey("TripId", "PassengerId");
+
+                            b1.ToTable("trip_passengers", "routes");
+
+                            b1.WithOwner()
+                                .HasForeignKey("TripId");
+                        });
+
+                    b.Navigation("Passengers");
+                });
+
+            modelBuilder.Entity("FleetFlow.Modules.Routes.Domain.TripEvent", b =>
+                {
+                    b.HasOne("FleetFlow.Modules.Routes.Domain.Trip", null)
+                        .WithMany("Events")
+                        .HasForeignKey("TripId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("FleetFlow.Modules.Routes.Domain.Route", b =>
                 {
                     b.Navigation("Stops");
+                });
+
+            modelBuilder.Entity("FleetFlow.Modules.Routes.Domain.Trip", b =>
+                {
+                    b.Navigation("Events");
                 });
 #pragma warning restore 612, 618
         }
