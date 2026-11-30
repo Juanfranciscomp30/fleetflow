@@ -1,0 +1,172 @@
+<section class="incidents">
+  <header>
+    <h1>Incidencias</h1>
+    <p>Averías, retrasos, accidentes y avisos de pasajeros de tu empresa.</p>
+  </header>
+
+  @if (error(); as message) {
+    <p class="error" role="alert">{{ message }}</p>
+  }
+
+  <form
+    [formGroup]="form"
+    (ngSubmit)="report()"
+    class="report-form"
+    aria-label="Reportar incidencia"
+  >
+    <label>
+      Tipo
+      <select formControlName="type" name="type">
+        <option value="" disabled>Elige…</option>
+        @for (t of types; track t[0]) {
+          <option [value]="t[0]">{{ t[1] }}</option>
+        }
+      </select>
+    </label>
+    <label class="wide">
+      Título
+      <input formControlName="title" name="title" placeholder="Pinchazo en la rueda trasera" />
+    </label>
+    <label>
+      Vehículo
+      <select formControlName="vehicleId" name="vehicleId">
+        <option value="">Sin vehículo</option>
+        @for (v of vehicles(); track v.id) {
+          <option [value]="v.id">{{ v.plate }} · {{ v.brand }} {{ v.model }}</option>
+        }
+      </select>
+    </label>
+    <label>
+      Ruta (ID)
+      <input formControlName="routeId" name="routeId" placeholder="Opcional" />
+    </label>
+    <label class="full">
+      Descripción
+      <textarea
+        formControlName="description"
+        name="description"
+        rows="2"
+        placeholder="Qué ha pasado y dónde"
+      ></textarea>
+    </label>
+    <div class="actions">
+      <button type="submit">Reportar</button>
+      @if (form.touched && form.hasError('vehicleOrRoute')) {
+        <span class="hint">Indica el vehículo, la ruta o ambos.</span>
+      }
+      @if (form.controls.routeId.touched && form.controls.routeId.hasError('pattern')) {
+        <span class="hint">El ID de ruta no tiene un formato válido.</span>
+      }
+    </div>
+  </form>
+
+  <div class="toolbar">
+    <label>
+      Estado
+      <select [formControl]="statusFilter" name="statusFilter">
+        <option value="">Todas</option>
+        @for (s of statuses; track s[0]) {
+          <option [value]="s[0]">{{ s[1] }}</option>
+        }
+      </select>
+    </label>
+  </div>
+
+  <div class="layout" [class.with-detail]="selected()">
+    <div>
+      @if (loading()) {
+        <p>Cargando…</p>
+      } @else if (incidents().length === 0) {
+        <p class="empty">No hay incidencias.</p>
+      } @else {
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Fecha</th>
+              <th scope="col">Tipo</th>
+              <th scope="col">Título</th>
+              <th scope="col">Estado</th>
+              <th scope="col"><span class="visually-hidden">Acciones</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (incident of incidents(); track incident.id) {
+              <tr [class.active]="selected()?.id === incident.id">
+                <td class="date">{{ incident.reportedAt | date: 'dd/MM HH:mm' }}</td>
+                <td>{{ typeLabel[incident.type] }}</td>
+                <td>{{ incident.title }}</td>
+                <td>
+                  <span class="badge" [attr.data-status]="incident.status">{{
+                    statusLabel[incident.status]
+                  }}</span>
+                </td>
+                <td>
+                  <button type="button" class="secondary" (click)="open(incident)">Ver</button>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      }
+    </div>
+
+    @if (selected(); as incident) {
+      <aside class="detail" aria-label="Detalle de la incidencia">
+        <header>
+          <h2>{{ incident.title }}</h2>
+          <button type="button" class="secondary" (click)="close()" aria-label="Cerrar detalle">
+            ✕
+          </button>
+        </header>
+        <p>
+          <span class="badge" [attr.data-status]="incident.status">{{
+            statusLabel[incident.status]
+          }}</span>
+          {{ typeLabel[incident.type] }} · {{ incident.reportedAt | date: 'dd/MM/yyyy HH:mm' }}
+          @if (plateOf(incident.vehicleId); as plate) {
+            · {{ plate }}
+          }
+        </p>
+        @if (incident.description) {
+          <p class="description">{{ incident.description }}</p>
+        }
+
+        <h3>Historial</h3>
+        @if (incident.history.length === 0) {
+          <p class="empty">Sin cambios todavía.</p>
+        } @else {
+          <ol class="history">
+            @for (change of incident.history; track $index) {
+              <li>
+                <strong>{{ statusLabel[change.from] }} → {{ statusLabel[change.to] }}</strong>
+                <small>{{ change.changedAt | date: 'dd/MM HH:mm' }} · {{ change.changedBy }}</small>
+                @if (change.comment) {
+                  <p>{{ change.comment }}</p>
+                }
+              </li>
+            }
+          </ol>
+        }
+
+        @if (incident.allowedTransitions.length > 0) {
+          <label class="full">
+            Comentario
+            <textarea
+              [formControl]="comment"
+              name="comment"
+              rows="2"
+              placeholder="Obligatorio para marcarla como resuelta"
+            ></textarea>
+          </label>
+          <div class="actions">
+            @for (to of incident.allowedTransitions; track to) {
+              <button type="button" (click)="changeStatus(to)">
+                Pasar a {{ statusLabel[to] }}
+              </button>
+            }
+          </div>
+        }
+      </aside>
+    }
+  </div>
+</section>

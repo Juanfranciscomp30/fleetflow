@@ -15,6 +15,7 @@ public static class Modules
         new("Tenants", typeof(FleetFlow.Modules.Tenants.AssemblyReference).Assembly, typeof(FleetFlow.Modules.Tenants.Contracts.AssemblyReference).Assembly),
         new("Fleet", typeof(FleetFlow.Modules.Fleet.AssemblyReference).Assembly, typeof(FleetFlow.Modules.Fleet.Contracts.AssemblyReference).Assembly),
         new("Routes", typeof(FleetFlow.Modules.Routes.AssemblyReference).Assembly, typeof(FleetFlow.Modules.Routes.Contracts.AssemblyReference).Assembly),
+        new("Incidents", typeof(FleetFlow.Modules.Incidents.AssemblyReference).Assembly, typeof(FleetFlow.Modules.Incidents.Contracts.AssemblyReference).Assembly),
         new("Billing", typeof(FleetFlow.Modules.Billing.AssemblyReference).Assembly, typeof(FleetFlow.Modules.Billing.Contracts.AssemblyReference).Assembly),
         new("Notifications", typeof(FleetFlow.Modules.Notifications.AssemblyReference).Assembly, typeof(FleetFlow.Modules.Notifications.Contracts.AssemblyReference).Assembly),
     ];
