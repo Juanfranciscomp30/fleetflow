@@ -7,7 +7,6 @@
 
   <ItemGroup>
     <ProjectReference Include="..\FleetFlow.Modules.Fleet.Contracts\FleetFlow.Modules.Fleet.Contracts.csproj" />
-    <ProjectReference Include="..\..\Tenants\FleetFlow.Modules.Tenants\FleetFlow.Modules.Tenants.csproj" />
   </ItemGroup>
 
 </Project>
