@@ -1,3 +1,4 @@
+using System.Net;
 using FleetFlow.Api.Hosting;
 using Microsoft.Extensions.Configuration;
 using Npgsql;
@@ -78,7 +79,7 @@ public sealed class RenderConnectionStringsTests
         Assert.Equal("default", options.User);
         Assert.Equal("s3cr+t", options.Password);
         Assert.False(options.AbortOnConnectFail);
-        Assert.Contains("red-abc123.frankfurt-keyvalue.render.com:6379", options.EndPoints.Select(e => e.ToString()));
+        Assert.Contains(options.EndPoints, e => e is DnsEndPoint { Host: "red-abc123.frankfurt-keyvalue.render.com", Port: 6379 });
     }
 
     [Theory]
