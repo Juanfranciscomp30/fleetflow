@@ -41,14 +41,14 @@ internal static class RouteValidator
                 errors[$"Stops[{i}].Name"] = [$"El nombre de la parada es obligatorio (máx. {MaxNameLength})."];
             }
 
-            if (stop.Latitude is < -90 or > 90 || double.IsNaN(stop.Latitude))
+            if (stop.Latitude is not { } latitude || latitude is < -90 or > 90 || double.IsNaN(latitude))
             {
-                errors[$"Stops[{i}].Latitude"] = ["La latitud debe estar entre -90 y 90."];
+                errors[$"Stops[{i}].Latitude"] = ["La latitud es obligatoria y debe estar entre -90 y 90."];
             }
 
-            if (stop.Longitude is < -180 or > 180 || double.IsNaN(stop.Longitude))
+            if (stop.Longitude is not { } longitude || longitude is < -180 or > 180 || double.IsNaN(longitude))
             {
-                errors[$"Stops[{i}].Longitude"] = ["La longitud debe estar entre -180 y 180."];
+                errors[$"Stops[{i}].Longitude"] = ["La longitud es obligatoria y debe estar entre -180 y 180."];
             }
         }
 

@@ -1,7 +1,7 @@
 namespace FleetFlow.Modules.Routes.Contracts.Routes;
 
 /// <summary>Parada en una petición de alta/edición. Si lleva <paramref name="Id"/> de una parada existente, se conserva.</summary>
-public sealed record SaveStopRequest(string? Name, double Latitude, double Longitude, TimeOnly? ScheduledTime = null, Guid? Id = null);
+public sealed record SaveStopRequest(string? Name, double? Latitude, double? Longitude, TimeOnly? ScheduledTime = null, Guid? Id = null);
 
 /// <summary>Alta o edición completa de una ruta. El orden de <paramref name="Stops"/> es el orden de paso.</summary>
 public sealed record SaveRouteRequest(string? Name, IReadOnlyList<SaveStopRequest>? Stops);

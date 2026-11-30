@@ -134,6 +134,23 @@ public sealed class RoutesEndpointsTests(RoutesApiFactory factory)
     }
 
     [Fact]
+    public async Task CA4_ediciones_simultaneas_de_la_misma_ruta_dan_200_o_409_nunca_500()
+    {
+        var client = factory.CreateClientFor(_tenantA);
+
+        for (var attempt = 0; attempt < 5; attempt++)
+        {
+            var route = await CreateAsync(client, $"Concurrente {attempt}", Plaza, Estacion, Colegio);
+            var edit = new SaveRouteRequest(route.Name, [Plaza with { Id = route.Stops[0].Id }, Colegio with { Id = route.Stops[2].Id }]);
+
+            var responses = await Task.WhenAll(Enumerable.Range(0, 4).Select(_ => client.PutAsJsonAsync($"{Url}/{route.Id}", edit)));
+
+            Assert.All(responses, r => Assert.Contains(r.StatusCode, new[] { HttpStatusCode.OK, HttpStatusCode.Conflict }));
+            Assert.Contains(responses, r => r.StatusCode == HttpStatusCode.OK);
+        }
+    }
+
+    [Fact]
     public async Task CA5_baja_devuelve_204_y_la_ruta_desaparece()
     {
         var client = factory.CreateClientFor(_tenantA);
