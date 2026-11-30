@@ -87,8 +87,10 @@ public sealed class TenantsModule : IModule
 
     public async Task InitializeAsync(IServiceProvider services, CancellationToken cancellationToken)
     {
+        // Migraciones al arrancar en Development y Testing, y en producción si Database:MigrateOnStartup=true (Render, spec 010).
         var environment = services.GetRequiredService<IHostEnvironment>();
-        if (environment.IsDevelopment() || environment.IsEnvironment("Testing"))
+        var migrateOnStartup = services.GetRequiredService<IConfiguration>().GetValue<bool>("Database:MigrateOnStartup");
+        if (environment.IsDevelopment() || environment.IsEnvironment("Testing") || migrateOnStartup)
         {
             await services.GetRequiredService<TenantsDbContext>().Database.MigrateAsync(cancellationToken);
         }
