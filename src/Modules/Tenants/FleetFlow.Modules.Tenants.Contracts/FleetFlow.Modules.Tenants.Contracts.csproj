@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- API pública del módulo Tenants: DTOs, eventos de integración e interfaces que otros módulos pueden usar. -->
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\BuildingBlocks\FleetFlow.SharedKernel\FleetFlow.SharedKernel.csproj" />
+  </ItemGroup>
+
+</Project>

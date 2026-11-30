@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Implementación del módulo Notifications. Regla: de otros módulos solo se puede referenciar su proyecto .Contracts. -->
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\FleetFlow.Modules.Notifications.Contracts\FleetFlow.Modules.Notifications.Contracts.csproj" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <!-- Host del monolito modular: compone los módulos, la infraestructura y los endpoints transversales. -->
+  <PropertyGroup>
+    <InvariantGlobalization>true</InvariantGlobalization>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.OpenApi" />
+    <PackageReference Include="Aspire.Npgsql" />
+    <PackageReference Include="Aspire.StackExchange.Redis" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\FleetFlow.ServiceDefaults\FleetFlow.ServiceDefaults.csproj" />
+    <ProjectReference Include="..\Modules\Tenants\FleetFlow.Modules.Tenants\FleetFlow.Modules.Tenants.csproj" />
+    <ProjectReference Include="..\Modules\Fleet\FleetFlow.Modules.Fleet\FleetFlow.Modules.Fleet.csproj" />
+    <ProjectReference Include="..\Modules\Routes\FleetFlow.Modules.Routes\FleetFlow.Modules.Routes.csproj" />
+    <ProjectReference Include="..\Modules\Billing\FleetFlow.Modules.Billing\FleetFlow.Modules.Billing.csproj" />
+    <ProjectReference Include="..\Modules\Notifications\FleetFlow.Modules.Notifications\FleetFlow.Modules.Notifications.csproj" />
+  </ItemGroup>
+
+</Project>

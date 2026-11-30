@@ -1,0 +1,34 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/FleetFlow.Api/FleetFlow.Api.csproj" />
+    <Project Path="src/FleetFlow.AppHost/FleetFlow.AppHost.csproj" />
+    <Project Path="src/FleetFlow.ServiceDefaults/FleetFlow.ServiceDefaults.csproj" />
+  </Folder>
+  <Folder Name="/src/BuildingBlocks/">
+    <Project Path="src/BuildingBlocks/FleetFlow.SharedKernel/FleetFlow.SharedKernel.csproj" />
+  </Folder>
+  <Folder Name="/src/Modules/" />
+  <Folder Name="/src/Modules/Billing/">
+    <Project Path="src/Modules/Billing/FleetFlow.Modules.Billing.Contracts/FleetFlow.Modules.Billing.Contracts.csproj" />
+    <Project Path="src/Modules/Billing/FleetFlow.Modules.Billing/FleetFlow.Modules.Billing.csproj" />
+  </Folder>
+  <Folder Name="/src/Modules/Fleet/">
+    <Project Path="src/Modules/Fleet/FleetFlow.Modules.Fleet.Contracts/FleetFlow.Modules.Fleet.Contracts.csproj" />
+    <Project Path="src/Modules/Fleet/FleetFlow.Modules.Fleet/FleetFlow.Modules.Fleet.csproj" />
+  </Folder>
+  <Folder Name="/src/Modules/Notifications/">
+    <Project Path="src/Modules/Notifications/FleetFlow.Modules.Notifications.Contracts/FleetFlow.Modules.Notifications.Contracts.csproj" />
+    <Project Path="src/Modules/Notifications/FleetFlow.Modules.Notifications/FleetFlow.Modules.Notifications.csproj" />
+  </Folder>
+  <Folder Name="/src/Modules/Routes/">
+    <Project Path="src/Modules/Routes/FleetFlow.Modules.Routes.Contracts/FleetFlow.Modules.Routes.Contracts.csproj" />
+    <Project Path="src/Modules/Routes/FleetFlow.Modules.Routes/FleetFlow.Modules.Routes.csproj" />
+  </Folder>
+  <Folder Name="/src/Modules/Tenants/">
+    <Project Path="src/Modules/Tenants/FleetFlow.Modules.Tenants.Contracts/FleetFlow.Modules.Tenants.Contracts.csproj" />
+    <Project Path="src/Modules/Tenants/FleetFlow.Modules.Tenants/FleetFlow.Modules.Tenants.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/FleetFlow.ArchitectureTests/FleetFlow.ArchitectureTests.csproj" />
+  </Folder>
+</Solution>
