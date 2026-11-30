@@ -44,7 +44,7 @@ Pantallas: **Rutas** (`/rutas`, en el menú de Admin y Office justo después de 
 - Cuando la oficina escribe el nombre y pincha en el mapa
 - Entonces cada pinchazo añade una parada al final con esas coordenadas y un nombre provisional ("Parada N") que se puede cambiar, junto con la hora opcional
 - Y "Guardar" está desactivado mientras falte el nombre o haya menos de 2 paradas o una sin nombre
-- Y los nombres provisionales no se repiten aunque se quiten paradas
+- Y los nombres provisionales no se repiten aunque se quiten paradas o se reabra la ruta
 - Y al guardar se llama a `POST /api/routes` con las paradas en orden y se pasa al editor de la ruta creada
 
 **CA-3. Edición de paradas**
@@ -53,7 +53,7 @@ Pantallas: **Rutas** (`/rutas`, en el menú de Admin y Office justo después de 
 - Entonces "Guardar" llama a `PUT /api/routes/{id}` con las paradas en el nuevo orden, las existentes con su `id`, y la `version` que se cargó
 - Y si la API responde 409 (nombre repetido, ruta cambiada por otra persona o parada con pasajeros) se muestra su mensaje sin perder los cambios, con "Recargar" para traer la versión actual de la ruta
 - Y si responde 400, se muestran sus errores
-- Y mientras se carga la ruta no se pueden añadir paradas, guardar ni asignar (nunca se envía sin `version`); si la carga falla, no se muestra el editor sino "Reintentar"
+- Y mientras se carga la ruta no se pueden añadir paradas, guardar ni asignar (nunca se envía sin `version`), mientras se guarda no se añaden paradas, y guardar no cambia el vehículo o conductor elegidos sin asignar; si la carga falla, no se muestra el editor sino "Reintentar"
 
 **CA-4. Vehículo y conductor**
 - Dada una ruta guardada

@@ -323,4 +323,43 @@ describe('RouteEditorPage (spec 016, CA-2 a CA-6)', () => {
     const names = stops().map((s) => s.querySelector<HTMLInputElement>('.stop-name')!.value);
     expect(new Set(names).size).toBe(names.length);
   });
+
+  it('CA3_mientras_se_guarda_no_se_anaden_paradas_que_luego_se_perderian', async () => {
+    const saving = new Subject<RouteDetail>();
+    api.update.mockReturnValueOnce(saving);
+    await render('r1');
+
+    button('Guardar')!.click();
+    clickMap(40.5, -3.6);
+    await settle();
+    expect(stops()).toHaveLength(3);
+    saving.next({ ...route, version: 8 });
+    saving.complete();
+    await settle();
+
+    expect(stops()).toHaveLength(3);
+  });
+
+  it('CA2_al_reabrir_una_ruta_los_nombres_provisionales_no_repiten_los_existentes', async () => {
+    api.get.mockReturnValue(
+      of({ ...route, stops: [{ ...route.stops[0], name: 'Parada 1' }, { ...route.stops[1], order: 2, name: 'Parada 3' }] }),
+    );
+    await render('r1');
+
+    clickMap(40.5, -3.6);
+    await settle();
+
+    const names = stops().map((s) => s.querySelector<HTMLInputElement>('.stop-name')!.value);
+    expect(new Set(names).size).toBe(names.length);
+  });
+
+  it('CA3_guardar_las_paradas_no_borra_el_vehiculo_elegido_sin_asignar', async () => {
+    await render('r1');
+    await type(page.querySelector<HTMLSelectElement>('#vehicle')!, 'v1');
+
+    button('Guardar')!.click();
+    await settle();
+
+    expect(page.querySelector<HTMLSelectElement>('#vehicle')!.value).toBe('v1');
+  });
 });
