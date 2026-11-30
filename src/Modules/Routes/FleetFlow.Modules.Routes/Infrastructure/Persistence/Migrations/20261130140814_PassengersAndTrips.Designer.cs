@@ -12,7 +12,7 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace FleetFlow.Modules.Routes.Infrastructure.Persistence.Migrations
 {
     [DbContext(typeof(RoutesDbContext))]
-    [Migration("20261130140433_PassengersAndTrips")]
+    [Migration("20261130140814_PassengersAndTrips")]
     partial class PassengersAndTrips
     {
         /// <inheritdoc />
@@ -184,6 +184,9 @@ namespace FleetFlow.Modules.Routes.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(20)");
 
                     b.Property<Guid>("PassengerId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("TenantId")
                         .HasColumnType("uuid");
 
                     b.Property<Guid>("TripId")

@@ -88,7 +88,7 @@ public sealed class Trip : ITenantOwned
             return $"El pasajero está en estado {current}: no se puede registrar {kind}.";
         }
 
-        var @event = TripEvent.Create(Id, passengerId, kind, now);
+        var @event = TripEvent.Create(TenantId, Id, passengerId, kind, now);
         _events.Add(@event);
         return null;
     }
@@ -110,13 +110,15 @@ public sealed class Trip : ITenantOwned
 public sealed record TripPassenger(Guid PassengerId, string FullName, Guid StopId, int StopOrder);
 
 /// <summary>Subida o bajada de un pasajero en un viaje.</summary>
-public sealed class TripEvent
+public sealed class TripEvent : ITenantOwned
 {
     private TripEvent()
     {
     }
 
     public Guid Id { get; private set; }
+
+    public Guid TenantId { get; private set; }
 
     public Guid TripId { get; private set; }
 
@@ -126,9 +128,10 @@ public sealed class TripEvent
 
     public DateTimeOffset At { get; private set; }
 
-    internal static TripEvent Create(Guid tripId, Guid passengerId, string kind, DateTimeOffset at) => new()
+    internal static TripEvent Create(Guid tenantId, Guid tripId, Guid passengerId, string kind, DateTimeOffset at) => new()
     {
         Id = Guid.CreateVersion7(),
+        TenantId = tenantId,
         TripId = tripId,
         PassengerId = passengerId,
         Kind = kind,

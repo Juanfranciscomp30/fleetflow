@@ -32,7 +32,7 @@ internal sealed class TripService(RoutesDbContext db, CurrentUser currentUser, T
     {
         await using var transaction = await db.LockRouteAsync(routeId, ct);
         var route = await db.Routes.AsNoTracking().Include(r => r.Stops).FirstOrDefaultAsync(r => r.Id == routeId, ct);
-        if (route is null || !CanOperate(route.DriverId, null))
+        if (route is null || !CanOperate(route.DriverId))
         {
             return ServiceResult<TripDto>.NotFound();
         }
@@ -67,14 +67,20 @@ internal sealed class TripService(RoutesDbContext db, CurrentUser currentUser, T
 
     public async Task<ServiceResult<TripDto>> RecordAsync(Guid tripId, RecordBoardingRequest request, CancellationToken ct)
     {
+        await using var transaction = await LockTripRouteAsync(tripId, ct);
+        var trip = await FindAsync(tripId, ct);
+        if (trip is null)
+        {
+            return ServiceResult<TripDto>.NotFound();
+        }
+
+        // Después de comprobar el viaje: otra empresa o un conductor ajeno reciben 404, no 400.
         if (request.Kind is not (PassengerTripStates.Boarded or PassengerTripStates.Alighted))
         {
             return ServiceResult<TripDto>.Invalid("Kind", "El tipo debe ser Boarded o Alighted.");
         }
 
-        await using var transaction = await LockTripRouteAsync(tripId, ct);
-        var trip = await FindAsync(tripId, ct);
-        if (trip is null || !trip.HasPassenger(request.PassengerId))
+        if (!trip.HasPassenger(request.PassengerId))
         {
             return ServiceResult<TripDto>.NotFound();
         }
@@ -132,10 +138,9 @@ internal sealed class TripService(RoutesDbContext db, CurrentUser currentUser, T
             .ToList();
     }
 
-    /// <summary>Un conductor opera el viaje si lo inició él o si la ruta está asignada ahora a él (reasignación a mitad de viaje).</summary>
-    private bool CanOperate(Guid? routeDriverId, Guid? tripDriverId) =>
-        !currentUser.IsDriverOnly
-        || (currentUser.UserId is { } userId && (routeDriverId == userId || tripDriverId == userId));
+    /// <summary>Un conductor solo opera los viajes de las rutas que tiene asignadas ahora (si se reasigna, pasa al nuevo).</summary>
+    private bool CanOperate(Guid? routeDriverId) =>
+        !currentUser.IsDriverOnly || (currentUser.UserId is { } userId && routeDriverId == userId);
 
     private async Task<Trip?> FindAsync(Guid tripId, CancellationToken ct)
     {
@@ -146,7 +151,7 @@ internal sealed class TripService(RoutesDbContext db, CurrentUser currentUser, T
         }
 
         var routeDriverId = await db.Routes.Where(r => r.Id == trip.RouteId).Select(r => r.DriverId).FirstOrDefaultAsync(ct);
-        return CanOperate(routeDriverId, trip.DriverId) ? trip : null;
+        return CanOperate(routeDriverId) ? trip : null;
     }
 
     /// <summary>Bloquea la ruta del viaje (ver <see cref="RoutesDbContext.LockRouteAsync"/>) antes de leer el viaje.</summary>

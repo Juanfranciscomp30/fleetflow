@@ -183,6 +183,9 @@ namespace FleetFlow.Modules.Routes.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("PassengerId")
                         .HasColumnType("uuid");
 
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid");
+
                     b.Property<Guid>("TripId")
                         .HasColumnType("uuid");
 

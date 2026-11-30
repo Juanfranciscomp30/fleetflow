@@ -45,5 +45,7 @@ public sealed class RoutesDbContext(DbContextOptions<RoutesDbContext> options, I
             .HasQueryFilter(p => p.TenantId == CurrentTenantId && p.DeletedAt == null);
         modelBuilder.Entity<Trip>()
             .HasQueryFilter(t => t.TenantId == CurrentTenantId);
+        modelBuilder.Entity<TripEvent>()
+            .HasQueryFilter(e => e.TenantId == CurrentTenantId);
     }
 }
