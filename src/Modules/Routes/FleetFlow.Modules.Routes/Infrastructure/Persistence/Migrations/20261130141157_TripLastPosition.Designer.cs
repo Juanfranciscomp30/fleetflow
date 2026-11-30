@@ -12,7 +12,7 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace FleetFlow.Modules.Routes.Infrastructure.Persistence.Migrations
 {
     [DbContext(typeof(RoutesDbContext))]
-    [Migration("20261130125101_TripLastPosition")]
+    [Migration("20261130141157_TripLastPosition")]
     partial class TripLastPosition
     {
         /// <inheritdoc />
@@ -195,6 +195,9 @@ namespace FleetFlow.Modules.Routes.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("PassengerId")
                         .HasColumnType("uuid");
 
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid");
+
                     b.Property<Guid>("TripId")
                         .HasColumnType("uuid");
 
@@ -212,6 +215,39 @@ namespace FleetFlow.Modules.Routes.Infrastructure.Persistence.Migrations
                         .HasForeignKey("RouteId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("FleetFlow.Modules.Routes.Domain.Trip", b =>
+                {
+                    b.OwnsMany("FleetFlow.Modules.Routes.Domain.TripPassenger", "Passengers", b1 =>
+                        {
+                            b1.Property<Guid>("TripId")
+                                .HasColumnType("uuid");
+
+                            b1.Property<Guid>("PassengerId")
+                                .ValueGeneratedOnAdd()
+                                .HasColumnType("uuid");
+
+                            b1.Property<string>("FullName")
+                                .IsRequired()
+                                .HasMaxLength(100)
+                                .HasColumnType("character varying(100)");
+
+                            b1.Property<Guid>("StopId")
+                                .HasColumnType("uuid");
+
+                            b1.Property<int>("StopOrder")
+                                .HasColumnType("integer");
+
+                            b1.HasKey("TripId", "PassengerId");
+
+                            b1.ToTable("trip_passengers", "routes");
+
+                            b1.WithOwner()
+                                .HasForeignKey("TripId");
+                        });
+
+                    b.Navigation("Passengers");
                 });
 
             modelBuilder.Entity("FleetFlow.Modules.Routes.Domain.TripEvent", b =>

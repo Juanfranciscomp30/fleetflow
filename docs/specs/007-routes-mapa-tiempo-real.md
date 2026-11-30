@@ -2,7 +2,7 @@
 
 - **Estado:** Implementada
 - **Módulo:** Routes (+ host y frontend)
-- **Rama:** feature/routes-mapa-vivo
+- **Rama:** feature/routes-gps-tiempo-real (API) y feature/routes-mapa-vivo (Angular)
 - **Tests:** `tests/Modules/FleetFlow.Modules.Routes.IntegrationTests/TrackingTests.cs` (CA-1 a CA-6) y `frontend/src/app/routes/live-map/*.spec.ts` (CA-7, CA-8)
 
 ## Contexto
@@ -62,6 +62,7 @@ por defecto) desde `StartedAt`. Al llegar a la última parada se queda en ella. 
 
 **CA-6. Seguridad del hub**
 - Un usuario sin autenticar, un Driver o un usuario sin empresa no pueden conectarse a `/hubs/tracking`
+- Y como el navegador no puede enviar cabeceras por WebSocket, el JWT se acepta en `?access_token=`, pero solo en las rutas `/hubs`
 
 **CA-7. Mapa en Angular**
 - Dado un usuario de oficina en la pantalla **Mapa**

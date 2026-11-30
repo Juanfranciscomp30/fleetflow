@@ -4,9 +4,13 @@ using FleetFlow.Modules.Routes.Application;
 using FleetFlow.Modules.Routes.Contracts.Routes;
 using FleetFlow.Modules.Routes.Contracts.Tracking;
 using FleetFlow.Modules.Routes.Contracts.Trips;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.Connections;
 using Microsoft.AspNetCore.SignalR.Client;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 using static FleetFlow.Modules.Routes.IntegrationTests.RoutesTestData;
 
 namespace FleetFlow.Modules.Routes.IntegrationTests;
@@ -125,6 +129,23 @@ public sealed class TrackingTests(RoutesApiFactory factory)
         await Assert.ThrowsAnyAsync<HttpRequestException>(() => ConnectAsync(tenantId: null, role: null));
         await Assert.ThrowsAnyAsync<HttpRequestException>(() => ConnectAsync(_tenantA, TestRoles.Driver));
         await Assert.ThrowsAnyAsync<HttpRequestException>(() => ConnectAsync(tenantId: null, TestRoles.Office));
+    }
+
+    [Theory]
+    [InlineData("/hubs/tracking", "token-del-navegador")]
+    [InlineData("/api/routes", null)]
+    public async Task CA6_el_jwt_se_acepta_en_access_token_solo_para_el_hub(string path, string? expectedToken)
+    {
+        var options = factory.Services.GetRequiredService<IOptionsMonitor<JwtBearerOptions>>().Get(JwtBearerDefaults.AuthenticationScheme);
+        var http = new DefaultHttpContext();
+        http.Request.Path = path;
+        http.Request.QueryString = QueryString.Create("access_token", "token-del-navegador");
+        var context = new MessageReceivedContext(
+            http, new AuthenticationScheme(JwtBearerDefaults.AuthenticationScheme, null, typeof(JwtBearerHandler)), options);
+
+        await options.Events.MessageReceived(context);
+
+        Assert.Equal(expectedToken, context.Token);
     }
 
     private async Task<TripDto> StartTripAsync(Guid tenantId, params SaveStopRequest[] stops)
