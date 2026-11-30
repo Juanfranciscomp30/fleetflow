@@ -6,7 +6,8 @@ namespace FleetFlow.Modules.Incidents.Application;
 /// <summary>Mapeo manual entidad → DTO (sin AutoMapper).</summary>
 internal static class IncidentMappings
 {
-    public static IncidentDto ToDto(this Incident incident) => new(
+    /// <param name="canManage">False para el conductor: no puede cambiar estados, así que no se le ofrecen transiciones.</param>
+    public static IncidentDto ToDto(this Incident incident, bool canManage) => new(
         incident.Id,
         incident.Type,
         incident.Title,
@@ -20,5 +21,5 @@ internal static class IncidentMappings
             .OrderBy(c => c.ChangedAt)
             .Select(c => new IncidentStatusChangeDto(c.From, c.To, c.Comment, c.ChangedBy, c.ChangedAt))
             .ToList(),
-        Incident.AllowedTransitionsFrom(incident.Status));
+        canManage ? Incident.AllowedTransitionsFrom(incident.Status) : []);
 }

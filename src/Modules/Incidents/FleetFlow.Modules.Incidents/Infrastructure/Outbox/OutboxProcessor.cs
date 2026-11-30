@@ -40,7 +40,7 @@ internal sealed partial class OutboxProcessor(
             {
                 await ProcessBatchAsync(stoppingToken);
             }
-            catch (Exception ex) when (ex is not OperationCanceledException)
+            catch (Exception ex) when (!stoppingToken.IsCancellationRequested)
             {
                 LogBatchFailed(logger, ex);
             }
@@ -77,8 +77,9 @@ internal sealed partial class OutboxProcessor(
                 await dispatch(scope.ServiceProvider, message.Content, ct);
                 message.MarkProcessed(timeProvider.GetUtcNow());
             }
-            catch (Exception ex) when (ex is not OperationCanceledException)
+            catch (Exception ex) when (!ct.IsCancellationRequested)
             {
+                // Incluye el TaskCanceledException de un timeout del consumidor: solo el apagado de la API corta el lote.
                 LogMessageFailed(logger, message.Id, message.Type, ex);
                 message.MarkFailed(ex.Message);
             }

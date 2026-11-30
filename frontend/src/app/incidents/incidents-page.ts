@@ -10,7 +10,6 @@ import {
   Validators,
 } from '@angular/forms';
 import { Vehicle } from '../fleet/vehicles/vehicle';
-import { VehiclesService } from '../fleet/vehicles/vehicles.service';
 import {
   Incident,
   INCIDENT_STATUSES,
@@ -30,7 +29,6 @@ import { IncidentsService } from './incidents.service';
 })
 export class IncidentsPage implements OnInit {
   private readonly service = inject(IncidentsService);
-  private readonly vehiclesService = inject(VehiclesService);
   private readonly fb = inject(NonNullableFormBuilder);
 
   protected readonly types = Object.entries(INCIDENT_TYPES) as [IncidentType, string][];
@@ -42,6 +40,8 @@ export class IncidentsPage implements OnInit {
   protected readonly vehicles = signal<Vehicle[]>([]);
   protected readonly selected = signal<Incident | null>(null);
   protected readonly loading = signal(true);
+  /** Última incidencia pedida con "Ver": descarta respuestas de clics anteriores que lleguen tarde. */
+  private opening: string | null = null;
   protected readonly error = signal<string | null>(null);
 
   protected readonly statusFilter = new FormControl<IncidentStatus | ''>('', { nonNullable: true });
@@ -53,16 +53,16 @@ export class IncidentsPage implements OnInit {
       title: ['', [Validators.required, Validators.maxLength(120)]],
       description: ['', Validators.maxLength(2000)],
       vehicleId: [''],
-      routeId: [''],
+      routeId: ['', Validators.pattern(GUID)],
     },
     { validators: vehicleOrRoute },
   );
 
   ngOnInit(): void {
     this.load();
-    // Un conductor no puede listar la flota (403): entonces el desplegable queda vacío y puede indicar la ruta.
-    this.vehiclesService
-      .list()
+    // Si no se pueden cargar los vehículos, el desplegable queda vacío y aún se puede indicar la ruta.
+    this.service
+      .vehicles()
       .subscribe({
         next: (vehicles) => this.vehicles.set(vehicles),
         error: () => this.vehicles.set([]),
@@ -111,8 +111,12 @@ export class IncidentsPage implements OnInit {
 
   protected open(incident: IncidentSummary): void {
     this.comment.reset();
+    this.opening = incident.id;
     this.service.get(incident.id).subscribe({
       next: (detail) => {
+        if (detail.id !== this.opening) {
+          return; // Llegó tarde la respuesta de un clic anterior.
+        }
         this.error.set(null);
         this.selected.set(detail);
       },
@@ -145,6 +149,8 @@ export class IncidentsPage implements OnInit {
     return this.vehicles().find((v) => v.id === vehicleId)?.plate ?? '';
   }
 }
+
+const GUID = /^\s*[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}\s*$/;
 
 /** Misma regla que el backend: hace falta el vehículo, la ruta o ambos. */
 function vehicleOrRoute(group: AbstractControl): ValidationErrors | null {

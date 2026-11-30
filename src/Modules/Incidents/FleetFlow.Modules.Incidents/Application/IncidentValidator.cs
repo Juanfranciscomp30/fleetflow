@@ -29,13 +29,15 @@ internal static class IncidentValidator
             errors[nameof(request.Description)] = [$"La descripción admite como máximo {Incident.MaxDescriptionLength} caracteres."];
         }
 
-        if (request.VehicleId is null && request.RouteId is null)
+        if (IsMissing(request.VehicleId) && IsMissing(request.RouteId))
         {
             errors[nameof(request.VehicleId)] = ["Indica el vehículo, la ruta o ambos."];
         }
 
         return errors;
     }
+
+    private static bool IsMissing(Guid? id) => id is null || id == Guid.Empty;
 
     public static Dictionary<string, string[]> Validate(ChangeIncidentStatusRequest request)
     {

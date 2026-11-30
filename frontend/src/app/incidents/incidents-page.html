@@ -54,6 +54,9 @@
       @if (form.touched && form.hasError('vehicleOrRoute')) {
         <span class="hint">Indica el vehículo, la ruta o ambos.</span>
       }
+      @if (form.controls.routeId.touched && form.controls.routeId.hasError('pattern')) {
+        <span class="hint">El ID de ruta no tiene un formato válido.</span>
+      }
     </div>
   </form>
 

@@ -18,6 +18,7 @@ Roles (claim `role`): **Admin** y **Office** ven todas las incidencias de su emp
 - **Módulo propio `Incidents`** (esquema `incidents`), en lugar de meterlo en Routes: así no depende de la rama de Routes y una incidencia puede ser de un vehículo sin ruta.
   Si más adelante se quiere dentro de Routes, se mueve el módulo entero (no lo referencia nadie salvo el host).
 - **Vehículo validado contra Fleet** mediante una interfaz de `Fleet.Contracts` (`IVehicleDirectory`): no se puede asociar un vehículo inexistente, dado de baja o de otra empresa.
+  La misma interfaz da la lista de vehículos activos para el desplegable. Es la única excepción a "no tocar archivos de otro módulo": el contrato lo define y lo implementa Fleet.
 - **Ruta sin validar por ahora**: se guarda el `RouteId`, pero Routes aún no publica un contrato para comprobarla. Se validará cuando lo haga (misma idea que con Fleet).
 - **Eventos por Outbox**: al reportar y al cambiar de estado se guarda un evento de integración en `incidents.outbox_messages` en la **misma transacción**.
   Un proceso en segundo plano los entrega a los `IIntegrationEventHandler<T>` registrados (SharedKernel) y los marca como procesados.
@@ -28,6 +29,7 @@ Roles (claim `role`): **Admin** y **Office** ven todas las incidencias de su emp
 | Método | Ruta | Rol | Descripción |
 |---|---|---|---|
 | GET | /api/incidents?status=Open | Admin, Office, Driver | Listado, de la más reciente a la más antigua. Filtro opcional por estado. Driver: solo las suyas |
+| GET | /api/incidents/vehicles | Admin, Office, Driver | Vehículos activos de la empresa para el desplegable del reporte (el conductor no tiene acceso a /api/fleet) |
 | GET | /api/incidents/{id} | Admin, Office, Driver | Detalle con el historial de estados. Driver: solo las suyas |
 | POST | /api/incidents | Admin, Office, Driver | Reportar. 201 + `Location` |
 | POST | /api/incidents/{id}/status | Admin, Office | Cambiar de estado (`{ "status": "InProgress", "comment": "..." }`). 200 con el detalle |
@@ -60,6 +62,9 @@ Open ──────► InProgress ──────► Resolved ───�
 ```
 
 - Pasar a `Resolved` exige un `comment` (qué se hizo). `Closed` es final.
+- `AllowedTransitions` del detalle va vacío para el conductor (no puede cambiar estados).
+- Concurrencia optimista (`xmin` de PostgreSQL): si dos personas cambian el estado a la vez, gana la primera y la segunda recibe 409.
+- Un `Guid` vacío no cuenta como vehículo ni como ruta.
 - Errores: 400 con `ValidationProblemDetails` (un error por campo), 404 si no existe o es de otra empresa (o, para Driver, si no es suya), 409 si la transición no es válida.
 
 **Eventos de integración** (`FleetFlow.Modules.Incidents.Contracts`):

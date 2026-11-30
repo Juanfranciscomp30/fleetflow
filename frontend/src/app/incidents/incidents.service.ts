@@ -1,6 +1,7 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
+import { Vehicle } from '../fleet/vehicles/vehicle';
 import { Incident, IncidentStatus, IncidentSummary, ReportIncident } from './incident';
 
 /** Cliente HTTP de /api/incidents (spec 005). */
@@ -12,6 +13,11 @@ export class IncidentsService {
   list(status?: IncidentStatus | null): Observable<IncidentSummary[]> {
     const params = status ? new HttpParams().set('status', status) : undefined;
     return this.http.get<IncidentSummary[]>(this.url, { params });
+  }
+
+  /** Vehículos activos de la empresa para el desplegable (también para el conductor, que no gestiona la flota). */
+  vehicles(): Observable<Vehicle[]> {
+    return this.http.get<Vehicle[]>(`${this.url}/vehicles`);
   }
 
   get(id: string): Observable<Incident> {

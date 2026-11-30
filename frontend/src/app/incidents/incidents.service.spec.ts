@@ -47,6 +47,14 @@ describe('IncidentsService (spec 005, CA-13)', () => {
     expect(await result).toEqual([]);
   });
 
+  it('CA13_carga los vehículos para reportar con GET /api/incidents/vehicles', async () => {
+    const result = firstValueFrom(service.vehicles());
+
+    http.expectOne({ method: 'GET', url: '/api/incidents/vehicles' }).flush([]);
+
+    expect(await result).toEqual([]);
+  });
+
   it('CA13_pide el detalle con GET /api/incidents/{id}', async () => {
     const result = firstValueFrom(service.get('i1'));
 

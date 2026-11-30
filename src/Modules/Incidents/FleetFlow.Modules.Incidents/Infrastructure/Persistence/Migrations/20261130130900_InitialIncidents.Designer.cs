@@ -12,7 +12,7 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace FleetFlow.Modules.Incidents.Infrastructure.Persistence.Migrations
 {
     [DbContext(typeof(IncidentsDbContext))]
-    [Migration("20261130125954_InitialIncidents")]
+    [Migration("20261130130900_InitialIncidents")]
     partial class InitialIncidents
     {
         /// <inheritdoc />
@@ -66,6 +66,12 @@ namespace FleetFlow.Modules.Incidents.Infrastructure.Persistence.Migrations
 
                     b.Property<Guid?>("VehicleId")
                         .HasColumnType("uuid");
+
+                    b.Property<uint>("xmin")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
 
                     b.HasKey("Id");
 

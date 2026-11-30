@@ -18,6 +18,9 @@ internal sealed class IncidentConfiguration : IEntityTypeConfiguration<Incident>
         builder.Property(i => i.Description).HasMaxLength(Incident.MaxDescriptionLength);
         builder.Property(i => i.ReportedBy).HasMaxLength(100).IsRequired();
 
+        // Concurrencia optimista con la columna de sistema xmin: dos cambios de estado a la vez no pueden pisarse.
+        builder.Property<uint>("xmin").HasColumnType("xid").ValueGeneratedOnAddOrUpdate().IsConcurrencyToken();
+
         // Listado de la empresa por fecha (y filtrado por estado).
         builder.HasIndex(i => new { i.TenantId, i.ReportedAt });
 

@@ -18,6 +18,9 @@ internal static class IncidentEndpoints
         group.MapGet("/", async (IncidentStatus? status, IncidentService service, CancellationToken ct) =>
             TypedResults.Ok(await service.ListAsync(status, ct)));
 
+        group.MapGet("/vehicles", async (IncidentService service, CancellationToken ct) =>
+            TypedResults.Ok(await service.ListVehiclesAsync(ct)));
+
         group.MapGet("/{id:guid}", async Task<Results<Ok<IncidentDto>, NotFound>> (Guid id, IncidentService service, CancellationToken ct) =>
             await service.GetAsync(id, ct) is { Incident: { } incident } ? TypedResults.Ok(incident) : TypedResults.NotFound());
 
