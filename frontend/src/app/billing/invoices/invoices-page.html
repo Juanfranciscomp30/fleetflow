@@ -1,15 +1,31 @@
-<section class="invoices">
-  <header>
+<section class="page">
+  <header class="page-header">
     <div>
       <h1>Facturas</h1>
-      <p>
+      <p class="lead">
         Facturas mensuales emitidas a tus clientes. Se envían por correo con el PDF al emitirse.
       </p>
     </div>
     <button type="button" (click)="generate()" [disabled]="generating()">
+      <app-icon name="receipt" [size]="18" />
       {{ generating() ? 'Facturando…' : 'Facturar ' + previousMonthLabel() }}
     </button>
   </header>
+
+  @if (!loading() && invoices().length > 0) {
+    <div class="stats">
+      <div class="card stat">
+        <span class="stat-icon"><app-icon name="receipt" /></span>
+        <span class="stat-value">{{ invoices().length }}</span>
+        <span class="stat-label">Facturas</span>
+      </div>
+      <div class="card stat" data-tone="info">
+        <span class="stat-icon"><app-icon name="euro" /></span>
+        <span class="stat-value">{{ money(total()) }}</span>
+        <span class="stat-label">Importe total</span>
+      </div>
+    </div>
+  }
 
   @if (error(); as message) {
     <p class="error" role="alert">{{ message }}</p>
@@ -18,41 +34,61 @@
     <p class="notice" role="status">{{ message }}</p>
   }
 
-  <label class="filter">
-    Periodo
-    <input type="month" name="period" #periodInput (change)="filter(periodInput.value)" />
-  </label>
+  <div class="card table-card">
+    <div class="table-toolbar">
+      <h2>Listado</h2>
+      <label>
+        Periodo
+        <input type="month" name="period" #periodInput (change)="filter(periodInput.value)" />
+      </label>
+    </div>
 
-  @if (loading()) {
-    <p>Cargando…</p>
-  } @else if (invoices().length === 0) {
-    <p class="empty">Todavía no hay facturas{{ period() ? ' en ese periodo' : '' }}.</p>
-  } @else {
-    <table>
-      <thead>
-        <tr>
-          <th scope="col">Número</th>
-          <th scope="col">Periodo</th>
-          <th scope="col">Cliente</th>
-          <th scope="col" class="num">Total</th>
-          <th scope="col"><span class="visually-hidden">Acciones</span></th>
-        </tr>
-      </thead>
-      <tbody>
-        @for (invoice of invoices(); track invoice.id) {
-          <tr>
-            <td class="number">{{ invoice.number }}</td>
-            <td>{{ periodOf(invoice) }}</td>
-            <td>{{ invoice.customerName }}</td>
-            <td class="num">{{ money(invoice.total) }}</td>
-            <td class="row-actions">
-              <button type="button" class="secondary" (click)="download(invoice)">
-                Descargar PDF
-              </button>
-            </td>
-          </tr>
-        }
-      </tbody>
-    </table>
-  }
+    @if (loading()) {
+      <div class="skeleton" role="status">
+        <span class="visually-hidden">Cargando…</span>
+        <span class="bar"></span><span class="bar"></span><span class="bar"></span
+        ><span class="bar"></span>
+      </div>
+    } @else if (invoices().length === 0) {
+      <div class="empty-state">
+        <span class="empty-icon"><app-icon name="inbox" [size]="28" /></span>
+        <h2>Todavía no hay facturas{{ period() ? ' en ese periodo' : '' }}</h2>
+        <p>
+          Las facturas del mes cerrado se emiten solas el día 1 de cada mes. También puedes
+          emitirlas ahora con el botón «Facturar».
+        </p>
+      </div>
+    } @else {
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Número</th>
+              <th scope="col">Periodo</th>
+              <th scope="col">Cliente</th>
+              <th scope="col" class="num">Total</th>
+              <th scope="col"><span class="visually-hidden">Acciones</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (invoice of invoices(); track invoice.id) {
+              <tr>
+                <td class="mono">{{ invoice.number }}</td>
+                <td class="muted">{{ periodOf(invoice) }}</td>
+                <td class="customer">{{ invoice.customerName }}</td>
+                <td class="num amount">{{ money(invoice.total) }}</td>
+                <td>
+                  <div class="row-actions">
+                    <button type="button" class="secondary sm" (click)="download(invoice)">
+                      <app-icon name="download" [size]="16" />Descargar PDF
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </div>
 </section>

@@ -9,6 +9,7 @@ import {
   ValidationErrors,
   Validators,
 } from '@angular/forms';
+import { Icon, IconName } from '../design/icon';
 import { Vehicle } from '../fleet/vehicles/vehicle';
 import {
   Incident,
@@ -23,7 +24,7 @@ import { IncidentsService } from './incidents.service';
 /** Pantalla de Incidencias: listado filtrable, reporte y detalle con historial y cambios de estado (spec 005, CA-13). */
 @Component({
   selector: 'app-incidents-page',
-  imports: [ReactiveFormsModule, DatePipe],
+  imports: [ReactiveFormsModule, DatePipe, Icon],
   templateUrl: './incidents-page.html',
   styleUrl: './incidents-page.scss',
 })
@@ -35,6 +36,12 @@ export class IncidentsPage implements OnInit {
   protected readonly statuses = Object.entries(INCIDENT_STATUSES) as [IncidentStatus, string][];
   protected readonly typeLabel = INCIDENT_TYPES;
   protected readonly statusLabel = INCIDENT_STATUSES;
+  protected readonly typeIcon: Record<IncidentType, IconName> = {
+    Breakdown: 'bus',
+    Delay: 'clock',
+    Accident: 'alert',
+    Passenger: 'users',
+  };
 
   protected readonly incidents = signal<IncidentSummary[]>([]);
   protected readonly vehicles = signal<Vehicle[]>([]);
@@ -61,12 +68,10 @@ export class IncidentsPage implements OnInit {
   ngOnInit(): void {
     this.load();
     // Si no se pueden cargar los vehículos, el desplegable queda vacío y aún se puede indicar la ruta.
-    this.service
-      .vehicles()
-      .subscribe({
-        next: (vehicles) => this.vehicles.set(vehicles),
-        error: () => this.vehicles.set([]),
-      });
+    this.service.vehicles().subscribe({
+      next: (vehicles) => this.vehicles.set(vehicles),
+      error: () => this.vehicles.set([]),
+    });
     this.statusFilter.valueChanges.subscribe(() => this.load());
   }
 
@@ -143,6 +148,11 @@ export class IncidentsPage implements OnInit {
       },
       error: (err: unknown) => this.error.set(describe(err)),
     });
+  }
+
+  /** Incidencias del listado en ese estado (resumen, spec 014 CA-8). */
+  protected count(status: IncidentStatus): number {
+    return this.incidents().filter((incident) => incident.status === status).length;
   }
 
   protected plateOf(vehicleId: string | null): string {

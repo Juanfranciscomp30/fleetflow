@@ -1,13 +1,20 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, inject, OnInit, signal } from '@angular/core';
-import { AbstractControl, NonNullableFormBuilder, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
+import { Component, computed, inject, OnInit, signal } from '@angular/core';
+import {
+  AbstractControl,
+  NonNullableFormBuilder,
+  ReactiveFormsModule,
+  ValidationErrors,
+  Validators,
+} from '@angular/forms';
+import { Icon } from '../../design/icon';
 import { Vehicle } from './vehicle';
 import { VehiclesService } from './vehicles.service';
 
 /** Pantalla de Flota: listado de vehículos de la empresa con alta, edición y baja (spec 002, CA-12). */
 @Component({
   selector: 'app-vehicles-page',
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule, Icon],
   templateUrl: './vehicles-page.html',
   styleUrl: './vehicles-page.scss',
 })
@@ -15,6 +22,9 @@ export class VehiclesPage implements OnInit {
   private readonly service = inject(VehiclesService);
 
   protected readonly vehicles = signal<Vehicle[]>([]);
+  protected readonly totalSeats = computed(() =>
+    this.vehicles().reduce((sum, v) => sum + v.seats, 0),
+  );
   protected readonly loading = signal(true);
   protected readonly error = signal<string | null>(null);
   /** Vehículo en edición; null = el formulario da de alta. */
@@ -49,7 +59,12 @@ export class VehiclesPage implements OnInit {
   protected edit(vehicle: Vehicle): void {
     this.editing.set(vehicle);
     this.error.set(null);
-    this.form.setValue({ plate: vehicle.plate, brand: vehicle.brand, model: vehicle.model, seats: vehicle.seats });
+    this.form.setValue({
+      plate: vehicle.plate,
+      brand: vehicle.brand,
+      model: vehicle.model,
+      seats: vehicle.seats,
+    });
   }
 
   protected cancel(): void {
