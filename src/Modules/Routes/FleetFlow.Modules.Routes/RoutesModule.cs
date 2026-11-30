@@ -51,7 +51,9 @@ public sealed class RoutesModule : IModule
         services.AddAuthentication();
         services.AddOptions<AuthenticationOptions>().PostConfigure(options =>
         {
-            if (options.DefaultScheme is null && options.DefaultAuthenticateScheme is null && options.DefaultChallengeScheme is null)
+            // Solo si no hay NINGÚN esquema: si Tenants registra su JWT sin marcarlo por defecto, no se pisa.
+            if (options.DefaultScheme is null && options.DefaultAuthenticateScheme is null && options.DefaultChallengeScheme is null
+                && !options.Schemes.Any())
             {
                 options.AddScheme<NoAuthenticationHandler>(NoAuthenticationHandler.SchemeName, displayName: null);
                 options.DefaultScheme = NoAuthenticationHandler.SchemeName;

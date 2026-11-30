@@ -28,6 +28,9 @@ public sealed class Route : ITenantOwned
 
     public DateTimeOffset? DeletedAt { get; private set; }
 
+    /// <summary>Versión de la fila (columna de sistema <c>xmin</c> de PostgreSQL). Cambia en cada guardado.</summary>
+    public uint Version { get; private set; }
+
     public IReadOnlyList<Stop> Stops => _stops;
 
     public static string Normalize(string name) => name.Trim().ToUpperInvariant();
