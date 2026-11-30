@@ -235,6 +235,25 @@ public sealed class TripsEndpointsTests(RoutesApiFactory factory)
     }
 
     [Fact]
+    public async Task CA9_el_viaje_finalizado_conserva_sus_pasajeros_aunque_cambie_la_ruta()
+    {
+        var (route, lucia, mario) = await RouteWithPassengersAsync();
+        var office = factory.CreateClientFor(_tenantA);
+        var trip = await StartAsync(Driver(), route.Id);
+        (await RecordAsync(Driver(), trip.Id, lucia, PassengerTripStates.Boarded)).EnsureSuccessStatusCode();
+        (await RecordAsync(Driver(), trip.Id, lucia, PassengerTripStates.Alighted)).EnsureSuccessStatusCode();
+        (await office.PostAsync($"{TripsUrl}/{trip.Id}/finish", null)).EnsureSuccessStatusCode();
+
+        (await office.DeleteAsync($"/api/routes/{route.Id}/passengers/{lucia}")).EnsureSuccessStatusCode();
+        await AddPassengerAsync(office, route.Id, "Pedro", route.Stops[0].Id);
+
+        var detail = await office.GetFromJsonAsync<TripDto>($"{TripsUrl}/{trip.Id}");
+        Assert.Equal([("Lucía", PassengerTripStates.Alighted), ("Mario", PassengerTripStates.Pending)],
+            detail!.Passengers.Select(p => (p.FullName, p.State)));
+        Assert.Equal(mario, detail.Passengers[1].PassengerId);
+    }
+
+    [Fact]
     public async Task CA9_no_se_puede_dar_de_baja_una_ruta_con_un_viaje_en_curso()
     {
         var (route, _, _) = await RouteWithPassengersAsync();

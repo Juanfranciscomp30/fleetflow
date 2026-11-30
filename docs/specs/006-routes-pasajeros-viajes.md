@@ -93,6 +93,7 @@ o (para Driver) no es suyo; 409 si se rompe una regla de estado.
 - Cuando el conductor lo finaliza
 - Entonces recibe 200 con `Finished` y `FinishedAt`, ya no admite subidas ni bajadas (409) y se puede iniciar otro viaje de la ruta
 - Y no se puede dar de baja una ruta con un viaje en curso (409)
+- Y el detalle de un viaje muestra los pasajeros que tenía la ruta al iniciarlo, aunque después se den de baja o se añadan otros
 
 **CA-10. Viajes en curso de la empresa**
 - Dados un viaje en curso y otro finalizado en A, y uno en curso en B
