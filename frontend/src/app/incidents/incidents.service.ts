@@ -1,4 +1,4 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpParams } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import { Incident, IncidentStatus, IncidentSummary, ReportIncident } from './incident';
@@ -10,18 +10,19 @@ export class IncidentsService {
   private readonly url = '/api/incidents';
 
   list(status?: IncidentStatus | null): Observable<IncidentSummary[]> {
-    throw new Error('Sin implementar');
+    const params = status ? new HttpParams().set('status', status) : undefined;
+    return this.http.get<IncidentSummary[]>(this.url, { params });
   }
 
   get(id: string): Observable<Incident> {
-    throw new Error('Sin implementar');
+    return this.http.get<Incident>(`${this.url}/${id}`);
   }
 
   report(incident: ReportIncident): Observable<Incident> {
-    throw new Error('Sin implementar');
+    return this.http.post<Incident>(this.url, incident);
   }
 
   changeStatus(id: string, status: IncidentStatus, comment: string | null): Observable<Incident> {
-    throw new Error('Sin implementar');
+    return this.http.post<Incident>(`${this.url}/${id}/status`, { status, comment });
   }
 }

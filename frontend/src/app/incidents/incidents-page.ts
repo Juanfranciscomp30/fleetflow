@@ -1,8 +1,179 @@
-import { Component } from '@angular/core';
+import { DatePipe } from '@angular/common';
+import { HttpErrorResponse } from '@angular/common/http';
+import { Component, inject, OnInit, signal } from '@angular/core';
+import {
+  AbstractControl,
+  FormControl,
+  NonNullableFormBuilder,
+  ReactiveFormsModule,
+  ValidationErrors,
+  Validators,
+} from '@angular/forms';
+import { Vehicle } from '../fleet/vehicles/vehicle';
+import { VehiclesService } from '../fleet/vehicles/vehicles.service';
+import {
+  Incident,
+  INCIDENT_STATUSES,
+  INCIDENT_TYPES,
+  IncidentStatus,
+  IncidentSummary,
+  IncidentType,
+} from './incident';
+import { IncidentsService } from './incidents.service';
 
-/** Pantalla de Incidencias (spec 005, CA-13). */
+/** Pantalla de Incidencias: listado filtrable, reporte y detalle con historial y cambios de estado (spec 005, CA-13). */
 @Component({
   selector: 'app-incidents-page',
-  template: '',
+  imports: [ReactiveFormsModule, DatePipe],
+  templateUrl: './incidents-page.html',
+  styleUrl: './incidents-page.scss',
 })
-export class IncidentsPage {}
+export class IncidentsPage implements OnInit {
+  private readonly service = inject(IncidentsService);
+  private readonly vehiclesService = inject(VehiclesService);
+  private readonly fb = inject(NonNullableFormBuilder);
+
+  protected readonly types = Object.entries(INCIDENT_TYPES) as [IncidentType, string][];
+  protected readonly statuses = Object.entries(INCIDENT_STATUSES) as [IncidentStatus, string][];
+  protected readonly typeLabel = INCIDENT_TYPES;
+  protected readonly statusLabel = INCIDENT_STATUSES;
+
+  protected readonly incidents = signal<IncidentSummary[]>([]);
+  protected readonly vehicles = signal<Vehicle[]>([]);
+  protected readonly selected = signal<Incident | null>(null);
+  protected readonly loading = signal(true);
+  protected readonly error = signal<string | null>(null);
+
+  protected readonly statusFilter = new FormControl<IncidentStatus | ''>('', { nonNullable: true });
+  protected readonly comment = new FormControl('', { nonNullable: true });
+
+  protected readonly form = this.fb.group(
+    {
+      type: this.fb.control<IncidentType | ''>('', Validators.required),
+      title: ['', [Validators.required, Validators.maxLength(120)]],
+      description: ['', Validators.maxLength(2000)],
+      vehicleId: [''],
+      routeId: [''],
+    },
+    { validators: vehicleOrRoute },
+  );
+
+  ngOnInit(): void {
+    this.load();
+    // Un conductor no puede listar la flota (403): entonces el desplegable queda vacío y puede indicar la ruta.
+    this.vehiclesService
+      .list()
+      .subscribe({
+        next: (vehicles) => this.vehicles.set(vehicles),
+        error: () => this.vehicles.set([]),
+      });
+    this.statusFilter.valueChanges.subscribe(() => this.load());
+  }
+
+  protected load(): void {
+    this.loading.set(true);
+    this.service.list(this.statusFilter.value || null).subscribe({
+      next: (incidents) => {
+        this.incidents.set(incidents);
+        this.loading.set(false);
+      },
+      error: (err: unknown) => {
+        this.error.set(describe(err));
+        this.loading.set(false);
+      },
+    });
+  }
+
+  protected report(): void {
+    if (this.form.invalid) {
+      this.form.markAllAsTouched();
+      return;
+    }
+
+    const value = this.form.getRawValue();
+    this.service
+      .report({
+        type: value.type as IncidentType,
+        title: value.title.trim(),
+        description: value.description.trim() || null,
+        vehicleId: value.vehicleId || null,
+        routeId: value.routeId.trim() || null,
+      })
+      .subscribe({
+        next: () => {
+          this.error.set(null);
+          this.form.reset();
+          this.load();
+        },
+        error: (err: unknown) => this.error.set(describe(err)),
+      });
+  }
+
+  protected open(incident: IncidentSummary): void {
+    this.comment.reset();
+    this.service.get(incident.id).subscribe({
+      next: (detail) => {
+        this.error.set(null);
+        this.selected.set(detail);
+      },
+      error: (err: unknown) => this.error.set(describe(err)),
+    });
+  }
+
+  protected close(): void {
+    this.selected.set(null);
+  }
+
+  protected changeStatus(to: IncidentStatus): void {
+    const current = this.selected();
+    if (!current) {
+      return;
+    }
+
+    this.service.changeStatus(current.id, to, this.comment.value.trim() || null).subscribe({
+      next: (updated) => {
+        this.error.set(null);
+        this.comment.reset();
+        this.selected.set(updated);
+        this.load();
+      },
+      error: (err: unknown) => this.error.set(describe(err)),
+    });
+  }
+
+  protected plateOf(vehicleId: string | null): string {
+    return this.vehicles().find((v) => v.id === vehicleId)?.plate ?? '';
+  }
+}
+
+/** Misma regla que el backend: hace falta el vehículo, la ruta o ambos. */
+function vehicleOrRoute(group: AbstractControl): ValidationErrors | null {
+  const { vehicleId, routeId } = group.value as { vehicleId: string; routeId: string };
+  return vehicleId || routeId?.trim() ? null : { vehicleOrRoute: true };
+}
+
+/** Traduce los errores de la API (ProblemDetails) a un mensaje para la oficina o el conductor. */
+function describe(err: unknown): string {
+  if (!(err instanceof HttpErrorResponse)) {
+    return 'Error inesperado.';
+  }
+
+  switch (err.status) {
+    case 400: {
+      const errors = (err.error?.errors ?? {}) as Record<string, string[]>;
+      return Object.values(errors).flat().join(' ') || 'Datos no válidos.';
+    }
+    case 401:
+      return 'Inicia sesión para ver las incidencias.';
+    case 403:
+      return 'Tu usuario no tiene permiso para esta acción.';
+    case 404:
+      return 'La incidencia ya no existe.';
+    case 409:
+      return 'El estado de la incidencia ha cambiado y ya no permite ese cambio. Recarga el detalle.';
+    case 0:
+      return 'No se ha podido contactar con el servidor.';
+    default:
+      return 'Error del servidor. Inténtalo de nuevo en unos minutos.';
+  }
+}
