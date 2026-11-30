@@ -45,7 +45,14 @@
       </label>
       <label>
         Plazas
-        <input formControlName="seats" name="seats" type="number" min="1" max="90" />
+        <input
+          formControlName="seats"
+          name="seats"
+          type="number"
+          min="1"
+          max="90"
+          placeholder="55"
+        />
       </label>
       <div class="form-actions">
         <button type="submit">{{ editing() ? 'Guardar cambios' : 'Dar de alta' }}</button>

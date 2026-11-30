@@ -36,7 +36,11 @@ export class VehiclesPage implements OnInit {
     plate: ['', [Validators.required, plateValidator]],
     brand: ['', [Validators.required, Validators.maxLength(50)]],
     model: ['', [Validators.required, Validators.maxLength(50)]],
-    seats: [0, [Validators.required, Validators.min(1), Validators.max(90)]],
+    // Vacío al empezar (no "0"): Validators.required obliga a escribirlo antes de guardar.
+    seats: [
+      null as unknown as number,
+      [Validators.required, Validators.min(1), Validators.max(90)],
+    ],
   });
 
   ngOnInit(): void {
