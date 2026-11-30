@@ -6,3 +6,4 @@ Copia `_plantilla.md` como `NNN-nombre.md`.
 | Nº | Spec | Módulo | Estado |
 |---|---|---|---|
 | 000 | [Reglas de dependencia del monolito modular](000-arquitectura-modular.md) | Todos | Implementada |
+| 002 | [CRUD de vehículos por empresa](002-fleet-vehiculos.md) | Fleet | Borrador |
