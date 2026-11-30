@@ -1,4 +1,4 @@
-import { Injectable, signal } from '@angular/core';
+import { DestroyRef, inject, Injectable, signal } from '@angular/core';
 
 export const THEME_KEY = 'fleetflow.theme';
 export type Theme = 'light' | 'dark';
@@ -20,6 +20,13 @@ export class ThemeService {
 
   constructor() {
     this.apply(this.chosen());
+    // El CSS sigue al sistema en vivo; el signal también, para que el botón muestre el tema real.
+    if (typeof window.matchMedia === 'function') {
+      const query = window.matchMedia('(prefers-color-scheme: dark)');
+      const onChange = (event: MediaQueryListEvent) => this.systemDark.set(event.matches);
+      query.addEventListener?.('change', onChange);
+      inject(DestroyRef).onDestroy(() => query.removeEventListener?.('change', onChange));
+    }
   }
 
   /** Tema que se ve ahora mismo. */
