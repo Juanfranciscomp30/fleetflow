@@ -26,6 +26,8 @@ export class VehiclesPage implements OnInit {
     this.vehicles().reduce((sum, v) => sum + v.seats, 0),
   );
   protected readonly loading = signal(true);
+  /** La última carga del listado falló: no se muestran resumen ni estado vacío (serían falsos). */
+  protected readonly failed = signal(false);
   protected readonly error = signal<string | null>(null);
   /** Vehículo en edición; null = el formulario da de alta. */
   protected readonly editing = signal<Vehicle | null>(null);
@@ -43,6 +45,7 @@ export class VehiclesPage implements OnInit {
 
   protected load(): void {
     this.loading.set(true);
+    this.failed.set(false);
     this.error.set(null);
     this.service.list().subscribe({
       next: (vehicles) => {
@@ -51,6 +54,7 @@ export class VehiclesPage implements OnInit {
       },
       error: (err: unknown) => {
         this.error.set(describe(err));
+        this.failed.set(true);
         this.loading.set(false);
       },
     });

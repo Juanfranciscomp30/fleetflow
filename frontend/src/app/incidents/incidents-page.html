@@ -6,7 +6,7 @@
     </div>
   </header>
 
-  @if (!loading()) {
+  @if (!loading() && !failed()) {
     <div class="stats">
       <div class="card stat" data-tone="danger">
         <span class="stat-icon"><app-icon name="alert" /></span>
@@ -106,11 +106,18 @@
           <span class="bar"></span><span class="bar"></span><span class="bar"></span
           ><span class="bar"></span>
         </div>
+      } @else if (failed()) {
+        <div class="empty-state">
+          <span class="empty-icon"><app-icon name="alert" [size]="28" /></span>
+          <h2>No se ha podido cargar</h2>
+          <p>Revisa la conexión y vuelve a intentarlo.</p>
+          <button type="button" class="secondary" (click)="load()">Reintentar</button>
+        </div>
       } @else if (incidents().length === 0) {
         <div class="empty-state">
           <span class="empty-icon"><app-icon name="check" [size]="28" /></span>
           <h2>No hay incidencias</h2>
-          @if (statusFilter.value) {
+          @if (listedStatus()) {
             <p>Ninguna incidencia está en ese estado. Prueba con otro filtro.</p>
           } @else {
             <p>Todo en orden. Cuando alguien pulse Reportar, la incidencia aparecerá aquí.</p>

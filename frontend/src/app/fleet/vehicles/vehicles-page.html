@@ -6,7 +6,7 @@
     </div>
   </header>
 
-  @if (!loading() && vehicles().length > 0) {
+  @if (!loading() && !failed() && vehicles().length > 0) {
     <div class="stats">
       <div class="card stat">
         <span class="stat-icon"><app-icon name="bus" /></span>
@@ -62,6 +62,13 @@
         <span class="visually-hidden">Cargando…</span>
         <span class="bar"></span><span class="bar"></span><span class="bar"></span
         ><span class="bar"></span>
+      </div>
+    } @else if (failed()) {
+      <div class="empty-state">
+        <span class="empty-icon"><app-icon name="alert" [size]="28" /></span>
+        <h2>No se ha podido cargar</h2>
+        <p>Revisa la conexión y vuelve a intentarlo.</p>
+        <button type="button" class="secondary" (click)="load()">Reintentar</button>
       </div>
     } @else if (vehicles().length === 0) {
       <div class="empty-state">
