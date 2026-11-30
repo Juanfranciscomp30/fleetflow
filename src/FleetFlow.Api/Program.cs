@@ -9,6 +9,15 @@ builder.AddServiceDefaults();
 builder.AddNpgsqlDataSource(connectionName: "fleetflowdb");
 builder.AddRedisClient(connectionName: "redis");
 
+// SignalR (mapa en tiempo real, spec 005). Con Redis como backplane, un mensaje llega a los clientes
+// conectados a cualquier instancia de la API.
+var signalR = builder.Services.AddSignalR();
+if (builder.Configuration.GetConnectionString("redis") is { Length: > 0 } redisConnection)
+{
+    signalR.AddStackExchangeRedis(redisConnection, options =>
+        options.Configuration.ChannelPrefix = StackExchange.Redis.RedisChannel.Literal("fleetflow"));
+}
+
 builder.Services.AddOpenApi();
 builder.Services.AddProblemDetails();
 

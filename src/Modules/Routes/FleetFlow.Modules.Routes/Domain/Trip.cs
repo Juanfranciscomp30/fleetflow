@@ -31,6 +31,13 @@ public sealed class Trip : ITenantOwned
 
     public DateTimeOffset? FinishedAt { get; private set; }
 
+    /// <summary>Última posición conocida (GPS simulado, spec 005). Null hasta el primer paso del simulador.</summary>
+    public double? LastLatitude { get; private set; }
+
+    public double? LastLongitude { get; private set; }
+
+    public DateTimeOffset? LastPositionAt { get; private set; }
+
     public IReadOnlyList<TripEvent> Events => _events;
 
     public bool IsInProgress => Status == TripStatuses.InProgress;
@@ -74,6 +81,13 @@ public sealed class Trip : ITenantOwned
         var @event = TripEvent.Create(Id, passengerId, kind, now);
         _events.Add(@event);
         return null;
+    }
+
+    public void MoveTo(double latitude, double longitude, DateTimeOffset at)
+    {
+        LastLatitude = latitude;
+        LastLongitude = longitude;
+        LastPositionAt = at;
     }
 
     public string? Finish(DateTimeOffset now)

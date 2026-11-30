@@ -121,7 +121,17 @@ internal sealed class TripService(RoutesDbContext db, CurrentUser currentUser, T
             .ToDictionaryAsync(r => r.Id, r => r.Name, ct);
 
         return trips
-            .Select(t => new ActiveTripDto(t.Id, t.RouteId, names.GetValueOrDefault(t.RouteId, string.Empty), t.VehicleId, t.DriverId, t.StartedAt, t.PassengersOnBoard()))
+            .Select(t => new ActiveTripDto(
+                t.Id,
+                t.RouteId,
+                names.GetValueOrDefault(t.RouteId, string.Empty),
+                t.VehicleId,
+                t.DriverId,
+                t.StartedAt,
+                t.PassengersOnBoard(),
+                t.LastLatitude,
+                t.LastLongitude,
+                t.LastPositionAt))
             .ToList();
     }
 

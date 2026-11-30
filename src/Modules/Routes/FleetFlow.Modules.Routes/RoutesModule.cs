@@ -1,7 +1,9 @@
 using FleetFlow.Modules.Routes.Api;
 using FleetFlow.Modules.Routes.Application;
 using FleetFlow.Modules.Routes.Infrastructure;
+using FleetFlow.Modules.Routes.Contracts.Tracking;
 using FleetFlow.Modules.Routes.Infrastructure.Persistence;
+using FleetFlow.Modules.Routes.Infrastructure.Tracking;
 using FleetFlow.SharedKernel.Modules;
 using FleetFlow.SharedKernel.MultiTenancy;
 using Microsoft.AspNetCore.Authentication;
@@ -50,6 +52,16 @@ public sealed class RoutesModule : IModule
         services.AddScoped<TripService>();
         services.AddScoped<CurrentUser>();
 
+        // GPS simulado + tiempo real (spec 005). El backplane de Redis lo configura el host.
+        services.AddSignalR();
+        services.AddOptions<RouteSimulationOptions>().Bind(configuration.GetSection(RouteSimulationOptions.Section));
+        services.AddScoped<TripTrackingService>();
+        services.AddSingleton<ITripPositionPublisher, SignalRTripPositionPublisher>();
+        if (configuration.GetValue(RouteSimulationOptions.Section + ":Enabled", defaultValue: true))
+        {
+            services.AddHostedService<TripSimulationHostedService>();
+        }
+
         services.AddAuthorizationBuilder()
             .AddPolicy(ManageRoutesPolicy, policy => policy
                 .RequireAuthenticatedUser()
@@ -85,5 +97,7 @@ public sealed class RoutesModule : IModule
         group.MapRouteEndpoints();
         group.MapPassengerEndpoints();
         group.MapTripEndpoints();
+
+        endpoints.MapHub<TrackingHub>(TrackingHubContract.Path).RequireAuthorization(ManageRoutesPolicy);
     }
 }
