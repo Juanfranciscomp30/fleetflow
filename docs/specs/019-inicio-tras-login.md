@@ -31,3 +31,4 @@ Solo cambia la página esperada, no lo que se comprueba. Van en un commit aparte
 
 - Spec 012: `session.spec.ts` (página de cada rol), `auth.guard.spec.ts` (CA12 y CA16: Driver fuera de su sitio, `/login`, `/registro` y la raíz con sesión) y `auth.service.spec.ts` (`homeUrl()` tras login, al recuperar sesión y tras registrarse).
 - Spec 015: `auth.guard.spec.ts`, CA7 (Office que abre `/conductor` acaba en `/inicio`).
+- Spec 016: `auth.guard.spec.ts`, CA7 (Driver que abre `/rutas` acaba en `/conductor`).

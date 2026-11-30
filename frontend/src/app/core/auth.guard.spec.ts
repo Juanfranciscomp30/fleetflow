@@ -68,7 +68,7 @@ describe('Guards de sesión (spec 012)', () => {
 
   it('CA7_Rutas no es del Driver: un conductor que abre /rutas acaba en su inicio', async () => {
     storeSession(fakeSession('Driver'));
-    expect(await open('/rutas')).toBe('/incidencias');
+    expect(await open('/rutas')).toBe('/conductor');
   });
 
   it('CA16_con sesión, /login y /registro llevan a la página de inicio', async () => {
