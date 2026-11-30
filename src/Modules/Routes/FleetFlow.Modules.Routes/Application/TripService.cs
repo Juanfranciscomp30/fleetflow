@@ -59,6 +59,21 @@ internal sealed class TripService(RoutesDbContext db, CurrentUser currentUser, T
         return ServiceResult<TripDto>.Ok(ToDto(trip, route));
     }
 
+    /// <summary>Viaje en curso de la ruta (spec 015). 404 si no hay o si la ruta no es del conductor.</summary>
+    public async Task<ServiceResult<TripDto>> CurrentAsync(Guid routeId, CancellationToken ct)
+    {
+        var route = await db.Routes.AsNoTracking().FirstOrDefaultAsync(r => r.Id == routeId, ct);
+        if (route is null || !CanOperate(route.DriverId))
+        {
+            return ServiceResult<TripDto>.NotFound();
+        }
+
+        var trip = await db.Trips.AsNoTracking()
+            .Include(t => t.Events)
+            .FirstOrDefaultAsync(t => t.RouteId == routeId && t.Status == TripStatuses.InProgress, ct);
+        return trip is null ? ServiceResult<TripDto>.NotFound() : ServiceResult<TripDto>.Ok(ToDto(trip, route));
+    }
+
     public async Task<ServiceResult<TripDto>> GetAsync(Guid tripId, CancellationToken ct)
     {
         var trip = await FindAsync(tripId, ct);

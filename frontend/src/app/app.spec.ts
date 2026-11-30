@@ -41,10 +41,10 @@ describe('App (spec 012)', () => {
     expect(links()).toEqual(['Flota', 'Mapa en vivo', 'Incidencias', 'Facturas']);
   });
 
-  it('CA11_Driver solo ve Incidencias, con su nombre, empresa y rol en español', async () => {
+  it('CA11_Driver ve Mi ruta e Incidencias, con su nombre, empresa y rol en español', async () => {
     await render('Driver');
 
-    expect(links()).toEqual(['Incidencias']);
+    expect(links()).toEqual(['Mi ruta', 'Incidencias']);
     const text = page.querySelector('nav')?.textContent ?? '';
     expect(text).toContain('Ana Pérez');
     expect(text).toContain('Autocares Acme');

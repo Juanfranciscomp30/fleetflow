@@ -1,0 +1,90 @@
+// Mi ruta (spec 015): pensada para el móvil del conductor, con botones grandes.
+.route-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ff-space-2);
+  margin-bottom: var(--ff-space-4);
+}
+
+.route-option {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+
+  small {
+    color: var(--ff-text-muted);
+  }
+
+  &.selected {
+    border-color: var(--ff-primary);
+    background: var(--ff-primary-soft);
+  }
+}
+
+.trip-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ff-space-3);
+}
+
+.stop-group {
+  margin-top: var(--ff-space-4);
+
+  h3 {
+    margin: 0 0 var(--ff-space-2);
+    color: var(--ff-text-muted);
+    font-size: var(--ff-text-sm);
+  }
+
+  ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+}
+
+.passenger {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  gap: var(--ff-space-3);
+  align-items: center;
+  padding: var(--ff-space-3) 0;
+  border-bottom: 1px solid var(--ff-border);
+
+  .name {
+    font-weight: 600;
+  }
+
+  button {
+    min-width: 88px;
+    min-height: 44px;
+  }
+}
+
+.trip-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: var(--ff-space-4);
+}
+
+.start {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ff-space-3);
+  align-items: center;
+  justify-content: space-between;
+
+  p {
+    margin: 0;
+  }
+
+  button {
+    min-height: 44px;
+  }
+}
+
+.muted {
+  color: var(--ff-text-muted);
+}

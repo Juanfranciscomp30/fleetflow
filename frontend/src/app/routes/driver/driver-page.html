@@ -1,0 +1,88 @@
+<section class="page">
+  <header class="page-header">
+    <div>
+      <h1>Mi ruta</h1>
+      <p class="lead">Inicia el viaje, marca quién sube y quién baja y finalízalo al terminar.</p>
+    </div>
+  </header>
+
+  @if (error(); as message) {
+    <p class="error" role="alert">{{ message }}</p>
+  }
+
+  @if (!loading() && routes().length === 0 && !error()) {
+    <div class="card">
+      <div class="empty-state">
+        <span class="empty-icon"><app-icon name="route" [size]="28" /></span>
+        <h2>No tienes rutas asignadas</h2>
+        <p>Cuando la oficina te asigne una ruta, aparecerá aquí.</p>
+      </div>
+    </div>
+  }
+
+  @if (routes().length > 0) {
+    <div class="route-options" role="list">
+      @for (route of routes(); track route.id) {
+        <div role="listitem">
+          <button
+            type="button"
+            class="route-option secondary"
+            [class.selected]="route.id === selectedId()"
+            [disabled]="busy()"
+            [attr.aria-pressed]="route.id === selectedId()"
+            (click)="select(route)"
+          >
+            <strong>{{ route.name }}</strong>
+            <small>{{ route.stops.length }} paradas</small>
+          </button>
+        </div>
+      }
+    </div>
+  }
+
+  @if (selected(); as route) {
+    @if (trip(); as current) {
+      <div class="card card-body trip">
+        <div class="trip-header">
+          <h2 class="card-title"><app-icon name="bus" />{{ route.name }}</h2>
+          <span class="badge on-board" data-tone="success"><app-icon name="seat" />{{ onBoard() }} a bordo</span>
+        </div>
+
+        @for (group of groups(); track group.stopId) {
+          <div class="stop-group">
+            <h3>{{ group.order }} · {{ group.name }}</h3>
+            <ul>
+              @for (p of group.passengers; track p.passengerId) {
+                <li class="passenger">
+                  <span class="name">{{ p.fullName }}</span>
+                  <span class="badge" [attr.data-tone]="stateTone(p.state)">{{ stateLabel(p.state) }}</span>
+                  @if (p.state === 'Pending') {
+                    <button type="button" [disabled]="locked()" (click)="record(p, 'Boarded')">Sube</button>
+                  } @else if (p.state === 'Boarded') {
+                    <button type="button" class="secondary" [disabled]="locked()" (click)="record(p, 'Alighted')">Baja</button>
+                  }
+                </li>
+              }
+            </ul>
+          </div>
+        } @empty {
+          <p class="muted">Esta ruta no tiene pasajeros.</p>
+        }
+
+        <div class="trip-actions">
+          <button type="button" class="danger" [disabled]="locked()" (click)="finish()">Finalizar viaje</button>
+        </div>
+      </div>
+    } @else if (tripLoadFailed()) {
+      <div class="card card-body start">
+        <p>No se ha podido saber si {{ route.name }} tiene un viaje en curso.</p>
+        <button type="button" class="secondary" (click)="retry()">Reintentar</button>
+      </div>
+    } @else if (!loadingTrip()) {
+      <div class="card card-body start">
+        <p>{{ route.name }} · {{ route.stops.length }} paradas. No hay ningún viaje en curso.</p>
+        <button type="button" [disabled]="locked()" (click)="start()">Iniciar viaje</button>
+      </div>
+    }
+  }
+</section>

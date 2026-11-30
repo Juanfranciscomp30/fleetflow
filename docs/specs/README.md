@@ -18,3 +18,4 @@ Copia `_plantilla.md` como `NNN-nombre.md`.
 | 012 | [Login, registro y sesión en Angular](012-frontend-sesion.md) | Frontend | Implementada |
 | 013 | [Autenticación de los módulos a través de Tenants](013-modulos-auth-tenants.md) | Fleet, Routes, Incidents, Billing | Implementada |
 | 014 | [Sistema de diseño e interfaz](014-diseno-interfaz.md) | Frontend | Implementada |
+| 015 | [Pantalla del conductor: mi ruta, viaje y subidas/bajadas](015-routes-pantalla-conductor.md) | Routes, Frontend | Implementada |
