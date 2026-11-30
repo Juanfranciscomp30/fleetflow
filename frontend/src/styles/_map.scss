@@ -19,3 +19,19 @@
     font-weight: 600;
   }
 }
+
+/* Paradas numeradas y línea del editor de rutas (spec 016). */
+.ff-stop {
+  display: grid;
+  place-items: center;
+  border: 2px solid var(--ff-primary);
+  border-radius: 50%;
+  background: var(--ff-surface);
+  color: var(--ff-primary-text);
+  font-size: var(--ff-text-xs);
+  font-weight: 700;
+}
+
+.ff-route-line {
+  stroke: var(--ff-primary);
+}

@@ -93,7 +93,7 @@ Esta spec conecta el frontend a todo eso para que Admin, Office y Driver puedan 
 **CA-11. Menú según rol**
 - Dada una sesión de `Driver`
 - Cuando veo la barra superior
-- Entonces aparecen "Mi ruta" (desde la spec 015) e "Incidencias", junto a mi nombre, mi empresa y "Conductor"; con `Admin` u `Office` aparecen Flota, Mapa en vivo, Incidencias y Facturas (Mapa en vivo desde la spec 007)
+- Entonces aparecen "Mi ruta" (desde la spec 015) e "Incidencias", junto a mi nombre, mi empresa y "Conductor"; con `Admin` u `Office` aparecen Flota, Rutas, Mapa en vivo, Incidencias y Facturas (Mapa en vivo desde la spec 007 y Rutas desde la 016)
 
 **CA-12. Ruta no permitida para el rol**
 - Dada una sesión de `Driver`

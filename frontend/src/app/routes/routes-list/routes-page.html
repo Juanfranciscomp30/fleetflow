@@ -1,0 +1,55 @@
+<section class="page">
+  <header class="page-header">
+    <div>
+      <h1>Rutas</h1>
+      <p class="lead">Recorridos con sus paradas, el vehículo y el conductor de cada uno.</p>
+    </div>
+    <a class="button" routerLink="/rutas/nueva"><app-icon name="plus" />Nueva ruta</a>
+  </header>
+
+  @if (error(); as message) {
+    <p class="error" role="alert">{{ message }}</p>
+  }
+
+  <div class="card">
+    @if (loading()) {
+      <div class="card-body"><div class="skeleton"></div></div>
+    } @else if (failed()) {
+      <div class="empty-state">
+        <span class="empty-icon"><app-icon name="alert" [size]="28" /></span>
+        <h2>No se ha podido cargar</h2>
+        <p>Revisa la conexión y vuelve a intentarlo.</p>
+        <button type="button" class="secondary" (click)="load()">Reintentar</button>
+      </div>
+    } @else if (routes().length === 0) {
+      <div class="empty-state">
+        <span class="empty-icon"><app-icon name="route" [size]="28" /></span>
+        <h2>Aún no hay rutas</h2>
+        <p>Crea la primera pinchando sus paradas en el mapa; luego asígnale autobús, conductor y pasajeros.</p>
+        <a class="button" routerLink="/rutas/nueva">Nueva ruta</a>
+      </div>
+    } @else {
+      <ul class="route-list">
+        @for (route of routes(); track route.id) {
+          <li class="route-row">
+            <a [routerLink]="['/rutas', route.id]">
+              <span class="route-icon"><app-icon name="route" /></span>
+              <span class="route-main">
+                <strong>{{ route.name }}</strong>
+                <small>{{ route.stopCount }} paradas</small>
+              </span>
+              <span class="route-meta">
+                <span class="badge" [attr.data-tone]="route.vehicleId ? 'info' : null">
+                  <app-icon name="bus" />{{ route.vehicleId ? (plateOf().get(route.vehicleId) ?? 'Vehículo') : 'Sin asignar' }}
+                </span>
+                <span class="badge" [attr.data-tone]="route.driverId ? 'success' : null">
+                  <app-icon name="users" />{{ route.driverId ? (driverOf().get(route.driverId) ?? 'Conductor') : 'Sin asignar' }}
+                </span>
+              </span>
+            </a>
+          </li>
+        }
+      </ul>
+    }
+  </div>
+</section>

@@ -35,6 +35,27 @@ export const routes: Routes = [
     loadComponent: () => import('./fleet/vehicles/vehicles-page').then((m) => m.VehiclesPage),
   },
   {
+    path: 'rutas',
+    title: 'Rutas · FleetFlow',
+    canActivate: [authGuard],
+    data: { roles: OFFICE },
+    loadComponent: () => import('./routes/routes-list/routes-page').then((m) => m.RoutesPage),
+  },
+  {
+    path: 'rutas/nueva',
+    title: 'Nueva ruta · FleetFlow',
+    canActivate: [authGuard],
+    data: { roles: OFFICE },
+    loadComponent: () => import('./routes/routes-list/route-editor-page').then((m) => m.RouteEditorPage),
+  },
+  {
+    path: 'rutas/:id',
+    title: 'Ruta · FleetFlow',
+    canActivate: [authGuard],
+    data: { roles: OFFICE },
+    loadComponent: () => import('./routes/routes-list/route-editor-page').then((m) => m.RouteEditorPage),
+  },
+  {
     path: 'incidencias',
     title: 'Incidencias · FleetFlow',
     canActivate: [authGuard],

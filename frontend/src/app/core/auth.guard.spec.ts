@@ -60,6 +60,17 @@ describe('Guards de sesión (spec 012)', () => {
     expect(await open('/conductor')).toBe('/flota');
   });
 
+  // Spec 016, CA-7: la pantalla Rutas es de Admin y Office.
+  it('CA7_Rutas es de Office: abre /rutas/nueva', async () => {
+    storeSession(fakeSession('Office'));
+    expect(await open('/rutas/nueva')).toBe('/rutas/nueva');
+  });
+
+  it('CA7_Rutas no es del Driver: un conductor que abre /rutas acaba en su inicio', async () => {
+    storeSession(fakeSession('Driver'));
+    expect(await open('/rutas')).toBe('/incidencias');
+  });
+
   it('CA16_con sesión, /login y /registro llevan a la página de inicio', async () => {
     storeSession(fakeSession('Admin'));
     expect(await open('/login')).toBe('/flota');
