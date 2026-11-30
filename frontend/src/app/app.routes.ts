@@ -7,4 +7,9 @@ export const routes: Routes = [
     title: 'Flota · FleetFlow',
     loadComponent: () => import('./fleet/vehicles/vehicles-page').then((m) => m.VehiclesPage),
   },
+  {
+    path: 'facturas',
+    title: 'Facturas · FleetFlow',
+    loadComponent: () => import('./billing/invoices/invoices-page').then((m) => m.InvoicesPage),
+  },
 ];

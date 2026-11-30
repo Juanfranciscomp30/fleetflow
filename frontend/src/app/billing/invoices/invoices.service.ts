@@ -1,4 +1,4 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpParams } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import { GenerateInvoicesResult, InvoiceSummary, Period } from './invoice';
@@ -7,16 +7,23 @@ import { GenerateInvoicesResult, InvoiceSummary, Period } from './invoice';
 @Injectable({ providedIn: 'root' })
 export class InvoicesService {
   private readonly http = inject(HttpClient);
+  private readonly url = '/api/billing/invoices';
 
-  list(_period?: Period): Observable<InvoiceSummary[]> {
-    throw new Error('Sin implementar');
+  /** Facturas de la empresa, más recientes primero. Con periodo, solo las de ese mes. */
+  list(period?: Period): Observable<InvoiceSummary[]> {
+    const params = period
+      ? new HttpParams().set('year', period.year).set('month', period.month)
+      : undefined;
+    return this.http.get<InvoiceSummary[]>(this.url, { params });
   }
 
-  generate(_period: Period): Observable<GenerateInvoicesResult> {
-    throw new Error('Sin implementar');
+  /** Emite las facturas de un mes cerrado (solo Admin). */
+  generate(period: Period): Observable<GenerateInvoicesResult> {
+    return this.http.post<GenerateInvoicesResult>(`${this.url}/generate`, period);
   }
 
-  downloadPdf(_id: string): Observable<Blob> {
-    throw new Error('Sin implementar');
+  /** PDF de la factura. Se pide con HttpClient (y no con un enlace) para que lleve el token. */
+  downloadPdf(id: string): Observable<Blob> {
+    return this.http.get(`${this.url}/${id}/pdf`, { responseType: 'blob' });
   }
 }
