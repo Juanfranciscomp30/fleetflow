@@ -91,6 +91,7 @@ export class IncidentsPage implements OnInit, OnDestroy {
   protected load(): void {
     this.loading.set(true);
     this.failed.set(false);
+    this.error.set(null);
     const status = this.statusFilter.value;
     this.listing?.unsubscribe();
     this.listing = this.service.list(status || null).subscribe({
