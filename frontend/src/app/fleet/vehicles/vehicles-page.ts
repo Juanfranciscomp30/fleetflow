@@ -1,13 +1,20 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, inject, OnInit, signal } from '@angular/core';
-import { AbstractControl, NonNullableFormBuilder, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
+import { Component, computed, inject, OnInit, signal } from '@angular/core';
+import {
+  AbstractControl,
+  NonNullableFormBuilder,
+  ReactiveFormsModule,
+  ValidationErrors,
+  Validators,
+} from '@angular/forms';
+import { Icon } from '../../design/icon';
 import { Vehicle } from './vehicle';
 import { VehiclesService } from './vehicles.service';
 
 /** Pantalla de Flota: listado de vehículos de la empresa con alta, edición y baja (spec 002, CA-12). */
 @Component({
   selector: 'app-vehicles-page',
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule, Icon],
   templateUrl: './vehicles-page.html',
   styleUrl: './vehicles-page.scss',
 })
@@ -15,7 +22,12 @@ export class VehiclesPage implements OnInit {
   private readonly service = inject(VehiclesService);
 
   protected readonly vehicles = signal<Vehicle[]>([]);
+  protected readonly totalSeats = computed(() =>
+    this.vehicles().reduce((sum, v) => sum + v.seats, 0),
+  );
   protected readonly loading = signal(true);
+  /** La última carga del listado falló: no se muestran resumen ni estado vacío (serían falsos). */
+  protected readonly failed = signal(false);
   protected readonly error = signal<string | null>(null);
   /** Vehículo en edición; null = el formulario da de alta. */
   protected readonly editing = signal<Vehicle | null>(null);
@@ -24,7 +36,11 @@ export class VehiclesPage implements OnInit {
     plate: ['', [Validators.required, plateValidator]],
     brand: ['', [Validators.required, Validators.maxLength(50)]],
     model: ['', [Validators.required, Validators.maxLength(50)]],
-    seats: [0, [Validators.required, Validators.min(1), Validators.max(90)]],
+    // Vacío al empezar (no "0"): Validators.required obliga a escribirlo antes de guardar.
+    seats: [
+      null as unknown as number,
+      [Validators.required, Validators.min(1), Validators.max(90)],
+    ],
   });
 
   ngOnInit(): void {
@@ -33,6 +49,7 @@ export class VehiclesPage implements OnInit {
 
   protected load(): void {
     this.loading.set(true);
+    this.failed.set(false);
     this.error.set(null);
     this.service.list().subscribe({
       next: (vehicles) => {
@@ -41,6 +58,7 @@ export class VehiclesPage implements OnInit {
       },
       error: (err: unknown) => {
         this.error.set(describe(err));
+        this.failed.set(true);
         this.loading.set(false);
       },
     });
@@ -49,7 +67,12 @@ export class VehiclesPage implements OnInit {
   protected edit(vehicle: Vehicle): void {
     this.editing.set(vehicle);
     this.error.set(null);
-    this.form.setValue({ plate: vehicle.plate, brand: vehicle.brand, model: vehicle.model, seats: vehicle.seats });
+    this.form.setValue({
+      plate: vehicle.plate,
+      brand: vehicle.brand,
+      model: vehicle.model,
+      seats: vehicle.seats,
+    });
   }
 
   protected cancel(): void {

@@ -1,6 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, inject, OnDestroy, OnInit, signal } from '@angular/core';
+import { Component, computed, inject, OnDestroy, OnInit, signal } from '@angular/core';
 import { Subscription } from 'rxjs';
+import { Icon } from '../../design/icon';
 import { InvoiceSummary, Period } from './invoice';
 import { InvoicesService } from './invoices.service';
 
@@ -29,6 +30,7 @@ function formatEuros(amount: number): string {
 /** Pantalla de Facturas: listado por periodo, descarga del PDF y facturación del mes anterior (spec 004, CA-14). */
 @Component({
   selector: 'app-invoices-page',
+  imports: [Icon],
   templateUrl: './invoices-page.html',
   styleUrl: './invoices-page.scss',
 })
@@ -36,7 +38,11 @@ export class InvoicesPage implements OnInit, OnDestroy {
   private readonly service = inject(InvoicesService);
 
   protected readonly invoices = signal<InvoiceSummary[]>([]);
+  /** Importe total del listado (resumen, spec 014 CA-8). */
+  protected readonly total = computed(() => this.invoices().reduce((sum, i) => sum + i.total, 0));
   protected readonly loading = signal(true);
+  /** La última carga del listado falló: no se muestran resumen ni estado vacío (serían falsos). */
+  protected readonly failed = signal(false);
   protected readonly generating = signal(false);
   protected readonly error = signal<string | null>(null);
   protected readonly notice = signal<string | null>(null);
@@ -64,6 +70,7 @@ export class InvoicesPage implements OnInit, OnDestroy {
 
   protected load(): void {
     this.loading.set(true);
+    this.failed.set(false);
     this.listing?.unsubscribe();
     this.listing = this.service.list(this.period() ?? undefined).subscribe({
       next: (invoices) => {
@@ -72,6 +79,7 @@ export class InvoicesPage implements OnInit, OnDestroy {
       },
       error: (err: unknown) => {
         this.error.set(describe(err));
+        this.failed.set(true);
         this.loading.set(false);
       },
     });

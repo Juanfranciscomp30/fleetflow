@@ -1,6 +1,6 @@
 import { DatePipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, inject, OnInit, signal } from '@angular/core';
+import { Component, inject, OnDestroy, OnInit, signal } from '@angular/core';
 import {
   AbstractControl,
   FormControl,
@@ -9,6 +9,8 @@ import {
   ValidationErrors,
   Validators,
 } from '@angular/forms';
+import { Subscription } from 'rxjs';
+import { Icon, IconName } from '../design/icon';
 import { Vehicle } from '../fleet/vehicles/vehicle';
 import {
   Incident,
@@ -23,11 +25,11 @@ import { IncidentsService } from './incidents.service';
 /** Pantalla de Incidencias: listado filtrable, reporte y detalle con historial y cambios de estado (spec 005, CA-13). */
 @Component({
   selector: 'app-incidents-page',
-  imports: [ReactiveFormsModule, DatePipe],
+  imports: [ReactiveFormsModule, DatePipe, Icon],
   templateUrl: './incidents-page.html',
   styleUrl: './incidents-page.scss',
 })
-export class IncidentsPage implements OnInit {
+export class IncidentsPage implements OnInit, OnDestroy {
   private readonly service = inject(IncidentsService);
   private readonly fb = inject(NonNullableFormBuilder);
 
@@ -35,11 +37,23 @@ export class IncidentsPage implements OnInit {
   protected readonly statuses = Object.entries(INCIDENT_STATUSES) as [IncidentStatus, string][];
   protected readonly typeLabel = INCIDENT_TYPES;
   protected readonly statusLabel = INCIDENT_STATUSES;
+  protected readonly typeIcon: Record<IncidentType, IconName> = {
+    Breakdown: 'bus',
+    Delay: 'clock',
+    Accident: 'alert',
+    Passenger: 'users',
+  };
 
   protected readonly incidents = signal<IncidentSummary[]>([]);
   protected readonly vehicles = signal<Vehicle[]>([]);
   protected readonly selected = signal<Incident | null>(null);
   protected readonly loading = signal(true);
+  /** La última carga del listado falló: no se muestran resumen ni estado vacío (serían falsos). */
+  protected readonly failed = signal(false);
+  /** Petición de listado en curso: se cancela si cambia el filtro antes de que responda. */
+  private listing?: Subscription;
+  /** Filtro con el que se pidió el listado que se ve. */
+  protected readonly listedStatus = signal<IncidentStatus | ''>('');
   /** Última incidencia pedida con "Ver": descarta respuestas de clics anteriores que lleguen tarde. */
   private opening: string | null = null;
   protected readonly error = signal<string | null>(null);
@@ -61,24 +75,31 @@ export class IncidentsPage implements OnInit {
   ngOnInit(): void {
     this.load();
     // Si no se pueden cargar los vehículos, el desplegable queda vacío y aún se puede indicar la ruta.
-    this.service
-      .vehicles()
-      .subscribe({
-        next: (vehicles) => this.vehicles.set(vehicles),
-        error: () => this.vehicles.set([]),
-      });
+    this.service.vehicles().subscribe({
+      next: (vehicles) => this.vehicles.set(vehicles),
+      error: () => this.vehicles.set([]),
+    });
     this.statusFilter.valueChanges.subscribe(() => this.load());
+  }
+
+  ngOnDestroy(): void {
+    this.listing?.unsubscribe();
   }
 
   protected load(): void {
     this.loading.set(true);
-    this.service.list(this.statusFilter.value || null).subscribe({
+    this.failed.set(false);
+    const status = this.statusFilter.value;
+    this.listing?.unsubscribe();
+    this.listing = this.service.list(status || null).subscribe({
       next: (incidents) => {
+        this.listedStatus.set(status);
         this.incidents.set(incidents);
         this.loading.set(false);
       },
       error: (err: unknown) => {
         this.error.set(describe(err));
+        this.failed.set(true);
         this.loading.set(false);
       },
     });
@@ -143,6 +164,11 @@ export class IncidentsPage implements OnInit {
       },
       error: (err: unknown) => this.error.set(describe(err)),
     });
+  }
+
+  /** Incidencias del listado en ese estado (resumen, spec 014 CA-8). */
+  protected count(status: IncidentStatus): number {
+    return this.incidents().filter((incident) => incident.status === status).length;
   }
 
   protected plateOf(vehicleId: string | null): string {

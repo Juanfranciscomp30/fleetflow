@@ -1,69 +1,124 @@
-<section class="vehicles">
-  <header>
-    <h1>Flota</h1>
-    <p>Vehículos de tu empresa.</p>
+<section class="page">
+  <header class="page-header">
+    <div>
+      <h1>Flota</h1>
+      <p class="lead">Autocares y microbuses de tu empresa.</p>
+    </div>
   </header>
+
+  @if (!loading() && !failed() && vehicles().length > 0) {
+    <div class="stats">
+      <div class="card stat">
+        <span class="stat-icon"><app-icon name="bus" /></span>
+        <span class="stat-value">{{ vehicles().length }}</span>
+        <span class="stat-label">Vehículos</span>
+      </div>
+      <div class="card stat" data-tone="info">
+        <span class="stat-icon"><app-icon name="users" /></span>
+        <span class="stat-value">{{ totalSeats() }}</span>
+        <span class="stat-label">Plazas totales</span>
+      </div>
+    </div>
+  }
 
   @if (error(); as message) {
     <p class="error" role="alert">{{ message }}</p>
   }
 
-  <form [formGroup]="form" (ngSubmit)="save()" class="vehicle-form" aria-label="Datos del vehículo">
-    <label>
-      Matrícula
-      <input formControlName="plate" name="plate" placeholder="1234 ABC" />
-    </label>
-    <label>
-      Marca
-      <input formControlName="brand" name="brand" placeholder="Mercedes" />
-    </label>
-    <label>
-      Modelo
-      <input formControlName="model" name="model" placeholder="Tourismo" />
-    </label>
-    <label>
-      Plazas
-      <input formControlName="seats" name="seats" type="number" min="1" max="90" />
-    </label>
-    <div class="actions">
-      <button type="submit">{{ editing() ? 'Guardar cambios' : 'Dar de alta' }}</button>
-      @if (editing()) {
-        <button type="button" class="secondary" (click)="cancel()">Cancelar</button>
-      }
-    </div>
-  </form>
-
-  @if (loading()) {
-    <p>Cargando…</p>
-  } @else if (vehicles().length === 0) {
-    <p class="empty">Todavía no hay vehículos. Da de alta el primero.</p>
-  } @else {
-    <table>
-      <thead>
-        <tr>
-          <th scope="col">Matrícula</th>
-          <th scope="col">Marca</th>
-          <th scope="col">Modelo</th>
-          <th scope="col" class="num">Plazas</th>
-          <th scope="col"><span class="visually-hidden">Acciones</span></th>
-        </tr>
-      </thead>
-      <tbody>
-        @for (vehicle of vehicles(); track vehicle.id) {
-          <tr>
-            <td class="plate">{{ vehicle.plate }}</td>
-            <td>{{ vehicle.brand }}</td>
-            <td>{{ vehicle.model }}</td>
-            <td class="num">{{ vehicle.seats }}</td>
-            <td>
-              <div class="row-actions">
-                <button type="button" class="secondary" (click)="edit(vehicle)">Editar</button>
-                <button type="button" class="danger" (click)="remove(vehicle)">Dar de baja</button>
-              </div>
-            </td>
-          </tr>
+  <div class="card card-body">
+    <h2 class="card-title">
+      <app-icon [name]="editing() ? 'edit' : 'plus'" />
+      {{ editing() ? 'Editar ' + editing()!.plate : 'Nuevo vehículo' }}
+    </h2>
+    <form [formGroup]="form" (ngSubmit)="save()" class="form-grid" aria-label="Datos del vehículo">
+      <label>
+        Matrícula
+        <input formControlName="plate" name="plate" placeholder="1234 ABC" />
+      </label>
+      <label>
+        Marca
+        <input formControlName="brand" name="brand" placeholder="Mercedes" />
+      </label>
+      <label>
+        Modelo
+        <input formControlName="model" name="model" placeholder="Tourismo" />
+      </label>
+      <label>
+        Plazas
+        <input
+          formControlName="seats"
+          name="seats"
+          type="number"
+          min="1"
+          max="90"
+          placeholder="55"
+        />
+      </label>
+      <div class="form-actions">
+        <button type="submit">{{ editing() ? 'Guardar cambios' : 'Dar de alta' }}</button>
+        @if (editing()) {
+          <button type="button" class="secondary" (click)="cancel()">Cancelar</button>
         }
-      </tbody>
-    </table>
-  }
+      </div>
+    </form>
+  </div>
+
+  <div class="card table-card">
+    @if (loading()) {
+      <div class="skeleton" role="status">
+        <span class="visually-hidden">Cargando…</span>
+        <span class="bar"></span><span class="bar"></span><span class="bar"></span
+        ><span class="bar"></span>
+      </div>
+    } @else if (failed()) {
+      <div class="empty-state">
+        <span class="empty-icon"><app-icon name="alert" [size]="28" /></span>
+        <h2>No se ha podido cargar</h2>
+        <p>Revisa la conexión y vuelve a intentarlo.</p>
+        <button type="button" class="secondary" (click)="load()">Reintentar</button>
+      </div>
+    } @else if (vehicles().length === 0) {
+      <div class="empty-state">
+        <span class="empty-icon"><app-icon name="bus" [size]="28" /></span>
+        <h2>Todavía no hay vehículos</h2>
+        <p>Da de alta el primero con el formulario de arriba: matrícula, marca, modelo y plazas.</p>
+      </div>
+    } @else {
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Matrícula</th>
+              <th scope="col">Marca</th>
+              <th scope="col">Modelo</th>
+              <th scope="col" class="num">Plazas</th>
+              <th scope="col"><span class="visually-hidden">Acciones</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (vehicle of vehicles(); track vehicle.id) {
+              <tr>
+                <td>
+                  <span class="plate">{{ vehicle.plate }}</span>
+                </td>
+                <td>{{ vehicle.brand }}</td>
+                <td class="muted">{{ vehicle.model }}</td>
+                <td class="num">{{ vehicle.seats }}</td>
+                <td>
+                  <div class="row-actions">
+                    <button type="button" class="secondary sm" (click)="edit(vehicle)">
+                      <app-icon name="edit" [size]="16" />Editar
+                    </button>
+                    <button type="button" class="danger sm" (click)="remove(vehicle)">
+                      <app-icon name="trash" [size]="16" />Dar de baja
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </div>
 </section>
