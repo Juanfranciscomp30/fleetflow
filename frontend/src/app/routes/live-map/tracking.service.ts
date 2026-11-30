@@ -22,7 +22,7 @@ export const HUB_CONNECTION_FACTORY = new InjectionToken<() => HubConnection>('H
   },
 });
 
-export type TrackingState = 'connected' | 'reconnecting' | 'disconnected';
+export type TrackingState = 'connecting' | 'connected' | 'reconnecting' | 'disconnected';
 
 /** Posiciones en tiempo real del hub /hubs/tracking (spec 007). */
 @Injectable({ providedIn: 'root' })
@@ -39,14 +39,36 @@ export class TrackingService implements OnDestroy {
       return;
     }
 
-    this.connection = this.createConnection();
-    this.connection.on(POSITION_UPDATED, (position: TripPosition) => this.positionsSubject.next(position));
-    await this.connection.start();
+    const connection = this.createConnection();
+    this.connection = connection;
+    this.state.set('connecting');
+    connection.on(POSITION_UPDATED, (position: TripPosition) => this.positionsSubject.next(position));
+    connection.onreconnecting(() => this.state.set('reconnecting'));
+    connection.onreconnected(() => this.state.set('connected'));
+    connection.onclose(() => {
+      // Al cerrarse (p. ej. al caducar el JWT) se suelta la conexión para que connect() pueda crear otra.
+      if (this.connection === connection) {
+        this.connection = null;
+        this.state.set('disconnected');
+      }
+    });
+
+    try {
+      await connection.start();
+      this.state.set('connected');
+    } catch (error) {
+      if (this.connection === connection) {
+        this.connection = null;
+      }
+      this.state.set('disconnected');
+      throw error;
+    }
   }
 
   async disconnect(): Promise<void> {
     const connection = this.connection;
     this.connection = null;
+    this.state.set('disconnected');
     await connection?.stop();
   }
 

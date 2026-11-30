@@ -10,6 +10,9 @@ describe('TrackingService (spec 007, CA-7)', () => {
       on: vi.fn((name: string, handler: (p: TripPosition) => void) => (handlers[name] = handler)),
       start: vi.fn(() => Promise.resolve()),
       stop: vi.fn(() => Promise.resolve()),
+      onreconnecting: vi.fn(),
+      onreconnected: vi.fn(),
+      onclose: vi.fn(),
     };
     TestBed.configureTestingModule({
       providers: [{ provide: HUB_CONNECTION_FACTORY, useValue: () => connection as unknown as HubConnection }],

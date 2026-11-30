@@ -49,7 +49,8 @@ export interface TripPosition {
   longitude: number;
   at: string;
   passengersOnBoard: number;
-  nextStopName: string | null;
+  /** null: fin de ruta; undefined: aún no se sabe (viaje cargado por la API, sin posición por SignalR). */
+  nextStopName?: string | null;
 }
 
 /** Lo que pinta el mapa por cada viaje en curso. */
@@ -59,5 +60,6 @@ export interface VehicleMarker {
   latitude: number;
   longitude: number;
   passengersOnBoard: number;
-  nextStopName: string | null;
+  /** null: fin de ruta; undefined: aún no se sabe (viaje cargado por la API, sin posición por SignalR). */
+  nextStopName?: string | null;
 }

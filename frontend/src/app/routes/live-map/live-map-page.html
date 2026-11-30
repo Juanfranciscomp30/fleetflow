@@ -5,6 +5,9 @@
       <p class="status" [class.status--live]="live()">
         {{ live() ? 'En directo' : 'Sin conexión en tiempo real' }} · {{ activeCount() }} en curso
       </p>
+      @if (disconnected()) {
+        <button type="button" class="reconnect" (click)="reconnect()">Reconectar</button>
+      }
     </header>
 
     @if (error(); as message) {
@@ -19,9 +22,9 @@
             <small>{{ route.stopCount }} paradas</small>
           </div>
           @if (activeByRoute()[route.id]) {
-            <button type="button" class="danger" [disabled]="busy() === route.id" (click)="finish(route)">Finalizar</button>
+            <button type="button" class="danger" [disabled]="isBusy(route.id)" (click)="finish(route)">Finalizar</button>
           } @else {
-            <button type="button" [disabled]="busy() === route.id" (click)="start(route)">Iniciar viaje</button>
+            <button type="button" [disabled]="isBusy(route.id)" (click)="start(route)">Iniciar viaje</button>
           }
         </li>
       } @empty {

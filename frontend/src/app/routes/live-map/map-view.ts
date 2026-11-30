@@ -31,7 +31,12 @@ export class MapView {
 
     const position: L.LatLngTuple = [vehicle.latitude, vehicle.longitude];
     const label = `${escapeHtml(vehicle.routeName)} · ${vehicle.passengersOnBoard} a bordo`;
-    const popup = vehicle.nextStopName ? `${label}<br>Siguiente: ${escapeHtml(vehicle.nextStopName)}` : `${label}<br>Fin de ruta`;
+    const popup =
+      vehicle.nextStopName === undefined
+        ? label
+        : vehicle.nextStopName
+          ? `${label}<br>Siguiente: ${escapeHtml(vehicle.nextStopName)}`
+          : `${label}<br>Fin de ruta`;
     const existing = this.vehicles.get(vehicle.tripId);
     if (existing) {
       existing.setLatLng(position).setPopupContent(popup);
@@ -69,8 +74,9 @@ export class MapView {
     this.routeLayers.set(routeId, layer);
   }
 
-  removeRoute(_routeId: string): void {
-    // pendiente
+  removeRoute(routeId: string): void {
+    this.routeLayers.get(routeId)?.remove();
+    this.routeLayers.delete(routeId);
   }
 
   destroy(): void {
