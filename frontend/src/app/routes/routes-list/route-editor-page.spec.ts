@@ -434,4 +434,49 @@ describe('RouteEditorPage (spec 016, CA-2 a CA-6)', () => {
     expect(text.find((t) => t.includes('Lucía'))).toContain('Plaza Mayor');
     expect(text.some((t) => t.includes('Sara'))).toBe(true);
   });
+
+  it('CA5_apuntar_y_quitar_durante_la_recarga_no_resucita_al_pasajero', async () => {
+    const fresh = new Subject<Passenger[]>();
+    api.passengers.mockReturnValueOnce(of(passengers)).mockReturnValueOnce(fresh);
+    await render('r1');
+    button('Guardar')!.click();
+    await settle();
+
+    await type(page.querySelector<HTMLInputElement>('#passenger-name')!, 'Sara');
+    await type(page.querySelector<HTMLSelectElement>('#passenger-stop')!, 's2');
+    button('Apuntar')!.click();
+    await settle();
+    const sara = Array.from(page.querySelectorAll<HTMLElement>('.passenger')).find((p) => p.textContent?.includes('Sara'))!;
+    button('Quitar', sara)!.click();
+    await settle();
+    fresh.next(passengers);
+    fresh.complete();
+    await settle();
+
+    expect(Array.from(page.querySelectorAll('.passenger .name')).map((n) => n.textContent?.trim())).not.toContain('Sara');
+  });
+
+  it('CA5_si_fallan_los_pasajeros_no_dice_que_no_hay_y_ofrece_reintentar', async () => {
+    api.passengers.mockReturnValueOnce(throwError(() => new HttpErrorResponse({ status: 500 })));
+    await render('r1');
+
+    const panel = page.querySelector<HTMLElement>('.passengers-card')!;
+    expect(panel.textContent).not.toContain('Todavía no hay pasajeros');
+    expect(panel.textContent).toContain('No se han podido cargar los pasajeros');
+    button('Reintentar', panel)!.click();
+    await settle();
+    expect(Array.from(page.querySelectorAll('.passenger .name')).map((n) => n.textContent?.trim())).toEqual(['Lucía', 'Mario']);
+  });
+
+  it('CA5_apuntar_un_pasajero_no_bloquea_las_paradas', async () => {
+    api.addPassenger.mockReturnValueOnce(new Subject<Passenger>());
+    await render('r1');
+    await type(page.querySelector<HTMLInputElement>('#passenger-name')!, 'Sara');
+    await type(page.querySelector<HTMLSelectElement>('#passenger-stop')!, 's2');
+
+    button('Apuntar')!.click();
+    await settle();
+
+    expect(stop(0).querySelector<HTMLInputElement>('.stop-name')!.disabled).toBe(false);
+  });
 });

@@ -37,7 +37,7 @@ Pantallas: **Rutas** (`/rutas`, en el menú de Admin y Office justo después de 
 - Dado un usuario de oficina
 - Cuando abre **Rutas**
 - Entonces ve cada ruta con su número de paradas, la matrícula del vehículo y el nombre del conductor (o "Sin asignar")
-- Y si no hay rutas, un estado vacío con el botón "Nueva ruta"; si falla la carga, el error y "Reintentar"
+- Y si no hay rutas, un estado vacío con el botón "Nueva ruta"; si falla la carga, el error y "Reintentar", que también vuelve a pedir vehículos y conductores
 
 **CA-2. Alta pinchando en el mapa**
 - Dado el editor de una ruta nueva
@@ -64,7 +64,7 @@ Pantallas: **Rutas** (`/rutas`, en el menú de Admin y Office justo después de 
 **CA-5. Pasajeros**
 - Dada una ruta guardada
 - Cuando la oficina apunta un pasajero con su nombre y su parada, o quita uno
-- Entonces se llama a `POST` o `DELETE /api/routes/{id}/passengers` y la lista, ordenada por parada y con el nombre de su parada, se actualiza (también si se apunta a alguien mientras se recarga)
+- Entonces se llama a `POST` o `DELETE /api/routes/{id}/passengers` y la lista, ordenada por parada y con el nombre de su parada, se actualiza (también si se apunta o se quita a alguien mientras se recarga); si no se pueden cargar, se dice y se ofrece "Reintentar" en lugar de "no hay pasajeros"
 
 **CA-6. Baja**
 - Cuando la oficina pulsa "Dar de baja" y lo confirma en la propia pantalla

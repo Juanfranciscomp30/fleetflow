@@ -76,4 +76,18 @@ describe('RoutesPage (spec 016, CA-1)', () => {
 
     expect(row('Colegio – mañana')?.textContent).toContain('3 paradas');
   });
+
+  it('CA1_reintentar_vuelve_a_pedir_vehiculos_y_conductores', async () => {
+    const down = () => throwError(() => new HttpErrorResponse({ status: 0 }));
+    api.list = vi.fn().mockReturnValueOnce(down()).mockReturnValue(of(routes));
+    api.vehicles = vi.fn().mockReturnValueOnce(down()).mockReturnValue(of([{ id: 'v1', plate: '1234ABC' }]));
+    api.drivers = vi.fn().mockReturnValueOnce(down()).mockReturnValue(of([{ id: 'u2', email: 'c@x.es', fullName: 'Carlos Ruiz', role: 'Driver' }]));
+    await render();
+
+    button('Reintentar')!.click();
+    fixture.detectChanges();
+
+    expect(row('Colegio – mañana')?.textContent).toContain('1234ABC');
+    expect(row('Colegio – mañana')?.textContent).toContain('Carlos Ruiz');
+  });
 });
