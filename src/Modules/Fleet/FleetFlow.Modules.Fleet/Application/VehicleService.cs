@@ -18,7 +18,7 @@ internal sealed class VehicleService(FleetDbContext db, ITenantContext tenantCon
         await db.Vehicles
             .AsNoTracking()
             .OrderBy(v => v.Plate)
-            .Select(v => new VehicleDto(v.Id, v.Plate, v.Brand, v.Model, v.Seats))
+            .Select(v => v.ToDto())
             .ToListAsync(ct);
 
     public async Task<VehicleResult> GetAsync(Guid id, CancellationToken ct)

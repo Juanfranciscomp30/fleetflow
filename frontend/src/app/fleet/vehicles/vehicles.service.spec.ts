@@ -20,7 +20,7 @@ describe('VehiclesService (spec 002)', () => {
 
   afterEach(() => http.verify());
 
-  it('CA12 lista los vehículos con GET /api/fleet/vehicles', async () => {
+  it('CA12_lista los vehículos con GET /api/fleet/vehicles', async () => {
     const result = firstValueFrom(service.list());
 
     http.expectOne({ method: 'GET', url: '/api/fleet/vehicles' }).flush([vehicle]);
@@ -28,7 +28,7 @@ describe('VehiclesService (spec 002)', () => {
     expect(await result).toEqual([vehicle]);
   });
 
-  it('CA12 da de alta con POST y sin tenantId en el cuerpo', async () => {
+  it('CA12_da de alta con POST y sin tenantId en el cuerpo', async () => {
     const result = firstValueFrom(service.create(body));
 
     const req = http.expectOne({ method: 'POST', url: '/api/fleet/vehicles' });
@@ -39,7 +39,7 @@ describe('VehiclesService (spec 002)', () => {
     expect(await result).toEqual(vehicle);
   });
 
-  it('CA12 edita con PUT /api/fleet/vehicles/{id}', async () => {
+  it('CA12_edita con PUT /api/fleet/vehicles/{id}', async () => {
     const result = firstValueFrom(service.update('v1', body));
 
     http.expectOne({ method: 'PUT', url: '/api/fleet/vehicles/v1' }).flush(vehicle);
@@ -47,7 +47,7 @@ describe('VehiclesService (spec 002)', () => {
     expect(await result).toEqual(vehicle);
   });
 
-  it('CA12 da de baja con DELETE /api/fleet/vehicles/{id}', async () => {
+  it('CA12_da de baja con DELETE /api/fleet/vehicles/{id}', async () => {
     const result = firstValueFrom(service.delete('v1'));
 
     http.expectOne({ method: 'DELETE', url: '/api/fleet/vehicles/v1' }).flush(null, { status: 204, statusText: 'No Content' });

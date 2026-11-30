@@ -57,14 +57,14 @@ describe('VehiclesPage (spec 002, CA-12)', () => {
     button!.click();
   };
 
-  it('muestra una tabla con matrícula, marca, modelo y plazas', () => {
+  it('CA12_muestra una tabla con matrícula, marca, modelo y plazas', () => {
     expect(rows()).toEqual([
       ['1111AAA', 'Mercedes', 'Tourismo', '55'],
       ['2222BBB', 'Volvo', '9700', '60'],
     ]);
   });
 
-  it('muestra un aviso cuando la empresa no tiene vehículos', async () => {
+  it('CA12_muestra un aviso cuando la empresa no tiene vehículos', async () => {
     service.list.mockReturnValue(of([]));
     fixture = TestBed.createComponent(VehiclesPage);
     await fixture.whenStable();
@@ -72,7 +72,7 @@ describe('VehiclesPage (spec 002, CA-12)', () => {
     expect((fixture.nativeElement as HTMLElement).textContent).toContain('Todavía no hay vehículos');
   });
 
-  it('da de alta un vehículo y recarga el listado', async () => {
+  it('CA12_da de alta un vehículo y recarga el listado', async () => {
     type('plate', '1234 abc');
     type('brand', 'Iveco');
     type('model', 'Magelys');
@@ -84,14 +84,14 @@ describe('VehiclesPage (spec 002, CA-12)', () => {
     expect(service.list).toHaveBeenCalledTimes(2);
   });
 
-  it('no llama a la API si el formulario no es válido', async () => {
+  it('CA12_no llama a la API si el formulario no es válido', async () => {
     click('Dar de alta');
     await fixture.whenStable();
 
     expect(service.create).not.toHaveBeenCalled();
   });
 
-  it('edita un vehículo: carga sus datos en el formulario y guarda con PUT', async () => {
+  it('CA12_edita un vehículo: carga sus datos en el formulario y guarda con PUT', async () => {
     click('Editar', 1);
     await fixture.whenStable();
     expect(page.querySelector<HTMLInputElement>('input[name="plate"]')!.value).toBe('2222BBB');
@@ -103,7 +103,7 @@ describe('VehiclesPage (spec 002, CA-12)', () => {
     expect(service.update).toHaveBeenCalledWith('v2', { plate: '2222BBB', brand: 'Volvo', model: '9700', seats: 62 });
   });
 
-  it('da de baja un vehículo tras confirmar', async () => {
+  it('CA12_da de baja un vehículo tras confirmar', async () => {
     vi.spyOn(window, 'confirm').mockReturnValue(true);
 
     click('Dar de baja', 0);
@@ -113,7 +113,7 @@ describe('VehiclesPage (spec 002, CA-12)', () => {
     expect(service.list).toHaveBeenCalledTimes(2);
   });
 
-  it('no da de baja si se cancela la confirmación', async () => {
+  it('CA12_no da de baja si se cancela la confirmación', async () => {
     vi.spyOn(window, 'confirm').mockReturnValue(false);
 
     click('Dar de baja', 0);
@@ -122,7 +122,40 @@ describe('VehiclesPage (spec 002, CA-12)', () => {
     expect(service.delete).not.toHaveBeenCalled();
   });
 
-  it('avisa de la matrícula repetida cuando la API responde 409', async () => {
+  it('CA12_no acepta una matrícula que el backend rechazaría', async () => {
+    type('plate', '----');
+    type('brand', 'Iveco');
+    type('model', 'Magelys');
+    type('seats', '50');
+    click('Dar de alta');
+    await fixture.whenStable();
+    expect(service.create).not.toHaveBeenCalled();
+
+    type('plate', '1234567890ABCDEF');
+    click('Dar de alta');
+    await fixture.whenStable();
+    expect(service.create).not.toHaveBeenCalled();
+  });
+
+  it('CA12_si el vehículo ya no existe (404) avisa y recarga el listado', async () => {
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
+    service.delete.mockReturnValue(throwError(() => new HttpErrorResponse({ status: 404 })));
+
+    click('Dar de baja', 0);
+    await fixture.whenStable();
+
+    expect(service.list).toHaveBeenCalledTimes(2);
+  });
+
+  it('CA12_distingue un error del servidor de un fallo de conexión', async () => {
+    service.list.mockReturnValue(throwError(() => new HttpErrorResponse({ status: 500 })));
+    fixture = TestBed.createComponent(VehiclesPage);
+    await fixture.whenStable();
+
+    expect((fixture.nativeElement as HTMLElement).querySelector('[role="alert"]')?.textContent).toContain('Error del servidor');
+  });
+
+  it('CA12_avisa de la matrícula repetida cuando la API responde 409', async () => {
     service.create.mockReturnValue(throwError(() => new HttpErrorResponse({ status: 409 })));
     type('plate', '1111AAA');
     type('brand', 'Iveco');

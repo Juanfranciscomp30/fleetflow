@@ -216,6 +216,31 @@ public sealed class VehiclesEndpointsTests(FleetApiFactory factory)
         Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
     }
 
+    [Theory]
+    [MemberData(nameof(AllEndpoints))]
+    public async Task CA11_sin_autenticar_devuelve_401_con_la_autenticacion_real_de_la_api(string method, string url)
+    {
+        var response = await SendAsync(factory.CreateClientWithRealAuth(), method, url);
+
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("acme")]
+    [InlineData("00000000-0000-0000-0000-000000000000")]
+    public async Task CA11_tenant_id_que_no_es_un_guid_valido_devuelve_403(string tenantId)
+    {
+        var client = factory.CreateClientFor(tenantId: null, role: TestRoles.Office);
+        client.DefaultRequestHeaders.Add(TestAuthHandler.TenantHeader, tenantId);
+
+        var get = await client.GetAsync(Url);
+        var post = await client.PostAsJsonAsync(Url, new SaveVehicleRequest("1234ABC", "Mercedes", "Tourismo", 55));
+
+        Assert.Equal(HttpStatusCode.Forbidden, get.StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, post.StatusCode);
+    }
+
     [Fact]
     public async Task CA11_rol_admin_tiene_acceso()
     {

@@ -1,7 +1,6 @@
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
-using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Testcontainers.PostgreSql;
 
@@ -31,8 +30,14 @@ public sealed class FleetApiFactory : WebApplicationFactory<Program>, IAsyncLife
         // Redis no se usa en estos tests; abortConnect=false evita que falle el arranque.
         builder.UseSetting("ConnectionStrings:redis", "localhost:6379,abortConnect=false");
 
-        builder.ConfigureTestServices(services =>
+        builder.ConfigureServices((context, services) =>
         {
+            // Con Testing:RealAuth=true se prueba la autenticación que trae la API, sin sustituirla.
+            if (context.Configuration["Testing:RealAuth"] == "true")
+            {
+                return;
+            }
+
             services.AddAuthentication(options =>
                 {
                     options.DefaultScheme = TestAuthHandler.SchemeName;
@@ -58,6 +63,10 @@ public sealed class FleetApiFactory : WebApplicationFactory<Program>, IAsyncLife
     }
 
     public HttpClient CreateAnonymousClient() => CreateClient();
+
+    /// <summary>Cliente contra la API con su autenticación real (sin <see cref="TestAuthHandler"/>).</summary>
+    public HttpClient CreateClientWithRealAuth() =>
+        WithWebHostBuilder(builder => builder.UseSetting("Testing:RealAuth", "true")).CreateClient();
 }
 
 [CollectionDefinition(Name)]

@@ -1,6 +1,6 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, inject, OnInit, signal } from '@angular/core';
-import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { AbstractControl, NonNullableFormBuilder, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
 import { Vehicle } from './vehicle';
 import { VehiclesService } from './vehicles.service';
 
@@ -21,7 +21,7 @@ export class VehiclesPage implements OnInit {
   protected readonly editing = signal<Vehicle | null>(null);
 
   protected readonly form = inject(NonNullableFormBuilder).group({
-    plate: ['', [Validators.required, Validators.pattern(/^[A-Za-z0-9 -]{4,20}$/)]],
+    plate: ['', [Validators.required, plateValidator]],
     brand: ['', [Validators.required, Validators.maxLength(50)]],
     model: ['', [Validators.required, Validators.maxLength(50)]],
     seats: [0, [Validators.required, Validators.min(1), Validators.max(90)]],
@@ -33,6 +33,7 @@ export class VehiclesPage implements OnInit {
 
   protected load(): void {
     this.loading.set(true);
+    this.error.set(null);
     this.service.list().subscribe({
       next: (vehicles) => {
         this.vehicles.set(vehicles);
@@ -72,7 +73,7 @@ export class VehiclesPage implements OnInit {
         this.cancel();
         this.load();
       },
-      error: (err: unknown) => this.error.set(describe(err)),
+      error: (err: unknown) => this.fail(err),
     });
   }
 
@@ -88,9 +89,28 @@ export class VehiclesPage implements OnInit {
         }
         this.load();
       },
-      error: (err: unknown) => this.error.set(describe(err)),
+      error: (err: unknown) => this.fail(err),
     });
   }
+
+  /** Muestra el error; si el vehículo ya no existe (404), recarga para quitarlo de la tabla. */
+  private fail(err: unknown): void {
+    if (err instanceof HttpErrorResponse && err.status === 404) {
+      this.cancel();
+      this.load();
+    }
+    this.error.set(describe(err));
+  }
+}
+
+/** Misma regla que el backend: tras quitar espacios y guiones, entre 4 y 15 letras o dígitos. */
+function plateValidator(control: AbstractControl<string>): ValidationErrors | null {
+  const value = control.value ?? '';
+  if (value === '') {
+    return null; // De eso se encarga Validators.required.
+  }
+
+  return /^[A-Za-z0-9]{4,15}$/.test(value.replace(/[\s-]/g, '')) ? null : { plate: true };
 }
 
 /** Traduce los errores de la API (ProblemDetails) a un mensaje para la oficina. */
@@ -112,7 +132,9 @@ function describe(err: unknown): string {
       return 'El vehículo ya no existe.';
     case 409:
       return 'Ya existe un vehículo con esa matrícula.';
-    default:
+    case 0:
       return 'No se ha podido contactar con el servidor.';
+    default:
+      return 'Error del servidor. Inténtalo de nuevo en unos minutos.';
   }
 }
