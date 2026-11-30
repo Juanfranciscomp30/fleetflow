@@ -2,7 +2,10 @@
 
 - **Estado:** Implementada
 - **Módulo:** Frontend (Angular)
-- **Rama:** feat/014-diseno-interfaz
+- **Ramas** (tres PR encadenadas para no pasar de 1.500 líneas cada una):
+  1. `feat/014-diseno-base`: CA-1 a CA-3 (tokens, contraste AA, tema, componentes globales).
+  2. `feat/014-diseno-estructura`: CA-4, CA-5 y CA-9 (barra lateral, cabecera, menú móvil, login y registro).
+  3. `feat/014-diseno-pantallas`: CA-6 a CA-8 (Flota, Incidencias y Facturas).
 - **Tests:** `frontend/src/app/design/*.spec.ts`, `frontend/src/app/app.shell.spec.ts`, `frontend/src/app/**/*.design.spec.ts`
 
 ## Contexto
@@ -73,6 +76,10 @@ Afecta a todos los roles (Administración, Oficina y Conductor) y a las pantalla
 **CA-9. Login con identidad de marca**
 - Dado un visitante en `/login` o `/registro`
 - Entonces ve el panel de marca de FleetFlow con el lema y las ventajas del producto junto al formulario
+
+## Capturas
+
+Antes y después en [`docs/design/capturas-014/`](../design/capturas-014/), hechas con Playwright y datos de ejemplo.
 
 ## Fuera de alcance
 
