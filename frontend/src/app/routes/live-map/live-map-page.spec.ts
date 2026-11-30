@@ -1,6 +1,7 @@
 import { signal, WritableSignal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { of, Subject } from 'rxjs';
+import { HttpErrorResponse } from '@angular/common/http';
+import { of, Subject, throwError } from 'rxjs';
 import { LIVE_MAP_REFRESH, LiveMapPage } from './live-map-page';
 import { MapView } from './map-view';
 import { ActiveTrip, RouteDetail, RouteSummary, TripPosition } from './tracking.models';
@@ -40,6 +41,7 @@ describe('LiveMapPage (spec 007, CA-7 y CA-8)', () => {
   let positions: Subject<TripPosition>;
   let tracking: {
     positions$: Subject<TripPosition>;
+    reconnected$: Subject<void>;
     state: WritableSignal<TrackingState>;
     connect: ReturnType<typeof vi.fn>;
     disconnect: ReturnType<typeof vi.fn>;
@@ -61,6 +63,7 @@ describe('LiveMapPage (spec 007, CA-7 y CA-8)', () => {
     refresh = new Subject<void>();
     tracking = {
       positions$: positions,
+      reconnected$: new Subject<void>(),
       state: signal<TrackingState>('disconnected'),
       connect: vi.fn(() => {
         tracking.state.set('connected');
@@ -269,5 +272,41 @@ describe('LiveMapPage (spec 007, CA-7 y CA-8)', () => {
 
     expect(trips.finishTrip).toHaveBeenCalledWith('t1');
     expect(buttonOf('Trabajadores').disabled).toBe(true);
+  });
+
+  it('CA7_una_recarga_pedida_antes_no_quita_un_viaje_nuevo_que_llega_por_SignalR', () => {
+    const slow = new Subject<ActiveTrip[]>();
+    trips.activeTrips.mockReturnValueOnce(slow);
+
+    refresh.next();
+    positions.next(positionOf('t9', 'r2', { routeName: 'Trabajadores' }));
+    slow.next([activeTrip]);
+    slow.complete();
+    map.upsertVehicle.mockClear();
+    positions.next(positionOf('t9', 'r2', { routeName: 'Trabajadores', latitude: 40.5 }));
+    fixture.detectChanges();
+
+    expect(map.removeVehicle).not.toHaveBeenCalledWith('t9');
+    expect(map.upsertVehicle).toHaveBeenCalledWith(expect.objectContaining({ tripId: 't9', latitude: 40.5 }));
+    expect(page.querySelector('.status')?.textContent).toContain('2 en curso');
+  });
+
+  it('CA7_recarga_los_viajes_cuando_SignalR_se_reconecta_solo', () => {
+    trips.activeTrips.mockClear();
+
+    tracking.reconnected$.next();
+
+    expect(trips.activeTrips).toHaveBeenCalledOnce();
+  });
+
+  it('CA8_si_la_API_responde_409_recarga_el_panel_y_mantiene_el_mensaje', () => {
+    trips.startTrip.mockReturnValue(throwError(() => new HttpErrorResponse({ status: 409 })));
+    trips.activeTrips.mockReturnValue(of([activeTrip, { ...activeTrip, id: 't2', routeId: 'r2', routeName: 'Trabajadores' }]));
+
+    buttonOf('Trabajadores').click();
+    fixture.detectChanges();
+
+    expect(buttonOf('Trabajadores').textContent).toContain('Finalizar');
+    expect(page.querySelector('[role="alert"]')?.textContent).toContain('ya tiene un viaje en curso');
   });
 });

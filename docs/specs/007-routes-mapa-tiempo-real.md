@@ -77,14 +77,15 @@ por defecto) desde `StartedAt`. Al llegar a la última parada se queda en ella. 
 - Y la ruta de cada viaje se pide a la API una sola vez, no en cada posición
 - Y si aún no se conoce la siguiente parada (viaje cargado por la API), el marcador no dice "Fin de ruta", y al recargar se conserva la que llegó por SignalR
 - Y cada 30 s se recargan los viajes en curso: los que finaliza otro usuario desaparecen, con su marcador y su ruta, y las posiciones tardías de un viaje finalizado se ignoran
-- Y si una recarga más antigua responde tarde, no pisa a la más reciente
-- Y "En directo" refleja el estado real de la conexión; si se cierra, se muestra "Sin conexión" con un botón "Reconectar"
+- Y si una recarga más antigua responde tarde, no pisa a la más reciente ni quita un viaje que llegó por SignalR después de pedirla
+- Y "En directo" refleja el estado real de la conexión; si se cierra, se muestra "Sin conexión" con un botón "Reconectar". Al reconectarse (sola o con el botón) se recargan los viajes en curso
 
 **CA-8. Iniciar y finalizar viajes desde el mapa**
 - Dado el listado de rutas de la empresa en el panel lateral
 - Cuando la oficina pulsa "Iniciar viaje" o "Finalizar"
 - Entonces se llama a `POST /api/routes/{id}/trips` o `POST /api/routes/trips/{id}/finish` y el panel se actualiza
 - Y mientras una ruta espera respuesta solo se desactiva su botón; terminar otra acción no lo reactiva
+- Y si la API responde con error (por ejemplo 409), se muestra el mensaje y se recarga el panel
 
 ## Fuera de alcance
 

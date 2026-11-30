@@ -33,6 +33,8 @@ export class TrackingService implements OnDestroy {
 
   readonly positions$: Observable<TripPosition> = this.positionsSubject.asObservable();
   readonly state = signal<TrackingState>('disconnected');
+  /** Emite cuando SignalR se reconecta solo tras un corte (pendiente). */
+  readonly reconnected$: Observable<void> = new Subject<void>().asObservable();
 
   async connect(): Promise<void> {
     if (this.connection) {

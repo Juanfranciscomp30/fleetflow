@@ -82,4 +82,36 @@ describe('TrackingService (spec 007, CA-7)', () => {
     expect(connections[1].start).toHaveBeenCalledOnce();
     expect(service.state()).toBe('connected');
   });
+
+  it('CA7_una_conexion_abandonada_no_cambia_el_estado_ni_avisa', async () => {
+    let resolveStart!: () => void;
+    const connection = fakeConnection(() => new Promise<void>((resolve) => (resolveStart = resolve)));
+    TestBed.configureTestingModule({
+      providers: [{ provide: HUB_CONNECTION_FACTORY, useValue: () => connection as unknown as HubConnection }],
+    });
+    const service = TestBed.inject(TrackingService);
+
+    const connecting = service.connect();
+    await service.disconnect();
+    resolveStart();
+    await connecting;
+
+    expect(service.state()).toBe('disconnected');
+  });
+
+  it('CA7_avisa_cuando_SignalR_se_reconecta_solo', async () => {
+    const connection = fakeConnection();
+    TestBed.configureTestingModule({
+      providers: [{ provide: HUB_CONNECTION_FACTORY, useValue: () => connection as unknown as HubConnection }],
+    });
+    const service = TestBed.inject(TrackingService);
+    let reconnections = 0;
+    service.reconnected$.subscribe(() => reconnections++);
+
+    await service.connect();
+    connection.callbacks['reconnecting']();
+    connection.callbacks['reconnected']();
+
+    expect(reconnections).toBe(1);
+  });
 });
