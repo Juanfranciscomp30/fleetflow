@@ -5,6 +5,7 @@ using FleetFlow.Modules.Routes.Infrastructure.Persistence;
 using FleetFlow.SharedKernel.MultiTenancy;
 using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
 namespace FleetFlow.Modules.Routes.Application;
@@ -18,7 +19,8 @@ public sealed class TripTrackingService(
     RoutesDbContext db,
     DbContextOptions<RoutesDbContext> dbOptions,
     ITripPositionPublisher publisher,
-    IOptions<RouteSimulationOptions> options)
+    IOptions<RouteSimulationOptions> options,
+    ILogger<TripTrackingService> logger)
 {
     /// <returns>Número de posiciones publicadas.</returns>
     public async Task<int> TickAsync(DateTimeOffset now, CancellationToken ct)
@@ -30,7 +32,15 @@ public sealed class TripTrackingService(
         var published = 0;
         foreach (var tenantId in tenantIds)
         {
-            published += await TickTenantAsync(tenantId, now, ct);
+            try
+            {
+                published += await TickTenantAsync(tenantId, now, ct);
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                // Un fallo en una empresa (BD o Redis) no deja sin posiciones a las demás.
+                logger.LogWarning(ex, "Fallo al mover los viajes de la empresa {TenantId}", tenantId);
+            }
         }
 
         return published;
@@ -42,7 +52,7 @@ public sealed class TripTrackingService(
         var tenantContext = new TenantContext(new HttpContextAccessor());
         tenantContext.UseTenant(tenantId);
         await using var tenantDb = new RoutesDbContext(dbOptions, tenantContext);
-        var trips = await tenantDb.Trips
+        var trips = await tenantDb.Trips.AsNoTracking()
             .Include(t => t.Events)
             .Where(t => t.Status == TripStatuses.InProgress)
             .ToListAsync(ct);
@@ -64,7 +74,20 @@ public sealed class TripTrackingService(
             var stops = route.Stops.OrderBy(s => s.Order).ToList();
             var meters = Math.Max(0, (now - trip.StartedAt).TotalSeconds) * metersPerSecond;
             var (latitude, longitude, next) = RoutePath.PositionAt(stops.Select(s => (s.Latitude, s.Longitude)).ToList(), meters);
-            trip.MoveTo(latitude, longitude, now);
+            // Solo si sigue en curso al guardar: un viaje finalizado a la vez no se mueve ni se publica.
+            var updated = await tenantDb.Trips
+                .Where(t => t.Id == trip.Id && t.Status == TripStatuses.InProgress)
+                .ExecuteUpdateAsync(
+                    set => set
+                        .SetProperty(t => t.LastLatitude, latitude)
+                        .SetProperty(t => t.LastLongitude, longitude)
+                        .SetProperty(t => t.LastPositionAt, now),
+                    ct);
+            if (updated == 0)
+            {
+                continue;
+            }
+
             positions.Add(new TripPositionDto(
                 trip.Id,
                 trip.RouteId,
@@ -77,7 +100,6 @@ public sealed class TripTrackingService(
                 next is { } index ? stops[index].Name : null));
         }
 
-        await tenantDb.SaveChangesAsync(ct);
         foreach (var position in positions)
         {
             await publisher.PublishAsync(tenantId, position, ct);

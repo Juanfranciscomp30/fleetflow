@@ -100,13 +100,6 @@ public sealed class Trip : ITenantOwned
         return null;
     }
 
-    public void MoveTo(double latitude, double longitude, DateTimeOffset at)
-    {
-        LastLatitude = latitude;
-        LastLongitude = longitude;
-        LastPositionAt = at;
-    }
-
     public string? Finish(DateTimeOffset now)
     {
         if (!IsInProgress)
