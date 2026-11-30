@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using Microsoft.AspNetCore.Http;
 
 namespace FleetFlow.SharedKernel.MultiTenancy;
@@ -25,9 +26,10 @@ public sealed class TenantContext(IHttpContextAccessor httpContextAccessor) : IT
         _explicitTenantId = tenantId;
     }
 
-    private Guid? FromClaims()
-    {
-        var value = httpContextAccessor.HttpContext?.User.FindFirst(ClaimType)?.Value;
-        return Guid.TryParse(value, out var tenantId) ? tenantId : null;
-    }
+    /// <summary>La empresa solo es válida si el claim existe y es un Guid distinto de vacío.</summary>
+    public static bool TryGetTenantId(ClaimsPrincipal user, out Guid tenantId) =>
+        Guid.TryParse(user.FindFirst(ClaimType)?.Value, out tenantId) && tenantId != Guid.Empty;
+
+    private Guid? FromClaims() =>
+        httpContextAccessor.HttpContext?.User is { } user && TryGetTenantId(user, out var tenantId) ? tenantId : null;
 }

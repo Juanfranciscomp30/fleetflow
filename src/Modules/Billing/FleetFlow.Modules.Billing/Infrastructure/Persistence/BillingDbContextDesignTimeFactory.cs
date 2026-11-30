@@ -14,11 +14,6 @@ internal sealed class BillingDbContextDesignTimeFactory : IDesignTimeDbContextFa
             .UseNpgsql("Host=localhost;Database=fleetflow", npgsql => npgsql.MigrationsHistoryTable(BillingModule.MigrationsHistoryTable, BillingDbContext.Schema))
             .Options;
 
-        return new BillingDbContext(options, new NoTenant());
-    }
-
-    private sealed class NoTenant : ITenantContext
-    {
-        public Guid? TenantId => null;
+        return new BillingDbContext(options, NoTenantContext.Instance);
     }
 }
