@@ -342,4 +342,34 @@ describe('LiveMapPage (spec 007, CA-7 y CA-8)', () => {
     expect(page.querySelector('.status')?.textContent).toContain('Conectando');
     expect(Array.from(page.querySelectorAll('button')).some((b) => b.textContent?.includes('Reconectar'))).toBe(false);
   });
+
+  it('CA7_una_recarga_pedida_antes_no_retrasa_la_posicion_ni_los_pasajeros_de_SignalR', () => {
+    const slow = new Subject<ActiveTrip[]>();
+    trips.activeTrips.mockReturnValueOnce(slow);
+
+    refresh.next();
+    positions.next(positionOf('t1', 'r1', { latitude: 40.45, longitude: -3.66, passengersOnBoard: 5 }));
+    map.upsertVehicle.mockClear();
+    slow.next([activeTrip]);
+    slow.complete();
+
+    expect(map.upsertVehicle).toHaveBeenLastCalledWith(
+      expect.objectContaining({ tripId: 't1', latitude: 40.45, longitude: -3.66, passengersOnBoard: 5 }),
+    );
+  });
+
+  it('CA7_si_falla_la_ruta_no_se_pide_en_cada_posicion_sino_en_la_siguiente_recarga', () => {
+    const t9 = { ...activeTrip, id: 't9', routeId: 'r2', routeName: 'Trabajadores' };
+    trips.route.mockImplementation((id: string) => (id === 'r2' ? throwError(() => new HttpErrorResponse({ status: 500 })) : of(routeDetail)));
+    const r2Requests = () => trips.route.mock.calls.filter(([id]) => id === 'r2').length;
+
+    positions.next(positionOf('t9', 'r2'));
+    positions.next(positionOf('t9', 'r2'));
+    positions.next(positionOf('t9', 'r2'));
+    expect(r2Requests()).toBe(1);
+
+    trips.activeTrips.mockReturnValue(of([activeTrip, t9]));
+    refresh.next();
+    expect(r2Requests()).toBe(2);
+  });
 });

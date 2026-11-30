@@ -74,10 +74,10 @@ por defecto) desde `StartedAt`. Al llegar a la última parada se queda en ella. 
 - Dado un usuario de oficina en la pantalla **Mapa**
 - Cuando se carga, entonces pide los viajes en curso y pinta un marcador por viaje con nombre de ruta y pasajeros a bordo
 - Y cuando llega `PositionUpdated`, mueve el marcador de ese viaje (o lo crea si es nuevo) sin recargar
-- Y la ruta de cada viaje se pide a la API una sola vez, no en cada posición; los nombres de las paradas se muestran como texto, nunca como HTML
+- Y la ruta de cada viaje se pide a la API una sola vez, no en cada posición (si falla, se reintenta en la siguiente recarga); los nombres de las paradas se muestran como texto, nunca como HTML
 - Y si aún no se conoce la siguiente parada (viaje cargado por la API), el marcador no dice "Fin de ruta", y al recargar se conserva la que llegó por SignalR
 - Y cada 30 s se recargan los viajes en curso: los que finaliza otro usuario desaparecen, con su marcador y su ruta, y las posiciones tardías de un viaje finalizado se ignoran
-- Y si una recarga más antigua responde tarde, no pisa a la más reciente ni quita un viaje que llegó por SignalR después de pedirla
+- Y si una recarga más antigua responde tarde, no pisa a la más reciente ni quita un viaje que llegó por SignalR después de pedirla, ni retrasa su posición o sus pasajeros
 - Y "En directo" refleja el estado real de la conexión; mientras conecta o se reconecta dice "Conectando…", y si se cierra, se muestra "Sin conexión" con un botón "Reconectar". Al reconectarse (sola o con el botón) se recargan los viajes en curso
 
 **CA-8. Iniciar y finalizar viajes desde el mapa**
