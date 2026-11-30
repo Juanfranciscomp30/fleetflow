@@ -151,6 +151,45 @@ public sealed class RoutesEndpointsTests(RoutesApiFactory factory)
     }
 
     [Fact]
+    public async Task CA4_editar_con_una_version_antigua_devuelve_409_y_no_pisa_el_cambio_anterior()
+    {
+        var client = factory.CreateClientFor(_tenantA);
+        var route = await CreateAsync(client, "Colegio – mañana", Plaza, Estacion, Colegio);
+
+        var first = await client.PutAsJsonAsync($"{Url}/{route.Id}", new SaveRouteRequest("Primera edición", [Plaza, Colegio], route.Version));
+        var stale = await client.PutAsJsonAsync($"{Url}/{route.Id}", new SaveRouteRequest("Edición atrasada", [Plaza, Estacion], route.Version));
+        var staleAssign = await client.PutAsJsonAsync($"{Url}/{route.Id}/assignment", new AssignRouteRequest(Guid.NewGuid(), null, route.Version));
+
+        Assert.Equal(HttpStatusCode.OK, first.StatusCode);
+        Assert.Equal(HttpStatusCode.Conflict, stale.StatusCode);
+        Assert.Equal(HttpStatusCode.Conflict, staleAssign.StatusCode);
+        var detail = await client.GetFromJsonAsync<RouteDto>($"{Url}/{route.Id}");
+        Assert.Equal("Primera edición", detail!.Name);
+        Assert.Null(detail.VehicleId);
+        Assert.NotEqual(route.Version, detail.Version);
+    }
+
+    [Fact]
+    public async Task CA5_baja_simultanea_a_una_edicion_da_204_200_o_409_nunca_500()
+    {
+        var client = factory.CreateClientFor(_tenantA);
+
+        for (var attempt = 0; attempt < 5; attempt++)
+        {
+            var route = await CreateAsync(client, $"Baja concurrente {attempt}", Plaza, Colegio);
+
+            var responses = await Task.WhenAll(
+                client.PutAsJsonAsync($"{Url}/{route.Id}", new SaveRouteRequest($"Editada {attempt}", [Plaza, Colegio])),
+                client.DeleteAsync($"{Url}/{route.Id}"),
+                client.PutAsJsonAsync($"{Url}/{route.Id}/assignment", new AssignRouteRequest(Guid.NewGuid(), null)));
+
+            Assert.All(responses, r => Assert.Contains(
+                r.StatusCode,
+                new[] { HttpStatusCode.OK, HttpStatusCode.NoContent, HttpStatusCode.Conflict, HttpStatusCode.NotFound }));
+        }
+    }
+
+    [Fact]
     public async Task CA5_baja_devuelve_204_y_la_ruta_desaparece()
     {
         var client = factory.CreateClientFor(_tenantA);
@@ -212,6 +251,19 @@ public sealed class RoutesEndpointsTests(RoutesApiFactory factory)
         Assert.Equal(HttpStatusCode.OK, clear.StatusCode);
         var cleared = await client.GetFromJsonAsync<RouteDto>($"{Url}/{route.Id}");
         Assert.Equal((null, null), (cleared!.VehicleId, cleared.DriverId));
+    }
+
+    [Fact]
+    public async Task CA7_asignar_un_id_vacio_devuelve_400()
+    {
+        var client = factory.CreateClientFor(_tenantA);
+        var route = await CreateAsync(client, "Colegio – mañana", Plaza, Colegio);
+
+        var response = await client.PutAsJsonAsync($"{Url}/{route.Id}/assignment", new AssignRouteRequest(Guid.Empty, Guid.Empty));
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        var problem = await response.Content.ReadFromJsonAsync<ValidationProblemDetails>();
+        Assert.Equivalent(new[] { "VehicleId", "DriverId" }, problem!.Errors.Keys, strict: true);
     }
 
     [Fact]
@@ -332,7 +384,7 @@ public sealed class RoutesEndpointsTests(RoutesApiFactory factory)
 
         public bool Equals(RouteDto? x, RouteDto? y) =>
             x is not null && y is not null
-            && (x.Id, x.Name, x.VehicleId, x.DriverId) == (y.Id, y.Name, y.VehicleId, y.DriverId)
+            && (x.Id, x.Name, x.VehicleId, x.DriverId, x.Version) == (y.Id, y.Name, y.VehicleId, y.DriverId, y.Version)
             && x.Stops.SequenceEqual(y.Stops);
 
         public int GetHashCode(RouteDto? obj) => obj?.Id.GetHashCode() ?? 0;
