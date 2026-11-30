@@ -1,0 +1,66 @@
+# Spec 011 · Datos de ejemplo para la demo
+
+- **Estado:** Implementada
+- **Módulo:** Herramienta `tools/FleetFlow.DemoSeed` (usa la API pública de Tenants, Fleet, Incidents y Billing)
+- **Rama:** feature/demo-datos-ejemplo
+- **Tests:** `tests/FleetFlow.IntegrationTests/DemoSeed`
+
+## Contexto
+
+Para la demo con Angel Arcos (ITEXON) la aplicación tiene que abrirse con una empresa creíble y datos en todas las pantallas, no vacía. El cargador llama a la API pública (igual que el frontend), así no toca el código interno de ningún módulo y sirve igual en local que contra Render.
+
+Uso:
+
+```powershell
+dotnet run --project tools/FleetFlow.DemoSeed -- https://fleetflow-XXXX.onrender.com
+dotnet run --project tools/FleetFlow.DemoSeed -- http://localhost:8080
+```
+
+La contraseña de los usuarios de demo sale de la variable `DEMO_PASSWORD` y, si no existe, es `Demo2026!`.
+
+## Datos que crea
+
+| Qué | Datos |
+|---|---|
+| Empresa | Autocares Demo S.L., CIF `B12345674` |
+| Usuarios | `admin@autocaresdemo.es` (Admin, Ana Martín), `oficina@autocaresdemo.es` (Office, Luis Gómez), `conductor@autocaresdemo.es` (Driver, Marta Ruiz) |
+| Perfil de facturación | Autocares Demo S.L., Av. del Puerto 12, 46024 Valencia |
+| Autocares | `1234KLM` Mercedes-Benz Tourismo (55 plazas), `5678LMN` Irizar i6 (59), `9012MNP` Setra S 515 HD (50), `3456NPR` Iveco Crossway (39) |
+| Incidencias | Avería del aire acondicionado en `1234KLM` (abierta), retraso por obras en `5678LMN` (en curso), mochila olvidada en `9012MNP` (resuelta) |
+| Clientes con tarifa | Colegio San José (cuota mensual 1.850 €), Polígono Las Torres (cuota 1.200 € + 15 € por trabajador, 40 trabajadores) |
+
+Los clientes usan correos `@example.com`, que nunca reciben nada, para que generar facturas en la demo no envíe correos reales.
+
+## Criterios de aceptación
+
+**CA-1. Crea la empresa y su administrador**
+- Dada una API sin la empresa de demo
+- Cuando ejecuto el cargador
+- Entonces puedo iniciar sesión con `admin@autocaresdemo.es` y `GET /api/me` devuelve la empresa "Autocares Demo S.L." con rol Admin.
+
+**CA-2. Crea los usuarios de oficina y conductor**
+- Cuando ejecuto el cargador
+- Entonces `GET /api/users` devuelve los 3 usuarios con los roles Admin, Office y Driver.
+
+**CA-3. Crea los 4 autocares**
+- Cuando ejecuto el cargador
+- Entonces `GET /api/fleet/vehicles` devuelve las 4 matrículas de la tabla.
+
+**CA-4. Crea 3 incidencias en estados distintos**
+- Cuando ejecuto el cargador
+- Entonces `GET /api/incidents` devuelve 3 incidencias, una abierta, una en curso y una resuelta, cada una asociada a su autocar.
+
+**CA-5. Crea el perfil de facturación y 2 clientes con tarifa**
+- Cuando ejecuto el cargador
+- Entonces `GET /api/billing/profile` devuelve el perfil y `GET /api/billing/customers` devuelve los 2 clientes, cada uno con al menos una tarifa.
+
+**CA-6. Se puede ejecutar varias veces sin duplicar**
+- Dado que el cargador ya se ejecutó
+- Cuando lo ejecuto otra vez
+- Entonces termina sin error y sigue habiendo exactamente 3 usuarios, 4 autocares, 3 incidencias y 2 clientes.
+
+## Fuera de alcance
+
+- Rutas, paradas y pasajeros: se añadirán cuando el módulo Routes esté en `main`.
+- Facturas ya generadas: en la demo se generan en directo desde la pantalla de facturación.
+- Borrar o reiniciar los datos de demo.

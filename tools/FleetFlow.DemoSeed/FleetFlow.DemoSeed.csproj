@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Carga datos de ejemplo para la demo llamando a la API pública (spec 011). -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Modules\Tenants\FleetFlow.Modules.Tenants.Contracts\FleetFlow.Modules.Tenants.Contracts.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Fleet\FleetFlow.Modules.Fleet.Contracts\FleetFlow.Modules.Fleet.Contracts.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Incidents\FleetFlow.Modules.Incidents.Contracts\FleetFlow.Modules.Incidents.Contracts.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Billing\FleetFlow.Modules.Billing.Contracts\FleetFlow.Modules.Billing.Contracts.csproj" />
+  </ItemGroup>
+
+</Project>
