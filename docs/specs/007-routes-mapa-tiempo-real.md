@@ -25,7 +25,7 @@ Roles: **Admin** y **Office** ven el mapa de su empresa. Nunca se reciben posici
 
 **Simulador** (`BackgroundService`): cada `Routes:Simulation:IntervalSeconds` (3 s por defecto) calcula, para cada viaje en curso de cualquier empresa,
 la posición a lo largo de las paradas en orden (línea recta entre paradas, distancia por Haversine) a `Routes:Simulation:SpeedKmh` (40 km/h
-por defecto) desde `StartedAt`. Al llegar a la última parada se queda en ella. Se desactiva con `Routes:Simulation:Enabled = false`
+por defecto) desde `StartedAt`. Al llegar a la última parada se queda en ella. Se desactiva con `Routes:Simulation:Enabled = false`; sin ese valor, no corre en el entorno `Testing`
 (los tests lo desactivan y lanzan cada paso a mano).
 
 **TripPositionDto**: `TripId`, `RouteId`, `RouteName`, `VehicleId`, `Latitude`, `Longitude`, `At`, `PassengersOnBoard`, `NextStopName` (null al final).
@@ -64,6 +64,7 @@ por defecto) desde `StartedAt`. Al llegar a la última parada se queda en ella. 
 
 **CA-6. Seguridad del hub**
 - Un usuario sin autenticar, un Driver o un usuario sin empresa no pueden conectarse a `/hubs/tracking`
+- Y al caducar el JWT, el servidor cierra la conexión del hub
 - Y como el navegador no puede enviar cabeceras por WebSocket, el JWT se acepta en `?access_token=`, pero solo en las rutas `/hubs`
 
 **CA-7. Mapa en Angular**

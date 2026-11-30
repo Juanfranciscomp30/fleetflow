@@ -100,11 +100,21 @@ public sealed class TripTrackingService(
                 next is { } index ? stops[index].Name : null));
         }
 
+        var published = 0;
         foreach (var position in positions)
         {
-            await publisher.PublishAsync(tenantId, position, ct);
+            try
+            {
+                await publisher.PublishAsync(tenantId, position, ct);
+                published++;
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                // La posición ya está guardada; se reintenta sola en el siguiente paso.
+                logger.LogWarning(ex, "No se pudo publicar la posición del viaje {TripId}", position.TripId);
+            }
         }
 
-        return positions.Count;
+        return published;
     }
 }

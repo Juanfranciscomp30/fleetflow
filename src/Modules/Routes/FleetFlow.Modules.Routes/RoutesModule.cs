@@ -56,7 +56,7 @@ public sealed class RoutesModule : IModule
         services.AddOptions<RouteSimulationOptions>().Bind(configuration.GetSection(RouteSimulationOptions.Section));
         services.AddScoped<TripTrackingService>();
         services.AddSingleton<ITripPositionPublisher, SignalRTripPositionPublisher>();
-        if (configuration.GetValue(RouteSimulationOptions.Section + ":Enabled", defaultValue: true))
+        if (configuration.GetValue<bool?>(RouteSimulationOptions.Section + ":Enabled") != false)
         {
             services.AddHostedService<TripSimulationHostedService>();
         }
@@ -84,6 +84,8 @@ public sealed class RoutesModule : IModule
         group.MapPassengerEndpoints();
         group.MapTripEndpoints();
 
-        endpoints.MapHub<TrackingHub>(TrackingHubContract.Path).RequireAuthorization(ManageRoutesPolicy);
+        // Al caducar el JWT se cierra la conexión: un usuario dado de baja no sigue viendo el mapa con la pestaña abierta.
+        endpoints.MapHub<TrackingHub>(TrackingHubContract.Path, options => options.CloseOnAuthenticationExpiration = true)
+            .RequireAuthorization(ManageRoutesPolicy);
     }
 }

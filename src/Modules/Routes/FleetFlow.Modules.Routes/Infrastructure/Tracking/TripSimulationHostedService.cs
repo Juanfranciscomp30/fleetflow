@@ -15,11 +15,17 @@ internal sealed class TripSimulationHostedService(
     IServiceScopeFactory scopeFactory,
     NpgsqlDataSource dataSource,
     IOptions<RouteSimulationOptions> options,
+    IHostEnvironment environment,
     TimeProvider timeProvider,
     ILogger<TripSimulationHostedService> logger) : BackgroundService
 {
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
+        if (options.Value.Enabled is null && environment.IsEnvironment("Testing"))
+        {
+            return;
+        }
+
         using var timer = new PeriodicTimer(TimeSpan.FromSeconds(Math.Max(1, options.Value.IntervalSeconds)), timeProvider);
         await using var leader = new TrackingLeaderLock(dataSource);
         while (await timer.WaitForNextTickAsync(stoppingToken))
@@ -39,7 +45,7 @@ internal sealed class TripSimulationHostedService(
             {
                 // Un fallo puntual (BD o Redis caídos) no debe parar el simulador.
                 logger.LogWarning(ex, "Fallo en un paso del simulador GPS");
-                await leader.DisposeAsync(); // Se vuelve a pedir el bloqueo en el siguiente paso.
+                await leader.DisposeAsync(); // Se vuelve a pedir el bloqueo en el siguiente paso (nunca lanza).
             }
         }
     }

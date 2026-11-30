@@ -18,7 +18,7 @@ public sealed class TrackingLeaderLock(NpgsqlDataSource dataSource) : IAsyncDisp
     /// <summary>True si esta instancia es (o acaba de convertirse en) la que mueve los viajes.</summary>
     public async Task<bool> TryAcquireAsync(CancellationToken ct)
     {
-        if (_held && _connection is { State: System.Data.ConnectionState.Open })
+        if (_held && await IsAliveAsync(ct))
         {
             return true;
         }
@@ -38,6 +38,24 @@ public sealed class TrackingLeaderLock(NpgsqlDataSource dataSource) : IAsyncDisp
 
     public async ValueTask DisposeAsync() => await ReleaseAsync();
 
+    /// <summary>
+    /// Npgsql no sabe que la conexión murió hasta que la usa. Si el servidor la cerró, PostgreSQL ya soltó el bloqueo
+    /// y otra instancia puede tenerlo: se comprueba en cada paso y, ante cualquier error, se da por perdido.
+    /// </summary>
+    private async Task<bool> IsAliveAsync(CancellationToken ct)
+    {
+        try
+        {
+            await using var command = new NpgsqlCommand("SELECT 1", _connection);
+            await command.ExecuteScalarAsync(ct);
+            return true;
+        }
+        catch (Exception ex) when (ex is NpgsqlException or InvalidOperationException)
+        {
+            return false;
+        }
+    }
+
     private async Task ReleaseAsync()
     {
         if (_connection is null)
@@ -56,10 +74,22 @@ public sealed class TrackingLeaderLock(NpgsqlDataSource dataSource) : IAsyncDisp
                 await command.ExecuteScalarAsync();
             }
         }
+        catch (Exception ex) when (ex is NpgsqlException or InvalidOperationException)
+        {
+            // Conexión rota: el servidor ya soltó el bloqueo al perderla. Soltarlo nunca debe tumbar la API.
+        }
         finally
         {
             _held = false;
-            await _connection.DisposeAsync();
+            try
+            {
+                await _connection.DisposeAsync();
+            }
+            catch (NpgsqlException)
+            {
+                // Igual que arriba: una conexión rota no se puede cerrar limpiamente.
+            }
+
             _connection = null;
         }
     }
