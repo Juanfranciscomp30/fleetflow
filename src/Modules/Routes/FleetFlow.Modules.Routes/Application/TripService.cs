@@ -115,7 +115,8 @@ internal sealed class TripService(RoutesDbContext db, CurrentUser currentUser, T
             .OrderBy(t => t.StartedAt)
             .ToListAsync(ct);
         var routeIds = trips.Select(t => t.RouteId).ToList();
-        var names = await db.Routes.AsNoTracking().IgnoreQueryFilters()
+        // Rutas dadas de baja con un viaje aún en curso: salen sin nombre (el filtro global las oculta).
+        var names = await db.Routes.AsNoTracking()
             .Where(r => routeIds.Contains(r.Id))
             .ToDictionaryAsync(r => r.Id, r => r.Name, ct);
 
@@ -134,18 +135,17 @@ internal sealed class TripService(RoutesDbContext db, CurrentUser currentUser, T
 
     private async Task<TripDto> ToDtoAsync(Trip trip, CancellationToken ct)
     {
-        var route = await db.Routes.AsNoTracking().IgnoreQueryFilters().Include(r => r.Stops).FirstAsync(r => r.Id == trip.RouteId, ct);
+        var route = await db.Routes.AsNoTracking().Include(r => r.Stops).FirstOrDefaultAsync(r => r.Id == trip.RouteId, ct);
         return await ToDtoAsync(trip, route, ct);
     }
 
-    /// <summary>Pasajeros activos de la ruta (más los que ya tienen eventos en el viaje), con su estado.</summary>
-    private async Task<TripDto> ToDtoAsync(Trip trip, Route route, CancellationToken ct)
+    /// <summary>Pasajeros activos de la ruta con su estado en el viaje. <paramref name="route"/> es null si la ruta se dio de baja.</summary>
+    private async Task<TripDto> ToDtoAsync(Trip trip, Route? route, CancellationToken ct)
     {
-        var withEvents = trip.Events.Select(e => e.PassengerId).Distinct().ToList();
-        var passengers = await db.Passengers.AsNoTracking().IgnoreQueryFilters()
-            .Where(p => p.TenantId == trip.TenantId && p.RouteId == trip.RouteId && (p.DeletedAt == null || withEvents.Contains(p.Id)))
+        var passengers = await db.Passengers.AsNoTracking()
+            .Where(p => p.RouteId == trip.RouteId)
             .ToListAsync(ct);
-        var stops = route.Stops.ToDictionary(s => s.Id);
+        var stops = (route?.Stops ?? []).ToDictionary(s => s.Id);
 
         var tripPassengers = passengers
             .Select(p => new TripPassengerDto(
@@ -158,6 +158,6 @@ internal sealed class TripService(RoutesDbContext db, CurrentUser currentUser, T
             .ThenBy(p => p.FullName, StringComparer.CurrentCulture)
             .ToList();
 
-        return new TripDto(trip.Id, trip.RouteId, route.Name, trip.VehicleId, trip.DriverId, trip.Status, trip.StartedAt, trip.FinishedAt, tripPassengers);
+        return new TripDto(trip.Id, trip.RouteId, route?.Name ?? string.Empty, trip.VehicleId, trip.DriverId, trip.Status, trip.StartedAt, trip.FinishedAt, tripPassengers);
     }
 }
