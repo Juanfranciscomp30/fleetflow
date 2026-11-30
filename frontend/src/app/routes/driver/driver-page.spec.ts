@@ -203,4 +203,35 @@ describe('DriverPage (spec 015)', () => {
     expect(page.querySelector('[role="alert"]')?.textContent).toContain('El viaje ya está finalizado.');
     expect(passenger('Mario')).toBeTruthy();
   });
+
+  it('CA6_si_la_ruta_ya_no_es_suya_un_404_recarga_sus_rutas_y_no_ofrece_iniciar', async () => {
+    api.myRoutes.mockReturnValueOnce(of([route])).mockReturnValueOnce(of([]));
+    api.currentTrip.mockReturnValue(of(trip()));
+    api.finish.mockReturnValue(throwError(() => new HttpErrorResponse({ status: 404 })));
+    await render();
+
+    await click(button('Finalizar viaje'));
+
+    expect(api.myRoutes).toHaveBeenCalledTimes(2);
+    expect(page.querySelector('.route-option')).toBeNull();
+    expect(button('Iniciar viaje')).toBeUndefined();
+    expect(page.querySelector('[role="alert"]')?.textContent).toContain('ya no están asignados a ti');
+  });
+
+  it('CA6_mientras_se_vuelve_a_consultar_el_viaje_los_botones_estan_desactivados', async () => {
+    const reload = new Subject<Trip | null>();
+    api.currentTrip.mockReturnValueOnce(of(trip())).mockReturnValueOnce(reload);
+    api.record.mockReturnValue(throwError(() => new HttpErrorResponse({ status: 409 })));
+    await render();
+
+    await click(button('Sube', passenger('Lucía')));
+
+    expect(button('Sube', passenger('Mario'))!.disabled).toBe(true);
+    expect(button('Finalizar viaje')!.disabled).toBe(true);
+
+    reload.next(trip({ p1: 'Boarded' }));
+    reload.complete();
+    fixture.detectChanges();
+    expect(button('Sube', passenger('Mario'))!.disabled).toBe(false);
+  });
 });
