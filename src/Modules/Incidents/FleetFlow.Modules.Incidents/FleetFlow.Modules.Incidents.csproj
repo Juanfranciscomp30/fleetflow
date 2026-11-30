@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Implementación del módulo Incidents. Regla: de otros módulos solo se puede referenciar su proyecto .Contracts. -->
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.EntityFrameworkCore" />
+    <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" PrivateAssets="all" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\FleetFlow.Modules.Incidents.Contracts\FleetFlow.Modules.Incidents.Contracts.csproj" />
+    <ProjectReference Include="..\..\Fleet\FleetFlow.Modules.Fleet.Contracts\FleetFlow.Modules.Fleet.Contracts.csproj" />
+  </ItemGroup>
+
+</Project>

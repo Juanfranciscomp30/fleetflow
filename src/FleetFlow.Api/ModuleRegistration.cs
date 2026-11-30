@@ -1,5 +1,6 @@
 using FleetFlow.Modules.Billing;
 using FleetFlow.Modules.Fleet;
+using FleetFlow.Modules.Incidents;
 using FleetFlow.Modules.Notifications;
 using FleetFlow.Modules.Routes;
 using FleetFlow.Modules.Tenants;
@@ -15,6 +16,7 @@ internal static class ModuleRegistration
         new TenantsModule(),
         new FleetModule(),
         new RoutesModule(),
+        new IncidentsModule(),
         new BillingModule(),
         new NotificationsModule(),
     ];

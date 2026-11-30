@@ -16,6 +16,10 @@
     <Project Path="src/Modules/Fleet/FleetFlow.Modules.Fleet.Contracts/FleetFlow.Modules.Fleet.Contracts.csproj" />
     <Project Path="src/Modules/Fleet/FleetFlow.Modules.Fleet/FleetFlow.Modules.Fleet.csproj" />
   </Folder>
+  <Folder Name="/src/Modules/Incidents/">
+    <Project Path="src/Modules/Incidents/FleetFlow.Modules.Incidents.Contracts/FleetFlow.Modules.Incidents.Contracts.csproj" />
+    <Project Path="src/Modules/Incidents/FleetFlow.Modules.Incidents/FleetFlow.Modules.Incidents.csproj" />
+  </Folder>
   <Folder Name="/src/Modules/Notifications/">
     <Project Path="src/Modules/Notifications/FleetFlow.Modules.Notifications.Contracts/FleetFlow.Modules.Notifications.Contracts.csproj" />
     <Project Path="src/Modules/Notifications/FleetFlow.Modules.Notifications/FleetFlow.Modules.Notifications.csproj" />
@@ -33,5 +37,7 @@
   </Folder>
   <Folder Name="/tests/Modules/">
     <Project Path="tests/Modules/FleetFlow.Modules.Fleet.IntegrationTests/FleetFlow.Modules.Fleet.IntegrationTests.csproj" />
+    <Project Path="tests/Modules/FleetFlow.Modules.Incidents.IntegrationTests/FleetFlow.Modules.Incidents.IntegrationTests.csproj" />
+    <Project Path="tests/Modules/FleetFlow.Modules.Incidents.UnitTests/FleetFlow.Modules.Incidents.UnitTests.csproj" />
   </Folder>
 </Solution>
