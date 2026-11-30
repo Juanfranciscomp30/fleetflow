@@ -48,6 +48,10 @@ pantallas para gestionarlos sin tocar el backend.
 
 **CA-7. Datos fiscales**: sin datos (404) se avisa "Completa los datos fiscales para poder facturar." con el formulario vacío; con datos, se muestran; un Admin los guarda (PUT) y ve un aviso; un Office los ve en solo lectura con el aviso "Solo un administrador puede cambiarlos.".
 
+## Capturas
+
+En [`docs/design/capturas-018/`](../design/capturas-018/).
+
 ## Fuera de alcance
 
 - Dar de baja clientes y asociar tarifas a rutas.
