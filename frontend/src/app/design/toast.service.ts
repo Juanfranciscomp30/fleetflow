@@ -1,7 +1,40 @@
-import { Injectable } from '@angular/core';
+import { Injectable, signal } from '@angular/core';
 
+export type ToastTone = 'success' | 'error';
+
+export interface Toast {
+  id: number;
+  message: string;
+  tone: ToastTone;
+}
+
+/** Milisegundos que se ve un aviso antes de cerrarse solo (spec 017, CA-6). */
+export const TOAST_MS = 4000;
+
+/** Avisos breves de confirmación o error (spec 017). Los pinta `ToastHost` en la estructura de la app. */
 @Injectable({ providedIn: 'root' })
 export class ToastService {
-  success(_message: string): void {}
-  error(_message: string): void {}
+  private readonly items = signal<Toast[]>([]);
+  private next = 1;
+
+  readonly toasts = this.items.asReadonly();
+
+  success(message: string): void {
+    this.show(message, 'success');
+  }
+
+  error(message: string): void {
+    this.show(message, 'error');
+  }
+
+  dismiss(id: number): void {
+    this.items.update((list) => list.filter((toast) => toast.id !== id));
+  }
+
+  private show(message: string, tone: ToastTone): void {
+    const toast: Toast = { id: this.next++, message, tone };
+    // Como mucho tres a la vez: el más antiguo deja sitio.
+    this.items.update((list) => [...list.slice(-2), toast]);
+    setTimeout(() => this.dismiss(toast.id), TOAST_MS);
+  }
 }

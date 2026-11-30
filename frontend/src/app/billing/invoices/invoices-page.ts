@@ -2,30 +2,8 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, inject, OnDestroy, OnInit, signal } from '@angular/core';
 import { Subscription } from 'rxjs';
 import { Icon } from '../../design/icon';
-import { InvoiceSummary, Period } from './invoice';
+import { formatEuros, InvoiceSummary, label, Period, previousMonthInMadrid } from './invoice';
 import { InvoicesService } from './invoices.service';
-
-const MONTHS = [
-  'enero',
-  'febrero',
-  'marzo',
-  'abril',
-  'mayo',
-  'junio',
-  'julio',
-  'agosto',
-  'septiembre',
-  'octubre',
-  'noviembre',
-  'diciembre',
-];
-
-/** 1430.5 → "1.430,50". A mano: Intl en es-ES no agrupa los miles de 4 cifras y depende del navegador. */
-function formatEuros(amount: number): string {
-  const [integer, decimals] = Math.abs(amount).toFixed(2).split('.');
-  const grouped = integer.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
-  return `${amount < 0 ? '-' : ''}${grouped},${decimals}`;
-}
 
 /** Pantalla de Facturas: listado por periodo, descarga del PDF y facturación del mes anterior (spec 004, CA-14). */
 @Component({
@@ -143,21 +121,6 @@ export class InvoicesPage implements OnInit, OnDestroy {
   protected money(amount: number): string {
     return `${formatEuros(amount)} €`;
   }
-}
-
-function previousMonthInMadrid(now: Date): Period {
-  const parts = new Intl.DateTimeFormat('en-US', {
-    timeZone: 'Europe/Madrid',
-    year: 'numeric',
-    month: 'numeric',
-  }).formatToParts(now);
-  const year = Number(parts.find((p) => p.type === 'year')!.value);
-  const month = Number(parts.find((p) => p.type === 'month')!.value);
-  return month === 1 ? { year: year - 1, month: 12 } : { year, month: month - 1 };
-}
-
-function label(period: Period): string {
-  return `${MONTHS[period.month - 1]} ${period.year}`;
 }
 
 /** Traduce los errores de la API (ProblemDetails) a un mensaje para la oficina. */

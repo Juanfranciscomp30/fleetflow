@@ -1,0 +1,124 @@
+<section class="page">
+  <header class="page-header">
+    <div>
+      <h1>{{ greeting }}</h1>
+      <p class="lead">{{ today }} · Así va tu empresa hoy.</p>
+    </div>
+    <div class="quick">
+      <a class="button secondary" routerLink="/incidencias"
+        ><app-icon name="alert" [size]="18" />Reportar incidencia</a
+      >
+      <a class="button" routerLink="/flota"><app-icon name="plus" [size]="18" />Nuevo vehículo</a>
+    </div>
+  </header>
+
+  <div class="stats">
+    <a class="card stat" routerLink="/flota">
+      <span class="stat-icon"><app-icon name="bus" /></span>
+      <span class="stat-value">{{ show(vehicles(), vehicles()?.length ?? 0) }}</span>
+      <span class="stat-label">Vehículos</span>
+      @if (vehicles()) {
+        <span class="stat-sub">{{ seats() }} plazas</span>
+      }
+    </a>
+    <div class="card stat" data-tone="info">
+      <span class="stat-icon"><app-icon name="route" /></span>
+      <span class="stat-value">{{ show(trips(), trips()?.length ?? 0) }}</span>
+      <span class="stat-label">Viajes en curso</span>
+      @if (trips()) {
+        <span class="stat-sub">{{
+          plural(onBoard(), 'pasajero a bordo', 'pasajeros a bordo')
+        }}</span>
+      }
+    </div>
+    <a class="card stat" data-tone="danger" routerLink="/incidencias">
+      <span class="stat-icon"><app-icon name="alert" /></span>
+      <span class="stat-value">{{ show(incidents(), openCount()) }}</span>
+      <span class="stat-label">Incidencias abiertas</span>
+      @if (incidents()) {
+        <span class="stat-sub">{{ inProgressCount() }} en curso</span>
+      }
+    </a>
+    <a class="card stat" data-tone="warning" routerLink="/facturas">
+      <span class="stat-icon"><app-icon name="euro" /></span>
+      <span class="stat-value">{{ show(invoices(), money(billed())) }}</span>
+      <span class="stat-label">Facturado en {{ periodLabel }}</span>
+      @if (invoices(); as list) {
+        <span class="stat-sub">{{ plural(list.length, 'factura', 'facturas') }}</span>
+      }
+    </a>
+  </div>
+
+  <div class="panels">
+    <div class="card trips-card">
+      <div class="panel-head">
+        <h2><span class="live-dot" aria-hidden="true"></span>Viajes en curso</h2>
+      </div>
+      @if (trips() === undefined) {
+        <div class="skeleton" role="status">
+          <span class="visually-hidden">Cargando…</span>
+          <span class="bar"></span><span class="bar"></span>
+        </div>
+      } @else if (trips() === null) {
+        <p class="panel-empty">No se han podido cargar los viajes.</p>
+      } @else if (trips()!.length === 0) {
+        <div class="empty-state">
+          <span class="empty-icon"><app-icon name="route" [size]="28" /></span>
+          <h2>No hay viajes en curso</h2>
+          <p>Cuando un conductor inicie su ruta, la verás aquí con los pasajeros a bordo.</p>
+        </div>
+      } @else {
+        <ul class="trips">
+          @for (trip of trips(); track trip.id) {
+            <li>
+              <span class="trip-icon"><app-icon name="bus" [size]="18" /></span>
+              <span class="trip-main">
+                <strong>{{ trip.routeName }}</strong>
+                <small>Salió a las {{ trip.startedAt | date: 'HH:mm' }}</small>
+              </span>
+              <span class="badge" data-tone="success">En ruta</span>
+              <span class="on-board">{{ trip.passengersOnBoard }} a bordo</span>
+            </li>
+          }
+        </ul>
+      }
+    </div>
+
+    <div class="card pending-card">
+      <div class="panel-head">
+        <h2>Incidencias por atender</h2>
+        <a routerLink="/incidencias" class="see-all"
+          >Ver todas<app-icon name="arrow" [size]="16"
+        /></a>
+      </div>
+      @if (incidents() === undefined) {
+        <div class="skeleton" role="status">
+          <span class="visually-hidden">Cargando…</span>
+          <span class="bar"></span><span class="bar"></span><span class="bar"></span>
+        </div>
+      } @else if (incidents() === null) {
+        <p class="panel-empty">No se han podido cargar las incidencias.</p>
+      } @else if (pending().length === 0) {
+        <div class="empty-state">
+          <span class="empty-icon"><app-icon name="check" [size]="28" /></span>
+          <h2>Nada pendiente</h2>
+          <p>No hay incidencias abiertas ni en curso.</p>
+        </div>
+      } @else {
+        <ul class="pending">
+          @for (incident of pending(); track incident.id) {
+            <li>
+              <span class="pending-main">
+                <span class="pending-title">{{ incident.title }}</span>
+                <small>{{ incident.reportedAt | date: 'dd/MM HH:mm' }}</small>
+              </span>
+              <span class="badge" [attr.data-status]="incident.status">{{
+                statusLabel[incident.status]
+              }}</span>
+            </li>
+          }
+        </ul>
+      }
+    </div>
+  </div>
+</section>

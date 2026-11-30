@@ -14,6 +14,7 @@ import { filter, map } from 'rxjs';
 import { AuthService } from './core/auth.service';
 import { Role, ROLE_LABELS } from './core/session';
 import { Icon, IconName } from './design/icon';
+import { ToastHost } from './design/toast-host';
 import { ThemeService } from './design/theme.service';
 
 interface MenuLink {
@@ -25,6 +26,7 @@ interface MenuLink {
 
 /** Menú de la barra lateral; los roles coinciden con los de app.routes.ts (spec 012, CA-11). */
 const MENU: MenuLink[] = [
+  { path: '/inicio', label: 'Inicio', icon: 'home', roles: ['Admin', 'Office'] },
   { path: '/flota', label: 'Flota', icon: 'bus', roles: ['Admin', 'Office'] },
   { path: '/mapa', label: 'Mapa en vivo', icon: 'map', roles: ['Admin', 'Office'] },
   { path: '/conductor', label: 'Mi ruta', icon: 'route', roles: ['Driver'] },
@@ -39,7 +41,7 @@ const MENU: MenuLink[] = [
 
 /** Estructura de la app (spec 014): barra lateral + cabecera con sesión; pantalla completa sin ella. */
 @Component({
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, Icon],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, Icon, ToastHost],
   selector: 'app-root',
   styleUrl: './app.scss',
   templateUrl: './app.html',

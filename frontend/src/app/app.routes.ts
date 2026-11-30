@@ -21,6 +21,13 @@ export const routes: Routes = [
     loadComponent: () => import('./auth/register/register-page').then((m) => m.RegisterPage),
   },
   {
+    path: 'inicio',
+    title: 'Inicio · FleetFlow',
+    canActivate: [authGuard],
+    data: { roles: OFFICE },
+    loadComponent: () => import('./home/home-page').then((m) => m.HomePage),
+  },
+  {
     path: 'flota',
     title: 'Flota · FleetFlow',
     canActivate: [authGuard],

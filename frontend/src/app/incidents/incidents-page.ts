@@ -11,6 +11,7 @@ import {
 } from '@angular/forms';
 import { Subscription } from 'rxjs';
 import { Icon, IconName } from '../design/icon';
+import { ToastService } from '../design/toast.service';
 import { Vehicle } from '../fleet/vehicles/vehicle';
 import {
   Incident,
@@ -31,6 +32,7 @@ import { IncidentsService } from './incidents.service';
 })
 export class IncidentsPage implements OnInit, OnDestroy {
   private readonly service = inject(IncidentsService);
+  private readonly toasts = inject(ToastService);
   private readonly fb = inject(NonNullableFormBuilder);
 
   protected readonly types = Object.entries(INCIDENT_TYPES) as [IncidentType, string][];
@@ -122,6 +124,7 @@ export class IncidentsPage implements OnInit, OnDestroy {
       })
       .subscribe({
         next: () => {
+          this.toasts.success('Incidencia reportada.');
           this.error.set(null);
           this.form.reset();
           this.load();
@@ -157,6 +160,7 @@ export class IncidentsPage implements OnInit, OnDestroy {
 
     this.service.changeStatus(current.id, to, this.comment.value.trim() || null).subscribe({
       next: (updated) => {
+        this.toasts.success(`Incidencia pasada a ${this.statusLabel[to]}.`);
         this.error.set(null);
         this.comment.reset();
         this.selected.set(updated);
