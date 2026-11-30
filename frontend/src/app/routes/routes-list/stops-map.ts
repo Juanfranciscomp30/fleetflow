@@ -21,7 +21,8 @@ export class StopsMap {
   /** Tras el primer pinchazo el mapa ya no se encuadra solo: no salta mientras la oficina trabaja. */
   private clicked = false;
 
-  init(element: HTMLElement, onClick: (latitude: number, longitude: number) => void): void {
+  /** `onClick` devuelve si la página aceptó el pinchazo (añadió la parada). */
+  init(element: HTMLElement, onClick: (latitude: number, longitude: number) => boolean): void {
     this.map = L.map(element).setView(DEFAULT_CENTER, 13);
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
       maxZoom: 19,
@@ -29,8 +30,9 @@ export class StopsMap {
     }).addTo(this.map);
     this.layer = L.layerGroup().addTo(this.map);
     this.map.on('click', (event: L.LeafletMouseEvent) => {
-      this.clicked = true;
-      onClick(round(event.latlng.lat), round(event.latlng.lng));
+      if (onClick(round(event.latlng.lat), round(event.latlng.lng))) {
+        this.clicked = true;
+      }
     });
     this.setStops(this.pending);
   }

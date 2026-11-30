@@ -2,7 +2,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, DestroyRef, effect, ElementRef, inject, OnInit, signal, untracked, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { catchError, Observable, of } from 'rxjs';
+import { catchError, Observable, of, Subscription } from 'rxjs';
 import { Icon } from '../../design/icon';
 import { CompanyUser, Passenger, RouteDetail, SaveRoute, VehicleOption } from './route-admin.models';
 import { RouteAdminService } from './route-admin.service';
@@ -42,6 +42,7 @@ export class RouteEditorPage implements OnInit {
   private nextKey = 1;
   /** Número del siguiente nombre provisional ("Parada N"): no se repite aunque se quiten paradas. */
   private nextStopNumber = 1;
+  private routeRequest?: Subscription;
 
   /** Id de la ruta; null mientras es nueva. */
   protected readonly routeId = signal<string | null>(inject(ActivatedRoute).snapshot.paramMap.get('id'));
@@ -155,6 +156,7 @@ export class RouteEditorPage implements OnInit {
       this.error.set(null);
       this.canReload.set(false);
       this.loadRoute(id);
+      this.loadPassengers(id);
     }
   }
 
@@ -211,7 +213,8 @@ export class RouteEditorPage implements OnInit {
         void this.router.navigate(['/rutas', route.id]);
         return;
       }
-      this.apply(route);
+      // Guardar las paradas no toca el vehículo o conductor elegidos y aún sin asignar.
+      this.apply(route, { keepSelection: true });
       // Los nombres y el orden de las paradas han podido cambiar: se recargan los pasajeros.
       this.loadPassengers(id);
     }, { offerReload: !!id });
@@ -264,15 +267,16 @@ export class RouteEditorPage implements OnInit {
     }
   }
 
-  private addStop(latitude: number, longitude: number): void {
-    // Mientras carga la ruta, la respuesta sustituiría la parada: se ignora el pinchazo.
-    if (this.loading()) {
-      return;
+  /** Devuelve si la parada se añadió. Mientras carga o se guarda la ruta, la respuesta la sustituiría: se ignora. */
+  private addStop(latitude: number, longitude: number): boolean {
+    if (this.loading() || this.busy()) {
+      return false;
     }
     this.stops.update((stops) => [
       ...stops,
       { key: this.nextKey++, name: `Parada ${this.nextStopNumber++}`, latitude, longitude, scheduledTime: null },
     ]);
+    return true;
   }
 
   private patchStop(key: number, patch: Partial<EditableStop>): void {
@@ -282,7 +286,8 @@ export class RouteEditorPage implements OnInit {
   private loadRoute(id: string): void {
     this.loading.set(true);
     this.loadFailed.set(false);
-    this.api
+    this.routeRequest?.unsubscribe();
+    this.routeRequest = this.api
       .get(id)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
@@ -308,11 +313,13 @@ export class RouteEditorPage implements OnInit {
       });
   }
 
-  private apply(route: RouteDetail): void {
+  private apply(route: RouteDetail, options: { keepSelection?: boolean } = {}): void {
     this.name.set(route.name);
     this.version.set(route.version);
-    this.vehicleId.set(route.vehicleId ?? '');
-    this.driverId.set(route.driverId ?? '');
+    if (!options.keepSelection) {
+      this.vehicleId.set(route.vehicleId ?? '');
+      this.driverId.set(route.driverId ?? '');
+    }
     const ordered = [...route.stops].sort((a, b) => a.order - b.order);
     this.stops.set(
       ordered.map((s) => ({
@@ -324,7 +331,9 @@ export class RouteEditorPage implements OnInit {
         scheduledTime: s.scheduledTime ? s.scheduledTime.slice(0, 5) : null,
       })),
     );
-    this.nextStopNumber = ordered.length + 1;
+    // El siguiente "Parada N" no repite ninguno de los que ya tiene la ruta.
+    const used = ordered.map((s) => /^Parada (\d+)$/.exec(s.name.trim())?.[1]).filter(Boolean).map(Number);
+    this.nextStopNumber = Math.max(ordered.length, ...used) + 1;
     this.savedStops.set(ordered.map((s) => ({ id: s.id, order: s.order, name: s.name })));
     if (!ordered.some((s) => s.id === this.passengerStop())) {
       this.passengerStop.set('');
