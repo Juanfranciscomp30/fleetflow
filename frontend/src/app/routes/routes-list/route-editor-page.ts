@@ -43,6 +43,7 @@ export class RouteEditorPage implements OnInit {
   /** Número del siguiente nombre provisional ("Parada N"): no se repite aunque se quiten paradas. */
   private nextStopNumber = 1;
   private routeRequest?: Subscription;
+  private passengersRequest?: Subscription;
 
   /** Id de la ruta; null mientras es nueva. */
   protected readonly routeId = signal<string | null>(inject(ActivatedRoute).snapshot.paramMap.get('id'));
@@ -68,6 +69,9 @@ export class RouteEditorPage implements OnInit {
   protected readonly passengers = signal<Passenger[]>([]);
   protected readonly passengerName = signal('');
   protected readonly passengerStop = signal('');
+
+  /** Mientras carga o se guarda, la respuesta sustituirá nombre y paradas: no se dejan editar. */
+  protected readonly editLocked = computed(() => this.loading() || this.busy());
 
   /** Hay versión con la que guardar: la ruta es nueva o ya se cargó. Sin ella la API no detecta ediciones simultáneas. */
   protected readonly ready = computed(() => !this.loading() && (!this.routeId() || this.version() !== undefined));
@@ -166,6 +170,13 @@ export class RouteEditorPage implements OnInit {
 
   protected rename(key: number, value: string): void {
     this.patchStop(key, { name: value });
+    this.reserveStopNumber(value);
+  }
+
+  /** Si un nombre sigue el patrón "Parada N", el siguiente provisional empieza después de N. */
+  private reserveStopNumber(name: string): void {
+    const n = Number(/^Parada (\d+)$/.exec(name.trim())?.[1] ?? 0);
+    this.nextStopNumber = Math.max(this.nextStopNumber, n + 1);
   }
 
   protected setTime(key: number, value: string): void {
@@ -236,6 +247,8 @@ export class RouteEditorPage implements OnInit {
       return;
     }
 
+    // Una lista pedida antes no debe pisar el pasajero recién apuntado.
+    this.passengersRequest?.unsubscribe();
     this.run(this.api.addPassenger(id, { fullName: this.passengerName().trim(), stopId: this.passengerStop() }), (p) => {
       this.passengers.update((list) => [...list, p]);
       this.passengerName.set('');
@@ -245,6 +258,7 @@ export class RouteEditorPage implements OnInit {
   protected removePassenger(passenger: Passenger): void {
     const id = this.routeId();
     if (id) {
+      this.passengersRequest?.unsubscribe();
       this.run(this.api.removePassenger(id, passenger.id), () =>
         this.passengers.update((list) => list.filter((p) => p.id !== passenger.id)),
       );
@@ -304,7 +318,8 @@ export class RouteEditorPage implements OnInit {
   }
 
   private loadPassengers(id: string): void {
-    this.api
+    this.passengersRequest?.unsubscribe();
+    this.passengersRequest = this.api
       .passengers(id)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
@@ -332,8 +347,8 @@ export class RouteEditorPage implements OnInit {
       })),
     );
     // El siguiente "Parada N" no repite ninguno de los que ya tiene la ruta.
-    const used = ordered.map((s) => /^Parada (\d+)$/.exec(s.name.trim())?.[1]).filter(Boolean).map(Number);
-    this.nextStopNumber = Math.max(ordered.length, ...used) + 1;
+    this.nextStopNumber = Math.max(this.nextStopNumber, ordered.length + 1);
+    ordered.forEach((s) => this.reserveStopNumber(s.name));
     this.savedStops.set(ordered.map((s) => ({ id: s.id, order: s.order, name: s.name })));
     if (!ordered.some((s) => s.id === this.passengerStop())) {
       this.passengerStop.set('');

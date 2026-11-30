@@ -31,7 +31,7 @@
       <div class="card card-body stops-card">
         <label>
           Nombre de la ruta
-          <input id="route-name" maxlength="100" [value]="name()" (input)="setName($any($event.target).value)" placeholder="Colegio – mañana" />
+          <input id="route-name" maxlength="100" [disabled]="editLocked()" [value]="name()" (input)="setName($any($event.target).value)" placeholder="Colegio – mañana" />
         </label>
 
         <h2 class="card-title"><app-icon name="route" />Paradas ({{ stops().length }})</h2>
@@ -45,6 +45,7 @@
               <input
                 class="stop-name"
                 maxlength="100"
+                [disabled]="editLocked()"
                 [attr.aria-label]="'Nombre de la parada ' + (i + 1)"
                 [value]="stop.name"
                 (input)="rename(stop.key, $any($event.target).value)"
@@ -52,14 +53,15 @@
               <input
                 class="stop-time"
                 type="time"
+                [disabled]="editLocked()"
                 [attr.aria-label]="'Hora de la parada ' + (i + 1)"
                 [value]="stop.scheduledTime ?? ''"
                 (input)="setTime(stop.key, $any($event.target).value)"
               />
               <span class="stop-actions">
-                <button type="button" class="ghost" [disabled]="first" (click)="move(i, -1)">Subir</button>
-                <button type="button" class="ghost" [disabled]="last" (click)="move(i, 1)">Bajar</button>
-                <button type="button" class="ghost" (click)="removeStop(stop.key)">Quitar</button>
+                <button type="button" class="ghost" [disabled]="first || editLocked()" (click)="move(i, -1)">Subir</button>
+                <button type="button" class="ghost" [disabled]="last || editLocked()" (click)="move(i, 1)">Bajar</button>
+                <button type="button" class="ghost" [disabled]="editLocked()" (click)="removeStop(stop.key)">Quitar</button>
               </span>
             </li>
           }
