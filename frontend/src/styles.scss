@@ -9,3 +9,24 @@ body {
   color: #111827;
   background: #f9fafb;
 }
+
+/* Marcadores de vehículo del mapa (Leaflet los crea fuera de los componentes). */
+.ff-vehicle {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+
+  &__bus {
+    font-size: 22px;
+    line-height: 28px;
+  }
+
+  &__label {
+    padding: 2px 6px;
+    border-radius: 4px;
+    background: rgb(15 23 42 / 85%);
+    color: #fff;
+    font-size: 12px;
+  }
+}
