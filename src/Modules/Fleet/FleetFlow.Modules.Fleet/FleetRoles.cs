@@ -6,6 +6,6 @@ namespace FleetFlow.Modules.Fleet;
 /// </summary>
 internal static class FleetRoles
 {
-    public const string Admin = "admin";
-    public const string Office = "oficina";
+    public const string Admin = "Admin";
+    public const string Office = "Office";
 }

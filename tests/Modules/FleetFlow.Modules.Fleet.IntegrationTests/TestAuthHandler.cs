@@ -8,7 +8,7 @@ namespace FleetFlow.Modules.Fleet.IntegrationTests;
 
 /// <summary>
 /// Autenticación falsa para tests: construye el usuario a partir de las cabeceras X-Test-Role y X-Test-Tenant,
-/// con los mismos claims que pondrá el JWT real (rol y <c>tenant_id</c>). Sin cabecera de rol, la petición es anónima.
+/// con los mismos claims que el JWT real (<c>sub</c>, <c>role</c> y <c>tenant_id</c>). Sin cabecera de rol, la petición es anónima.
 /// </summary>
 public sealed class TestAuthHandler(
     IOptionsMonitor<AuthenticationSchemeOptions> options,
@@ -19,6 +19,8 @@ public sealed class TestAuthHandler(
     public const string SchemeName = "Test";
     public const string RoleHeader = "X-Test-Role";
     public const string TenantHeader = "X-Test-Tenant";
+    private const string SubClaim = "sub";
+    private const string RoleClaim = "role";
 
     protected override Task<AuthenticateResult> HandleAuthenticateAsync()
     {
@@ -29,8 +31,8 @@ public sealed class TestAuthHandler(
 
         var claims = new List<Claim>
         {
-            new(ClaimTypes.NameIdentifier, Guid.NewGuid().ToString()),
-            new(ClaimTypes.Role, role.ToString()),
+            new(SubClaim, Guid.NewGuid().ToString()),
+            new(RoleClaim, role.ToString()),
         };
 
         if (Request.Headers.TryGetValue(TenantHeader, out var tenant))
@@ -38,7 +40,8 @@ public sealed class TestAuthHandler(
             claims.Add(new Claim("tenant_id", tenant.ToString()));
         }
 
-        var identity = new ClaimsIdentity(claims, SchemeName);
+        // Igual que el JWT de Tenants (MapInboundClaims = false): NameClaimType "sub" y RoleClaimType "role".
+        var identity = new ClaimsIdentity(claims, SchemeName, SubClaim, RoleClaim);
         var ticket = new AuthenticationTicket(new ClaimsPrincipal(identity), SchemeName);
         return Task.FromResult(AuthenticateResult.Success(ticket));
     }

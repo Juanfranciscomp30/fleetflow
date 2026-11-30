@@ -18,7 +18,7 @@ namespace FleetFlow.Modules.Fleet;
 /// <summary>Punto de entrada del módulo Fleet: registra sus servicios y expone sus endpoints.</summary>
 public sealed class FleetModule : IModule
 {
-    /// <summary>admin y oficina, siempre con empresa (claim tenant_id).</summary>
+    /// <summary>Admin u Office, siempre con empresa (claim tenant_id).</summary>
     public const string ManageFleetPolicy = "fleet:manage";
 
     internal const string MigrationsHistoryTable = "__EFMigrationsHistory";

@@ -12,6 +12,7 @@ Hoy la flota está en un Excel. Esta spec cubre el alta, listado, consulta, edic
 siempre dentro de la empresa del usuario: una empresa nunca ve ni toca los vehículos de otra.
 
 Roles: **admin** y **oficina** gestionan la flota. **conductor** y **familia** no tienen acceso a estos endpoints.
+En el código y en el JWT (claim `role`) los roles se llaman `Admin`, `Office`, `Driver`... (spec de Tenants).
 
 ## Modelo y endpoints
 

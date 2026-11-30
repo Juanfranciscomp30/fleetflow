@@ -9,5 +9,5 @@ npm test         # tests unitarios (Vitest)
 npm run build
 ```
 
-La API exige un JWT con rol `admin` u `oficina` y claim `tenant_id`. Hasta que exista la pantalla de login,
+La API exige un JWT con rol `Admin` u `Office` y claim `tenant_id`. Hasta que exista la pantalla de login,
 guarda un token en el navegador desde la consola: `localStorage.setItem('fleetflow.token', '<jwt>')`.
