@@ -1,41 +1,124 @@
-import { Component, computed, inject } from '@angular/core';
-import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import {
+  Component,
+  computed,
+  effect,
+  ElementRef,
+  HostListener,
+  inject,
+  signal,
+  viewChild,
+} from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { filter, map } from 'rxjs';
 import { AuthService } from './core/auth.service';
 import { Role, ROLE_LABELS } from './core/session';
+import { Icon, IconName } from './design/icon';
+import { ThemeService } from './design/theme.service';
 
 interface MenuLink {
   path: string;
   label: string;
+  icon: IconName;
   roles: Role[];
 }
 
-/** Menú de la barra superior; los roles coinciden con los de app.routes.ts (spec 012, CA-11). */
+/** Menú de la barra lateral; los roles coinciden con los de app.routes.ts (spec 012, CA-11). */
 const MENU: MenuLink[] = [
-  { path: '/flota', label: 'Flota', roles: ['Admin', 'Office'] },
-  { path: '/incidencias', label: 'Incidencias', roles: ['Admin', 'Office', 'Driver'] },
-  { path: '/facturas', label: 'Facturas', roles: ['Admin', 'Office'] },
+  { path: '/flota', label: 'Flota', icon: 'bus', roles: ['Admin', 'Office'] },
+  {
+    path: '/incidencias',
+    label: 'Incidencias',
+    icon: 'alert',
+    roles: ['Admin', 'Office', 'Driver'],
+  },
+  { path: '/facturas', label: 'Facturas', icon: 'receipt', roles: ['Admin', 'Office'] },
 ];
 
+/** Estructura de la app (spec 014): barra lateral + cabecera con sesión; pantalla completa sin ella. */
 @Component({
-  imports: [RouterOutlet, RouterLink, RouterLinkActive],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, Icon],
   selector: 'app-root',
   styleUrl: './app.scss',
   templateUrl: './app.html',
 })
 export class App {
   private readonly auth = inject(AuthService);
+  private readonly router = inject(Router);
+  protected readonly theme = inject(ThemeService);
 
   protected readonly user = this.auth.user;
+  protected readonly menuOpen = signal(false);
+  private readonly menuToggle = viewChild<ElementRef<HTMLButtonElement>>('menuToggle');
+
+  constructor() {
+    // Si la sesión termina por caducidad, 401 u otra pestaña, el cajón no debe reaparecer abierto.
+    effect(() => {
+      if (!this.user()) {
+        this.menuOpen.set(false);
+      }
+    });
+  }
+
+  private readonly url = toSignal(
+    this.router.events.pipe(
+      filter((event) => event instanceof NavigationEnd),
+      map(() => this.router.url),
+    ),
+    { initialValue: this.router.url },
+  );
+
   protected readonly roleLabel = computed(() => {
     const user = this.user();
     return user ? ROLE_LABELS[user.role] : '';
   });
+  protected readonly initials = computed(() =>
+    (this.user()?.fullName ?? '')
+      .split(/\s+/)
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((word) => word[0].toUpperCase())
+      .join(''),
+  );
   protected readonly links = computed(() => {
     const user = this.user();
     return user ? MENU.filter((link) => link.roles.includes(user.role)) : [];
   });
+  protected readonly currentLabel = computed(() => {
+    const path = this.url().split(/[?#]/)[0];
+    return MENU.find((link) => path === link.path || path.startsWith(`${link.path}/`))?.label ?? '';
+  });
+
+  protected toggleMenu(): void {
+    this.menuOpen.update((open) => !open);
+    if (this.menuOpen()) {
+      // Lleva el foco a la primera opción del menú para poder navegar con teclado.
+      queueMicrotask(() =>
+        document.querySelector<HTMLAnchorElement>('#menu-principal .menu a')?.focus(),
+      );
+    }
+  }
+
+  protected closeMenu(): void {
+    this.menuOpen.set(false);
+  }
+
+  @HostListener('document:keydown.escape')
+  protected onEscape(): void {
+    if (this.menuOpen()) {
+      this.closeMenu();
+      this.menuToggle()?.nativeElement.focus();
+    }
+  }
+
+  /** El <base href="/"> haría que "#contenido" recargase la app: se mueve el foco a mano. */
+  protected skipToContent(event: Event): void {
+    event.preventDefault();
+    document.getElementById('contenido')?.focus();
+  }
 
   protected logout(): void {
+    this.closeMenu();
     this.auth.logout();
   }
 }

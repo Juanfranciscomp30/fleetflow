@@ -4,6 +4,7 @@ import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angula
 import { trimmedEmail } from '../trimmed-email.validator';
 import { Router, RouterLink } from '@angular/router';
 import { AuthService, RegisteredButLoginFailedError } from '../../core/auth.service';
+import { BrandPanel } from '../brand-panel';
 
 /** Misma política de contraseña que Tenants (spec 01): 8+ caracteres con mayúscula, minúscula y dígito. */
 const PASSWORD_POLICY = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{8,}$/;
@@ -11,7 +12,7 @@ const PASSWORD_POLICY = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{8,}$/;
 /** Alta pública de empresa con su administrador (spec 012, CA-14 y CA-15). */
 @Component({
   selector: 'app-register-page',
-  imports: [ReactiveFormsModule, RouterLink],
+  imports: [ReactiveFormsModule, RouterLink, BrandPanel],
   templateUrl: './register-page.html',
   styleUrl: '../auth-card.scss',
 })

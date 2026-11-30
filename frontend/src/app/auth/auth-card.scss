@@ -1,97 +1,80 @@
-/* Estilos comunes de las pantallas de login y registro (spec 012). */
+/* Login y registro (spec 012, rediseño spec 014): panel de marca + formulario. */
+:host {
+  display: block;
+}
+
+.auth-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  min-height: 100dvh;
+}
+
+.auth-form {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--ff-space-10) var(--ff-space-6);
+  background: var(--ff-surface);
+}
+
 .auth-card {
-  max-width: 420px;
-  margin: 48px auto;
-  padding: 32px 24px;
-  background: #fff;
-  border: 1px solid #e5e7eb;
-  border-radius: 12px;
-  box-shadow: 0 8px 24px rgb(15 23 42 / 6%);
+  width: 100%;
+  max-width: 400px;
 }
 
 h1 {
-  margin: 0 0 4px;
+  margin-bottom: var(--ff-space-2);
 }
 
 .lead {
-  margin: 0 0 24px;
-  color: #4b5563;
+  margin-bottom: var(--ff-space-8);
+  color: var(--ff-text-muted);
 }
 
 form {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: var(--ff-space-5);
 }
 
-label {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  font-size: 0.875rem;
-}
-
-input {
-  padding: 10px;
-  border: 1px solid #c4c9d0;
-  border-radius: 6px;
-  font: inherit;
-
-  &.ng-invalid.ng-touched {
-    border-color: #c62828;
-  }
-}
-
-.hint {
-  color: #6b7280;
-  font-size: 0.8125rem;
-}
-
-.field-error {
-  color: #c62828;
-  font-size: 0.8125rem;
-}
-
-button {
-  padding: 10px 12px;
-  border: 0;
-  border-radius: 6px;
-  background: #1d4ed8;
-  color: #fff;
-  font: inherit;
-  font-weight: 600;
-  cursor: pointer;
-
-  &:disabled {
-    opacity: 0.6;
-    cursor: progress;
-  }
+button[type='submit'] {
+  min-height: 44px;
+  margin-top: var(--ff-space-2);
+  font-size: var(--ff-text-md);
 }
 
 .error,
 .notice {
-  margin: 0 0 16px;
-  padding: 10px 12px;
-  border-radius: 6px;
-}
-
-.error {
-  background: #fee2e2;
-  color: #991b1b;
+  margin-bottom: var(--ff-space-5);
 }
 
 .notice {
-  background: #fef3c7;
-  color: #92400e;
+  border-color: color-mix(in srgb, var(--ff-warning-text) 25%, transparent);
+  background: var(--ff-warning-bg);
+  color: var(--ff-warning-text);
 }
 
 .switch {
-  margin: 24px 0 0;
+  margin-top: var(--ff-space-8);
+  padding-top: var(--ff-space-6);
+  border-top: 1px solid var(--ff-border);
+  color: var(--ff-text-muted);
+  font-size: var(--ff-text-sm);
   text-align: center;
-  color: #4b5563;
 
   a {
-    color: #1d4ed8;
     font-weight: 600;
+  }
+}
+
+@media (max-width: 899px) {
+  .auth-layout {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+  }
+
+  .auth-form {
+    align-items: flex-start;
+    padding: var(--ff-space-8) var(--ff-space-5);
   }
 }

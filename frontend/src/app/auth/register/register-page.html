@@ -1,43 +1,53 @@
-<section class="auth-card">
-  <h1>Registrar empresa</h1>
-  <p class="lead">Da de alta tu empresa y su primer usuario administrador.</p>
+<div class="auth-layout">
+  <app-brand-panel />
+  <div class="auth-form">
+    <section class="auth-card">
+      <h1>Registrar empresa</h1>
+      <p class="lead">Da de alta tu empresa y su primer usuario administrador.</p>
 
-  @if (error(); as message) {
-    <p class="error" role="alert">{{ message }}</p>
-  }
-
-  <form [formGroup]="form" (ngSubmit)="submit()" aria-label="Registrar empresa" novalidate>
-    <label>
-      Nombre de la empresa
-      <input formControlName="companyName" name="companyName" autocomplete="organization" />
-    </label>
-    <label>
-      CIF
-      <input formControlName="taxId" name="taxId" placeholder="B12345678" />
-    </label>
-    <label>
-      Tu nombre
-      <input formControlName="adminFullName" name="adminFullName" autocomplete="name" />
-    </label>
-    <label>
-      Email
-      <input formControlName="adminEmail" name="adminEmail" type="email" autocomplete="username" />
-      @if (form.controls.adminEmail.touched && form.controls.adminEmail.invalid) {
-        <span class="field-error">Escribe un email válido.</span>
+      @if (error(); as message) {
+        <p class="error" role="alert">{{ message }}</p>
       }
-    </label>
-    <label>
-      Contraseña
-      <input
-        formControlName="adminPassword"
-        name="adminPassword"
-        type="password"
-        autocomplete="new-password"
-      />
-      <span class="hint">Mínimo 8 caracteres, con mayúscula, minúscula y número.</span>
-    </label>
-    <button type="submit" [disabled]="sending()">Crear empresa</button>
-  </form>
 
-  <p class="switch">¿Ya tienes cuenta? <a routerLink="/login">Inicia sesión</a></p>
-</section>
+      <form [formGroup]="form" (ngSubmit)="submit()" aria-label="Registrar empresa" novalidate>
+        <label>
+          Nombre de la empresa
+          <input formControlName="companyName" name="companyName" autocomplete="organization" />
+        </label>
+        <label>
+          CIF
+          <input formControlName="taxId" name="taxId" placeholder="B12345678" />
+        </label>
+        <label>
+          Tu nombre
+          <input formControlName="adminFullName" name="adminFullName" autocomplete="name" />
+        </label>
+        <label>
+          Email
+          <input
+            formControlName="adminEmail"
+            name="adminEmail"
+            type="email"
+            autocomplete="username"
+          />
+          @if (form.controls.adminEmail.touched && form.controls.adminEmail.invalid) {
+            <span class="field-error">Escribe un email válido.</span>
+          }
+        </label>
+        <label>
+          Contraseña
+          <input
+            formControlName="adminPassword"
+            name="adminPassword"
+            type="password"
+            autocomplete="new-password"
+          />
+          <span class="hint">Mínimo 8 caracteres, con mayúscula, minúscula y número.</span>
+        </label>
+        <button type="submit" [disabled]="sending()">Crear empresa</button>
+      </form>
+
+      <p class="switch">¿Ya tienes cuenta? <a routerLink="/login">Inicia sesión</a></p>
+    </section>
+  </div>
+</div>
