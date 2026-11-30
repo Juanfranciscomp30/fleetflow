@@ -1,0 +1,105 @@
+.vehicles {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 24px 16px;
+}
+
+h1 {
+  margin: 0 0 4px;
+}
+
+.vehicle-form {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 12px;
+  align-items: end;
+  margin: 24px 0;
+
+  label {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-size: 0.875rem;
+  }
+
+  input {
+    padding: 8px;
+    border: 1px solid #c4c9d0;
+    border-radius: 6px;
+    font: inherit;
+  }
+
+  input.ng-invalid.ng-touched {
+    border-color: #c62828;
+  }
+}
+
+.actions,
+.row-actions {
+  display: flex;
+  gap: 8px;
+}
+
+button {
+  padding: 8px 12px;
+  border: 0;
+  border-radius: 6px;
+  background: #1d4ed8;
+  color: #fff;
+  font: inherit;
+  cursor: pointer;
+
+  &.secondary {
+    background: #e5e7eb;
+    color: #111827;
+  }
+
+  &.danger {
+    background: #fee2e2;
+    color: #991b1b;
+  }
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+
+  th,
+  td {
+    padding: 10px 8px;
+    border-bottom: 1px solid #e5e7eb;
+    text-align: left;
+  }
+
+  .num {
+    text-align: right;
+  }
+
+  .plate {
+    font-family: ui-monospace, monospace;
+    font-weight: 600;
+  }
+
+  .row-actions {
+    justify-content: flex-end;
+  }
+}
+
+.error {
+  padding: 12px;
+  border-radius: 6px;
+  background: #fee2e2;
+  color: #991b1b;
+}
+
+.empty {
+  color: #6b7280;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+}

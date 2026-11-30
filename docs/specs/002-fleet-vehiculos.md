@@ -1,9 +1,9 @@
 # Spec 002 · CRUD de vehículos por empresa
 
-- **Estado:** Borrador
+- **Estado:** Implementada
 - **Módulo:** Fleet
 - **Rama:** feature/fleet-vehicles
-- **Tests:** `tests/Modules/FleetFlow.Modules.Fleet.IntegrationTests/VehiclesEndpointsTests.cs`
+- **Tests:** `tests/Modules/FleetFlow.Modules.Fleet.IntegrationTests/VehiclesEndpointsTests.cs` (CA-1 a CA-11) y `frontend/src/app/fleet/vehicles/*.spec.ts` (CA-12)
 
 ## Contexto
 

@@ -1,0 +1,10 @@
+import { Routes } from '@angular/router';
+
+export const routes: Routes = [
+  { path: '', pathMatch: 'full', redirectTo: 'flota' },
+  {
+    path: 'flota',
+    title: 'Flota · FleetFlow',
+    loadComponent: () => import('./fleet/vehicles/vehicles-page').then((m) => m.VehiclesPage),
+  },
+];

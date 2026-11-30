@@ -89,10 +89,19 @@ docker compose up --build
 
 API en http://localhost:8080 · salud en http://localhost:8080/health
 
+**Frontend (Angular):**
+
+```powershell
+cd frontend
+npm ci
+npm start        # http://localhost:4200 · /api se redirige a la API en http://localhost:8080
+```
+
 **Tests:**
 
 ```powershell
-dotnet test FleetFlow.slnx
+dotnet test FleetFlow.slnx            # arquitectura + integración (Testcontainers: necesita Docker en marcha)
+cd frontend; npm test -- --watch=false
 ```
 
 ## Decisiones técnicas
