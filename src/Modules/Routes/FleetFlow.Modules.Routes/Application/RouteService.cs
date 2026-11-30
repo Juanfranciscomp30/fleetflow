@@ -62,6 +62,13 @@ internal sealed class RouteService(RoutesDbContext db, ITenantContext tenantCont
             return RouteResult.Invalid(errors);
         }
 
+        var keptStopIds = request.Stops!.Where(s => s.Id is not null).Select(s => s.Id!.Value).ToHashSet();
+        var removedStopIds = route.Stops.Select(s => s.Id).Where(id => !keptStopIds.Contains(id)).ToList();
+        if (removedStopIds.Count > 0 && await db.Passengers.AnyAsync(p => removedStopIds.Contains(p.StopId), ct))
+        {
+            return RouteResult.StopInUse;
+        }
+
         var before = route.Stops.ToList();
         route.Update(request.Name!, request.ToStopData());
         if (await NameInUseAsync(route.NormalizedName, exceptId: route.Id, ct))

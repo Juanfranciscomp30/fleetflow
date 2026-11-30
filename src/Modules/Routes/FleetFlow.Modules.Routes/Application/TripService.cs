@@ -1,0 +1,163 @@
+using FleetFlow.Modules.Routes.Contracts.Routes;
+using FleetFlow.Modules.Routes.Contracts.Trips;
+using FleetFlow.Modules.Routes.Domain;
+using FleetFlow.Modules.Routes.Infrastructure;
+using FleetFlow.Modules.Routes.Infrastructure.Persistence;
+using Microsoft.EntityFrameworkCore;
+using Npgsql;
+
+namespace FleetFlow.Modules.Routes.Application;
+
+/// <summary>
+/// Casos de uso de viajes (spec 004). El filtro global limita a la empresa actual; además, un conductor
+/// solo ve y opera las rutas y viajes que tiene asignados (para él, lo demás no existe: 404).
+/// </summary>
+internal sealed class TripService(RoutesDbContext db, CurrentUser currentUser, TimeProvider timeProvider)
+{
+    private const string AlreadyInProgress = "La ruta ya tiene un viaje en curso.";
+
+    public async Task<IReadOnlyList<RouteDto>> MyRoutesAsync(CancellationToken ct)
+    {
+        var userId = currentUser.UserId;
+        var routes = await db.Routes.AsNoTracking()
+            .Include(r => r.Stops)
+            .Where(r => r.DriverId != null && r.DriverId == userId)
+            .OrderBy(r => r.Name)
+            .ToListAsync(ct);
+        return routes.Select(r => r.ToDto()).ToList();
+    }
+
+    public async Task<ServiceResult<TripDto>> StartAsync(Guid routeId, CancellationToken ct)
+    {
+        var route = await db.Routes.AsNoTracking().Include(r => r.Stops).FirstOrDefaultAsync(r => r.Id == routeId, ct);
+        if (route is null || !CanOperate(route.DriverId))
+        {
+            return ServiceResult<TripDto>.NotFound();
+        }
+
+        if (await db.Trips.AnyAsync(t => t.RouteId == routeId && t.Status == TripStatuses.InProgress, ct))
+        {
+            return ServiceResult<TripDto>.Conflict(AlreadyInProgress);
+        }
+
+        var trip = Trip.Start(route, timeProvider.GetUtcNow());
+        db.Trips.Add(trip);
+        try
+        {
+            await db.SaveChangesAsync(ct);
+        }
+        catch (DbUpdateException ex) when (ex.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation })
+        {
+            // Dos inicios simultáneos: el índice único parcial garantiza un solo viaje en curso por ruta.
+            return ServiceResult<TripDto>.Conflict(AlreadyInProgress);
+        }
+
+        return ServiceResult<TripDto>.Ok(await ToDtoAsync(trip, route, ct));
+    }
+
+    public async Task<ServiceResult<TripDto>> GetAsync(Guid tripId, CancellationToken ct)
+    {
+        var trip = await FindAsync(tripId, ct);
+        return trip is null ? ServiceResult<TripDto>.NotFound() : ServiceResult<TripDto>.Ok(await ToDtoAsync(trip, ct));
+    }
+
+    public async Task<ServiceResult<TripDto>> RecordAsync(Guid tripId, RecordBoardingRequest request, CancellationToken ct)
+    {
+        if (request.Kind is not (PassengerTripStates.Boarded or PassengerTripStates.Alighted))
+        {
+            return ServiceResult<TripDto>.Invalid("Kind", "El tipo debe ser Boarded o Alighted.");
+        }
+
+        var trip = await FindAsync(tripId, ct);
+        if (trip is null
+            || !await db.Passengers.AnyAsync(p => p.Id == request.PassengerId && p.RouteId == trip.RouteId, ct))
+        {
+            return ServiceResult<TripDto>.NotFound();
+        }
+
+        var before = trip.Events.Count;
+        if (trip.Record(request.PassengerId, request.Kind, timeProvider.GetUtcNow()) is { } conflict)
+        {
+            return ServiceResult<TripDto>.Conflict(conflict);
+        }
+
+        foreach (var added in trip.Events.Skip(before))
+        {
+            db.Entry(added).State = EntityState.Added;
+        }
+
+        await db.SaveChangesAsync(ct);
+        return ServiceResult<TripDto>.Ok(await ToDtoAsync(trip, ct));
+    }
+
+    public async Task<ServiceResult<TripDto>> FinishAsync(Guid tripId, CancellationToken ct)
+    {
+        var trip = await FindAsync(tripId, ct);
+        if (trip is null)
+        {
+            return ServiceResult<TripDto>.NotFound();
+        }
+
+        if (trip.Finish(timeProvider.GetUtcNow()) is { } conflict)
+        {
+            return ServiceResult<TripDto>.Conflict(conflict);
+        }
+
+        await db.SaveChangesAsync(ct);
+        return ServiceResult<TripDto>.Ok(await ToDtoAsync(trip, ct));
+    }
+
+    public async Task<IReadOnlyList<ActiveTripDto>> ActiveAsync(CancellationToken ct)
+    {
+        var trips = await db.Trips.AsNoTracking()
+            .Include(t => t.Events)
+            .Where(t => t.Status == TripStatuses.InProgress)
+            .OrderBy(t => t.StartedAt)
+            .ToListAsync(ct);
+        var routeIds = trips.Select(t => t.RouteId).ToList();
+        var names = await db.Routes.AsNoTracking().IgnoreQueryFilters()
+            .Where(r => routeIds.Contains(r.Id))
+            .ToDictionaryAsync(r => r.Id, r => r.Name, ct);
+
+        return trips
+            .Select(t => new ActiveTripDto(t.Id, t.RouteId, names.GetValueOrDefault(t.RouteId, string.Empty), t.VehicleId, t.DriverId, t.StartedAt, t.PassengersOnBoard()))
+            .ToList();
+    }
+
+    private bool CanOperate(Guid? driverId) => !currentUser.IsDriverOnly || (driverId is not null && driverId == currentUser.UserId);
+
+    private async Task<Trip?> FindAsync(Guid tripId, CancellationToken ct)
+    {
+        var trip = await db.Trips.Include(t => t.Events).FirstOrDefaultAsync(t => t.Id == tripId, ct);
+        return trip is not null && CanOperate(trip.DriverId) ? trip : null;
+    }
+
+    private async Task<TripDto> ToDtoAsync(Trip trip, CancellationToken ct)
+    {
+        var route = await db.Routes.AsNoTracking().IgnoreQueryFilters().Include(r => r.Stops).FirstAsync(r => r.Id == trip.RouteId, ct);
+        return await ToDtoAsync(trip, route, ct);
+    }
+
+    /// <summary>Pasajeros activos de la ruta (más los que ya tienen eventos en el viaje), con su estado.</summary>
+    private async Task<TripDto> ToDtoAsync(Trip trip, Route route, CancellationToken ct)
+    {
+        var withEvents = trip.Events.Select(e => e.PassengerId).Distinct().ToList();
+        var passengers = await db.Passengers.AsNoTracking().IgnoreQueryFilters()
+            .Where(p => p.TenantId == trip.TenantId && p.RouteId == trip.RouteId && (p.DeletedAt == null || withEvents.Contains(p.Id)))
+            .ToListAsync(ct);
+        var stops = route.Stops.ToDictionary(s => s.Id);
+
+        var tripPassengers = passengers
+            .Select(p => new TripPassengerDto(
+                p.Id,
+                p.FullName,
+                p.StopId,
+                stops.TryGetValue(p.StopId, out var stop) ? stop.Order : 0,
+                trip.StateOf(p.Id)))
+            .OrderBy(p => p.StopOrder)
+            .ThenBy(p => p.FullName, StringComparer.CurrentCulture)
+            .ToList();
+
+        return new TripDto(trip.Id, trip.RouteId, route.Name, trip.VehicleId, trip.DriverId, trip.Status, trip.StartedAt, trip.FinishedAt, tripPassengers);
+    }
+}
