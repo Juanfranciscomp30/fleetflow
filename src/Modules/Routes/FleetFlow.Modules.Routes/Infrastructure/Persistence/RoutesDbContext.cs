@@ -1,6 +1,7 @@
 using FleetFlow.Modules.Routes.Domain;
 using FleetFlow.SharedKernel.MultiTenancy;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
 
 namespace FleetFlow.Modules.Routes.Infrastructure.Persistence;
 
@@ -14,6 +15,18 @@ public sealed class RoutesDbContext(DbContextOptions<RoutesDbContext> options, I
     public DbSet<Passenger> Passengers => Set<Passenger>();
 
     public DbSet<Trip> Trips => Set<Trip>();
+
+    /// <summary>
+    /// Abre una transacción y bloquea la fila de la ruta (<c>SELECT ... FOR UPDATE</c>) hasta que termine.
+    /// Todo lo que cambia una ruta, sus pasajeros o sus viajes pasa por aquí, así que las operaciones
+    /// simultáneas sobre la misma ruta se ejecutan de una en una y cada una ve lo que guardó la anterior.
+    /// </summary>
+    internal async Task<IDbContextTransaction> LockRouteAsync(Guid routeId, CancellationToken ct)
+    {
+        var transaction = await Database.BeginTransactionAsync(ct);
+        await Database.ExecuteSqlAsync($"SELECT 1 FROM routes.routes WHERE \"Id\" = {routeId} FOR UPDATE", ct);
+        return transaction;
+    }
 
     /// <summary>Lo lee el filtro global en cada consulta (EF Core lo evalúa por instancia de contexto).</summary>
     private Guid? CurrentTenantId => tenantContext.TenantId;

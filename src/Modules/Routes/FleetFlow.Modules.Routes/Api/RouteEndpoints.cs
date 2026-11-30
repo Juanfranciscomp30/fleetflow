@@ -60,6 +60,10 @@ internal static class RouteEndpoints
             title: "Ruta modificada a la vez",
             detail: "Otra persona ha cambiado esta ruta mientras la editabas. Vuelve a cargarla y repite el cambio.",
             statusCode: StatusCodes.Status409Conflict),
+        RouteFailure.TripInProgress => TypedResults.Problem(
+            title: "Ruta con un viaje en curso",
+            detail: "No se puede dar de baja una ruta mientras tiene un viaje en curso: finalízalo antes.",
+            statusCode: StatusCodes.Status409Conflict),
         RouteFailure.StopInUse => TypedResults.Problem(
             title: "Parada con pasajeros",
             detail: "No se puede quitar de la ruta una parada que tiene pasajeros: cámbialos antes de parada.",

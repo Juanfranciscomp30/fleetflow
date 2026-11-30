@@ -4,6 +4,7 @@ using FleetFlow.Modules.Routes.Domain;
 using FleetFlow.Modules.Routes.Infrastructure;
 using FleetFlow.Modules.Routes.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
 using Npgsql;
 
 namespace FleetFlow.Modules.Routes.Application;
@@ -29,8 +30,9 @@ internal sealed class TripService(RoutesDbContext db, CurrentUser currentUser, T
 
     public async Task<ServiceResult<TripDto>> StartAsync(Guid routeId, CancellationToken ct)
     {
+        await using var transaction = await db.LockRouteAsync(routeId, ct);
         var route = await db.Routes.AsNoTracking().Include(r => r.Stops).FirstOrDefaultAsync(r => r.Id == routeId, ct);
-        if (route is null || !CanOperate(route.DriverId))
+        if (route is null || !CanOperate(route.DriverId, null))
         {
             return ServiceResult<TripDto>.NotFound();
         }
@@ -45,6 +47,7 @@ internal sealed class TripService(RoutesDbContext db, CurrentUser currentUser, T
         try
         {
             await db.SaveChangesAsync(ct);
+            await transaction.CommitAsync(ct);
         }
         catch (DbUpdateException ex) when (ex.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation })
         {
@@ -68,6 +71,7 @@ internal sealed class TripService(RoutesDbContext db, CurrentUser currentUser, T
             return ServiceResult<TripDto>.Invalid("Kind", "El tipo debe ser Boarded o Alighted.");
         }
 
+        await using var transaction = await LockTripRouteAsync(tripId, ct);
         var trip = await FindAsync(tripId, ct);
         if (trip is null
             || !await db.Passengers.AnyAsync(p => p.Id == request.PassengerId && p.RouteId == trip.RouteId, ct))
@@ -87,11 +91,13 @@ internal sealed class TripService(RoutesDbContext db, CurrentUser currentUser, T
         }
 
         await db.SaveChangesAsync(ct);
+        await transaction.CommitAsync(ct);
         return ServiceResult<TripDto>.Ok(await ToDtoAsync(trip, ct));
     }
 
     public async Task<ServiceResult<TripDto>> FinishAsync(Guid tripId, CancellationToken ct)
     {
+        await using var transaction = await LockTripRouteAsync(tripId, ct);
         var trip = await FindAsync(tripId, ct);
         if (trip is null)
         {
@@ -104,6 +110,7 @@ internal sealed class TripService(RoutesDbContext db, CurrentUser currentUser, T
         }
 
         await db.SaveChangesAsync(ct);
+        await transaction.CommitAsync(ct);
         return ServiceResult<TripDto>.Ok(await ToDtoAsync(trip, ct));
     }
 
@@ -125,12 +132,28 @@ internal sealed class TripService(RoutesDbContext db, CurrentUser currentUser, T
             .ToList();
     }
 
-    private bool CanOperate(Guid? driverId) => !currentUser.IsDriverOnly || (driverId is not null && driverId == currentUser.UserId);
+    /// <summary>Un conductor opera el viaje si lo inició él o si la ruta está asignada ahora a él (reasignación a mitad de viaje).</summary>
+    private bool CanOperate(Guid? routeDriverId, Guid? tripDriverId) =>
+        !currentUser.IsDriverOnly
+        || (currentUser.UserId is { } userId && (routeDriverId == userId || tripDriverId == userId));
 
     private async Task<Trip?> FindAsync(Guid tripId, CancellationToken ct)
     {
         var trip = await db.Trips.Include(t => t.Events).FirstOrDefaultAsync(t => t.Id == tripId, ct);
-        return trip is not null && CanOperate(trip.DriverId) ? trip : null;
+        if (trip is null)
+        {
+            return null;
+        }
+
+        var routeDriverId = await db.Routes.Where(r => r.Id == trip.RouteId).Select(r => r.DriverId).FirstOrDefaultAsync(ct);
+        return CanOperate(routeDriverId, trip.DriverId) ? trip : null;
+    }
+
+    /// <summary>Bloquea la ruta del viaje (ver <see cref="RoutesDbContext.LockRouteAsync"/>) antes de leer el viaje.</summary>
+    private async Task<IDbContextTransaction> LockTripRouteAsync(Guid tripId, CancellationToken ct)
+    {
+        var routeId = await db.Trips.Where(t => t.Id == tripId).Select(t => t.RouteId).FirstOrDefaultAsync(ct);
+        return await db.LockRouteAsync(routeId, ct);
     }
 
     private async Task<TripDto> ToDtoAsync(Trip trip, CancellationToken ct)

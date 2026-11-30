@@ -1,4 +1,5 @@
 using FleetFlow.Modules.Routes.Contracts.Passengers;
+using FleetFlow.Modules.Routes.Contracts.Trips;
 using FleetFlow.Modules.Routes.Domain;
 using FleetFlow.Modules.Routes.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
@@ -28,6 +29,8 @@ internal sealed class PassengerService(RoutesDbContext db, TimeProvider timeProv
 
     public async Task<ServiceResult<PassengerDto>> CreateAsync(Guid routeId, SavePassengerRequest request, CancellationToken ct)
     {
+        // Con la ruta bloqueada, la parada no puede desaparecer entre la validación y el guardado.
+        await using var transaction = await db.LockRouteAsync(routeId, ct);
         var route = await FindRouteAsync(routeId, ct);
         if (route is null)
         {
@@ -42,11 +45,13 @@ internal sealed class PassengerService(RoutesDbContext db, TimeProvider timeProv
         var passenger = Passenger.Create(route.TenantId, route.Id, request.StopId, request.FullName!);
         db.Passengers.Add(passenger);
         await db.SaveChangesAsync(ct);
+        await transaction.CommitAsync(ct);
         return ServiceResult<PassengerDto>.Ok(passenger.ToDto(route));
     }
 
     public async Task<ServiceResult<PassengerDto>> UpdateAsync(Guid routeId, Guid passengerId, SavePassengerRequest request, CancellationToken ct)
     {
+        await using var transaction = await db.LockRouteAsync(routeId, ct);
         var route = await FindRouteAsync(routeId, ct);
         var passenger = await db.Passengers.FirstOrDefaultAsync(p => p.Id == passengerId && p.RouteId == routeId, ct);
         if (route is null || passenger is null)
@@ -61,11 +66,13 @@ internal sealed class PassengerService(RoutesDbContext db, TimeProvider timeProv
 
         passenger.Update(request.StopId, request.FullName!);
         await db.SaveChangesAsync(ct);
+        await transaction.CommitAsync(ct);
         return ServiceResult<PassengerDto>.Ok(passenger.ToDto(route));
     }
 
     public async Task<ServiceResult<PassengerDto>> DeleteAsync(Guid routeId, Guid passengerId, CancellationToken ct)
     {
+        await using var transaction = await db.LockRouteAsync(routeId, ct);
         var route = await FindRouteAsync(routeId, ct);
         var passenger = await db.Passengers.FirstOrDefaultAsync(p => p.Id == passengerId && p.RouteId == routeId, ct);
         if (route is null || passenger is null)
@@ -73,8 +80,16 @@ internal sealed class PassengerService(RoutesDbContext db, TimeProvider timeProv
             return ServiceResult<PassengerDto>.NotFound();
         }
 
+        var trip = await db.Trips.AsNoTracking().Include(t => t.Events)
+            .FirstOrDefaultAsync(t => t.RouteId == routeId && t.Status == TripStatuses.InProgress, ct);
+        if (trip?.StateOf(passengerId) == PassengerTripStates.Boarded)
+        {
+            return ServiceResult<PassengerDto>.Conflict("El pasajero va a bordo de un viaje en curso: registra antes su bajada.");
+        }
+
         passenger.Delete(timeProvider.GetUtcNow());
         await db.SaveChangesAsync(ct);
+        await transaction.CommitAsync(ct);
         return ServiceResult<PassengerDto>.Ok(passenger.ToDto(route));
     }
 

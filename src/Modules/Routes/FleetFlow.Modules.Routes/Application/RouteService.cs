@@ -1,8 +1,10 @@
 using FleetFlow.Modules.Routes.Contracts.Routes;
+using FleetFlow.Modules.Routes.Contracts.Trips;
 using FleetFlow.Modules.Routes.Domain;
 using FleetFlow.Modules.Routes.Infrastructure.Persistence;
 using FleetFlow.SharedKernel.MultiTenancy;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
 using Npgsql;
 
 namespace FleetFlow.Modules.Routes.Application;
@@ -50,6 +52,8 @@ internal sealed class RouteService(RoutesDbContext db, ITenantContext tenantCont
 
     public async Task<RouteResult> UpdateAsync(Guid id, SaveRouteRequest request, CancellationToken ct)
     {
+        // Con la ruta bloqueada nadie da de alta un pasajero en una parada que se está quitando.
+        await using var transaction = await db.LockRouteAsync(id, ct);
         var route = await FindAsync(id, ct);
         if (route is null)
         {
@@ -84,7 +88,7 @@ internal sealed class RouteService(RoutesDbContext db, ITenantContext tenantCont
 
         ExpectVersion(route, request.Version);
 
-        return await SaveAsync(route, ct);
+        return await CommitAsync(transaction, await SaveAsync(route, ct), ct);
     }
 
     public async Task<RouteResult> AssignAsync(Guid id, AssignRouteRequest request, CancellationToken ct)
@@ -118,14 +122,30 @@ internal sealed class RouteService(RoutesDbContext db, ITenantContext tenantCont
 
     public async Task<RouteResult> DeleteAsync(Guid id, CancellationToken ct)
     {
+        await using var transaction = await db.LockRouteAsync(id, ct);
         var route = await FindAsync(id, ct);
         if (route is null)
         {
             return RouteResult.NotFound;
         }
 
+        if (await db.Trips.AnyAsync(t => t.RouteId == id && t.Status == TripStatuses.InProgress, ct))
+        {
+            return RouteResult.TripInProgress;
+        }
+
         route.Delete(timeProvider.GetUtcNow());
-        return await SaveAsync(route, ct);
+        return await CommitAsync(transaction, await SaveAsync(route, ct), ct);
+    }
+
+    private static async Task<RouteResult> CommitAsync(IDbContextTransaction transaction, RouteResult result, CancellationToken ct)
+    {
+        if (result.Failure == RouteFailure.None)
+        {
+            await transaction.CommitAsync(ct);
+        }
+
+        return result;
     }
 
     /// <summary>
