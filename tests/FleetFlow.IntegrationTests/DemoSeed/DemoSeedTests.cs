@@ -6,7 +6,9 @@ using FleetFlow.IntegrationTests.Infrastructure;
 using FleetFlow.Modules.Billing.Contracts.Customers;
 using FleetFlow.Modules.Fleet.Contracts.Vehicles;
 using FleetFlow.Modules.Incidents.Contracts;
+using FleetFlow.Modules.Routes.Contracts.Passengers;
 using FleetFlow.Modules.Routes.Contracts.Routes;
+using FleetFlow.Modules.Routes.Contracts.Trips;
 
 namespace FleetFlow.IntegrationTests.DemoSeed;
 
@@ -82,7 +84,15 @@ public sealed class DemoSeedTests(FleetFlowApiFactory factory) : IClassFixture<F
         Assert.Equal(4, (await client.GetFromJsonAsync<List<VehicleDto>>("/api/fleet/vehicles"))!.Count);
         Assert.Equal(3, (await client.GetFromJsonAsync<List<IncidentSummaryDto>>("/api/incidents"))!.Count);
         Assert.Equal(2, (await client.GetFromJsonAsync<List<CustomerDto>>("/api/billing/customers"))!.Count);
-        Assert.Equal(2, (await client.GetFromJsonAsync<List<RouteSummaryDto>>("/api/routes"))!.Count);
+        var routes = (await client.GetFromJsonAsync<List<RouteSummaryDto>>("/api/routes"))!;
+        Assert.Equal(2, routes.Count);
+        foreach (var route in routes)
+        {
+            var passengers = await client.GetFromJsonAsync<List<PassengerDto>>($"/api/routes/{route.Id}/passengers");
+            Assert.Equal(route.Name.StartsWith("Colegio") ? 9 : 4, passengers!.Count);
+        }
+
+        Assert.Single((await client.GetFromJsonAsync<List<ActiveTripDto>>("/api/routes/trips/active"))!);
     }
 
     [Fact]
@@ -102,6 +112,34 @@ public sealed class DemoSeedTests(FleetFlowApiFactory factory) : IClassFixture<F
         Assert.Equal(vehicles!.Single(v => v.Plate == "1234KLM").Id, school.VehicleId);
         Assert.Equal(users!.Single(u => u.GetProperty("role").GetString() == "Driver").GetProperty("id").GetGuid(), school.DriverId);
         Assert.Equal(vehicles!.Single(v => v.Plate == "5678LMN").Id, workers.VehicleId);
+    }
+
+    [Fact]
+    public async Task CA8_Crea_pasajeros_en_las_paradas_de_cada_ruta()
+    {
+        var client = await SeedAndLoginAsync();
+        var routes = await client.GetFromJsonAsync<List<RouteSummaryDto>>("/api/routes");
+
+        var school = await client.GetFromJsonAsync<List<PassengerDto>>($"/api/routes/{routes!.Single(r => r.Name.StartsWith("Colegio")).Id}/passengers");
+        var workers = await client.GetFromJsonAsync<List<PassengerDto>>($"/api/routes/{routes!.Single(r => r.Name.StartsWith("Polígono")).Id}/passengers");
+
+        Assert.Equal(9, school!.Count);
+        Assert.Equal([1, 2, 3], school.Select(p => p.StopOrder).Distinct().Order().ToArray());
+        Assert.Equal(4, workers!.Count);
+        Assert.Equal([1, 2], workers.Select(p => p.StopOrder).Distinct().Order().ToArray());
+    }
+
+    [Fact]
+    public async Task CA9_Deja_un_viaje_en_curso_en_la_ruta_escolar_con_pasajeros_a_bordo()
+    {
+        var client = await SeedAndLoginAsync();
+
+        var active = await client.GetFromJsonAsync<List<ActiveTripDto>>("/api/routes/trips/active");
+
+        var trip = Assert.Single(active!);
+        Assert.Equal("Colegio San José – mañana", trip.RouteName);
+        Assert.Equal(3, trip.PassengersOnBoard);
+        Assert.NotNull(trip.VehicleId);
     }
 
     /// <summary>Ejecuta el cargador (idempotente) y devuelve un cliente autenticado como el admin de demo.</summary>

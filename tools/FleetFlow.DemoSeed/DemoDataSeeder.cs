@@ -5,7 +5,9 @@ using FleetFlow.Modules.Billing.Contracts.Customers;
 using FleetFlow.Modules.Billing.Contracts.Profile;
 using FleetFlow.Modules.Fleet.Contracts.Vehicles;
 using FleetFlow.Modules.Incidents.Contracts;
+using FleetFlow.Modules.Routes.Contracts.Passengers;
 using FleetFlow.Modules.Routes.Contracts.Routes;
+using FleetFlow.Modules.Routes.Contracts.Trips;
 using FleetFlow.Modules.Tenants.Contracts;
 
 namespace FleetFlow.DemoSeed;
@@ -61,6 +63,24 @@ public sealed class DemoDataSeeder(HttpClient http, string password)
         ]),
     ];
 
+    /// <summary>Pasajeros por ruta: cada fila es una parada (por orden) con sus pasajeros.</summary>
+    private static readonly Dictionary<string, string[][]> DemoPassengers = new()
+    {
+        ["Colegio San José – mañana"] =
+        [
+            ["Lucía Navarro", "Hugo Ferrer", "Martina Soler"],
+            ["Pablo Ibáñez", "Sofía Castillo", "Mateo Llorens"],
+            ["Valeria Moreno", "Daniel Pons", "Carla Vidal"],
+        ],
+        ["Polígono Las Torres – turno de mañana"] =
+        [
+            ["José Antonio Ruiz", "Rosa Belda"],
+            ["Francisco Gil", "Inmaculada Sanz"],
+        ],
+    };
+
+    private const string TripRouteName = "Colegio San José – mañana";
+
     private static readonly SaveBillingProfileRequest Profile =
         new(CompanyName, CompanyTaxId, "Av. del Puerto 12, 46024 Valencia", "facturacion@autocaresdemo.es");
 
@@ -79,7 +99,9 @@ public sealed class DemoDataSeeder(HttpClient http, string password)
         await EnsureUsersAsync(cancellationToken);
         var vehicleIds = await EnsureVehiclesAsync(cancellationToken);
         await EnsureIncidentsAsync(vehicleIds, cancellationToken);
-        await EnsureRoutesAsync(vehicleIds, cancellationToken);
+        var routeIds = await EnsureRoutesAsync(vehicleIds, cancellationToken);
+        await EnsurePassengersAsync(routeIds, cancellationToken);
+        await EnsureActiveTripAsync(routeIds[TripRouteName], cancellationToken);
         await EnsureBillingAsync(cancellationToken);
     }
 
@@ -151,7 +173,7 @@ public sealed class DemoDataSeeder(HttpClient http, string password)
         }
     }
 
-    private async Task EnsureRoutesAsync(Dictionary<string, Guid> vehicleIds, CancellationToken ct)
+    private async Task<Dictionary<string, Guid>> EnsureRoutesAsync(Dictionary<string, Guid> vehicleIds, CancellationToken ct)
     {
         var driverId = (await GetAsync<List<UserResponse>>("/api/users", ct)).Single(u => u.Role == Roles.Driver).Id;
         var byName = (await GetAsync<List<RouteSummaryDto>>("/api/routes", ct)).ToDictionary(r => r.Name, r => r.Id);
@@ -163,12 +185,56 @@ public sealed class DemoDataSeeder(HttpClient http, string password)
                 var response = await http.PostAsJsonAsync("/api/routes", new SaveRouteRequest(route.Name, route.Stops), ct);
                 await EnsureSuccessAsync(response, $"crear la ruta {route.Name}", ct);
                 routeId = (await response.Content.ReadFromJsonAsync<RouteDto>(ct))!.Id;
+                byName[route.Name] = routeId;
             }
 
             // La asignación se reaplica siempre: es idempotente y deja la ruta como en la spec aunque alguien la cambiara.
             var assignment = new AssignRouteRequest(vehicleIds[route.Plate], route.WithDriver ? driverId : null);
             var assigned = await http.PutAsJsonAsync($"/api/routes/{routeId}/assignment", assignment, ct);
             await EnsureSuccessAsync(assigned, $"asignar autocar y conductor a {route.Name}", ct);
+        }
+
+        return byName;
+    }
+
+    private async Task EnsurePassengersAsync(Dictionary<string, Guid> routeIds, CancellationToken ct)
+    {
+        foreach (var (routeName, stops) in DemoPassengers)
+        {
+            var routeId = routeIds[routeName];
+            var route = await GetAsync<RouteDto>($"/api/routes/{routeId}", ct);
+            var existing = (await GetAsync<List<PassengerDto>>($"/api/routes/{routeId}/passengers", ct)).Select(p => p.FullName).ToHashSet();
+
+            for (var i = 0; i < stops.Length; i++)
+            {
+                var stopId = route.Stops.Single(s => s.Order == i + 1).Id;
+                foreach (var name in stops[i].Where(n => !existing.Contains(n)))
+                {
+                    var response = await http.PostAsJsonAsync($"/api/routes/{routeId}/passengers", new SavePassengerRequest(name, stopId), ct);
+                    await EnsureSuccessAsync(response, $"dar de alta a {name} en {routeName}", ct);
+                }
+            }
+        }
+    }
+
+    private async Task EnsureActiveTripAsync(Guid routeId, CancellationToken ct)
+    {
+        var active = await GetAsync<List<ActiveTripDto>>("/api/routes/trips/active", ct);
+        if (active.Any(t => t.RouteId == routeId))
+        {
+            return;
+        }
+
+        var started = await http.PostAsync($"/api/routes/{routeId}/trips", content: null, ct);
+        await EnsureSuccessAsync(started, $"iniciar un viaje de {TripRouteName}", ct);
+        var trip = (await started.Content.ReadFromJsonAsync<TripDto>(ct))!;
+
+        // Suben los pasajeros de la primera parada: el viaje se ve "en marcha" en el panel.
+        foreach (var passenger in trip.Passengers.Where(p => p.StopOrder == 1))
+        {
+            var boarding = await http.PostAsJsonAsync($"/api/routes/trips/{trip.Id}/boardings",
+                new RecordBoardingRequest(passenger.PassengerId, PassengerTripStates.Boarded), ct);
+            await EnsureSuccessAsync(boarding, $"registrar la subida de {passenger.FullName}", ct);
         }
     }
 
