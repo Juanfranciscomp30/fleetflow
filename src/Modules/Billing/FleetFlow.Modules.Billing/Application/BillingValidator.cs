@@ -14,6 +14,7 @@ internal static class BillingValidator
     public const int MaxEmailLength = 254;
     public const int MaxTariffs = 20;
     public const int MaxPassengers = 1000;
+    public const decimal MaxAmount = 1_000_000m;
 
     public static Dictionary<string, string[]> Validate(SaveBillingProfileRequest request)
     {
@@ -68,15 +69,8 @@ internal static class BillingValidator
 
         var before = errors.Count;
         Required(errors, $"{prefix}.{nameof(tariff.Description)}", tariff.Description, MaxNameLength, "La descripción");
-        if (tariff.MonthlyFee < 0)
-        {
-            errors[$"{prefix}.{nameof(tariff.MonthlyFee)}"] = ["La cuota mensual no puede ser negativa."];
-        }
-
-        if (tariff.PricePerPassenger < 0)
-        {
-            errors[$"{prefix}.{nameof(tariff.PricePerPassenger)}"] = ["El precio por pasajero no puede ser negativo."];
-        }
+        Amount(errors, $"{prefix}.{nameof(tariff.MonthlyFee)}", tariff.MonthlyFee, "La cuota mensual");
+        Amount(errors, $"{prefix}.{nameof(tariff.PricePerPassenger)}", tariff.PricePerPassenger, "El precio por pasajero");
 
         if (tariff.Passengers is < 0 or > MaxPassengers)
         {
@@ -86,6 +80,23 @@ internal static class BillingValidator
         if (errors.Count == before && tariff.MonthlyFee == 0 && (tariff.PricePerPassenger == 0 || tariff.Passengers == 0))
         {
             errors[prefix] = ["La tarifa debe tener cuota mensual o precio por pasajero con pasajeros."];
+        }
+    }
+
+    /// <summary>Importes en euros: no negativos, con 2 decimales como mucho y acotados (las columnas son numeric(12,2)).</summary>
+    private static void Amount(Dictionary<string, string[]> errors, string field, decimal value, string label)
+    {
+        if (value < 0)
+        {
+            errors[field] = [$"{label} no puede ser negativ{(label.StartsWith("La", StringComparison.Ordinal) ? "a" : "o")}."];
+        }
+        else if (value > MaxAmount)
+        {
+            errors[field] = [$"{label} no puede superar {MaxAmount:0} €."];
+        }
+        else if (decimal.Round(value, 2) != value)
+        {
+            errors[field] = [$"{label} admite como máximo 2 decimales."];
         }
     }
 

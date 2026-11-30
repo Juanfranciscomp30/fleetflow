@@ -22,7 +22,7 @@ Roles: **Admin** gestiona los datos fiscales y lanza la facturación; **Admin** 
 - **S-1. Tarifas manuales.** Cada tarifa de un cliente tiene una cuota mensual fija (por ruta o servicio) y, opcionalmente, un precio por pasajero × número de pasajeros. El número de pasajeros lo introduce la oficina; cuando Routes publique pasajeros en sus `.Contracts`, se calculará solo. `RouteId` es opcional y solo se guarda como referencia.
 - **S-2. IVA del 10 %** (transporte de viajeros en España), fijo en el MVP. Importes en euros, redondeo a 2 decimales (half away from zero) por línea.
 - **S-3. Numeración** por empresa y año: `AAAA-NNNN` (p. ej. `2026-0001`), correlativa sin huecos dentro de la empresa.
-- **S-4. Solo meses cerrados.** No se factura el mes en curso ni meses futuros. Una factura por cliente y mes: generar dos veces el mismo mes no duplica (idempotente).
+- **S-4. Solo meses cerrados y recientes.** No se factura el mes en curso ni meses futuros, ni meses de hace más de 12 (las tarifas son las actuales). Una factura por cliente y mes: generar dos veces el mismo mes no duplica (idempotente).
 - **S-5. Clientes sin tarifas** o con importe total 0 no generan factura.
 - **S-6. PDF con QuestPDF** (licencia Community: gratuita para proyectos open source y empresas con menos de 1 M$ de facturación anual). El PDF no se guarda: se genera a partir de la factura cada vez que se pide (los datos de la factura son inmutables).
 - **S-7. Los datos del emisor** (razón social, CIF, dirección) salen del **perfil de facturación** de la empresa, que se copia en la factura al emitirla. Sin perfil no se emiten facturas de esa empresa.
@@ -46,7 +46,7 @@ Roles: **Admin** gestiona los datos fiscales y lanza la facturación; **Admin** 
 
 **Customer**: `Id`, `TenantId`, `Name` (obligatorio, máx. 200, único por empresa sin distinguir mayúsculas → 409), `TaxId` (opcional, máx. 20), `Email` (obligatorio, formato válido: ahí se envían las facturas), `Address` (opcional), `Tariffs` (0..20).
 
-**Tariff** (propiedad del cliente): `Description` (obligatoria, máx. 200), `RouteId` (Guid opcional), `MonthlyFee` (≥ 0), `PricePerPassenger` (≥ 0), `Passengers` (0..1000). Al menos uno de los importes > 0.
+**Tariff** (propiedad del cliente): `Description` (obligatoria, máx. 200), `RouteId` (Guid opcional), `MonthlyFee` y `PricePerPassenger` (0 a 1.000.000 €, máx. 2 decimales), `Passengers` (0..1000). Al menos uno de los importes > 0.
 
 **Invoice**: `Id`, `TenantId`, `CustomerId`, `Number`, `Year`, `Month`, `IssuedAt`, emisor y cliente copiados (nombre, CIF, dirección, email), `Lines`, `Subtotal`, `VatRate` (0,10), `VatAmount`, `Total`. Índices únicos `(TenantId, CustomerId, Year, Month)` y `(TenantId, Number)`.
 
@@ -56,7 +56,9 @@ Líneas por tarifa: `"{Description} · cuota mensual {mes}/{año}"` (1 × `Month
 
 **Outbox** (SharedKernel + tabla `billing.outbox_messages`): el evento se guarda en la misma transacción que la factura. Un procesador en segundo plano lo entrega a los `IIntegrationEventHandler<T>` registrados, marca `ProcessedAt` y, si falla, guarda el error y reintenta (hasta 5 intentos).
 
-**Job** `billing:monthly-invoices`: Hangfire, cron `0 6 1 * *` (día 1 a las 06:00, hora de Madrid). Genera el mes anterior para todas las empresas con perfil.
+**Job** `billing:monthly-invoices`: Hangfire, cron `0 6 1 * *` (día 1 a las 06:00, hora de Madrid). Genera el mes anterior para todas las empresas con perfil; si una empresa falla, sigue con las demás y el job termina en error para que Hangfire lo reintente (la generación es idempotente).
+
+El procesador del Outbox reserva cada lote con `FOR UPDATE SKIP LOCKED`, así que con varias instancias de la API un correo no se envía dos veces.
 
 ## Criterios de aceptación
 

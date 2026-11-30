@@ -1,5 +1,6 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, computed, inject, OnInit, signal } from '@angular/core';
+import { Component, inject, OnDestroy, OnInit, signal } from '@angular/core';
+import { Subscription } from 'rxjs';
 import { InvoiceSummary, Period } from './invoice';
 import { InvoicesService } from './invoices.service';
 
@@ -31,7 +32,7 @@ function formatEuros(amount: number): string {
   templateUrl: './invoices-page.html',
   styleUrl: './invoices-page.scss',
 })
-export class InvoicesPage implements OnInit {
+export class InvoicesPage implements OnInit, OnDestroy {
   private readonly service = inject(InvoicesService);
 
   protected readonly invoices = signal<InvoiceSummary[]>([]);
@@ -41,22 +42,30 @@ export class InvoicesPage implements OnInit {
   protected readonly notice = signal<string | null>(null);
   protected readonly period = signal<Period | null>(null);
 
-  /** Último mes cerrado: el que factura el job del día 1. */
-  protected readonly previousMonth = computed<Period>(() => {
-    const now = new Date();
-    const date = new Date(now.getFullYear(), now.getMonth() - 1, 1);
-    return { year: date.getFullYear(), month: date.getMonth() + 1 };
-  });
-
-  protected readonly previousMonthLabel = computed(() => label(this.previousMonth()));
+  /** Petición de listado en curso: se cancela si cambia el filtro antes de que responda. */
+  private listing?: Subscription;
 
   ngOnInit(): void {
     this.load();
   }
 
+  ngOnDestroy(): void {
+    this.listing?.unsubscribe();
+  }
+
+  /** Último mes cerrado en hora de Madrid (la del servidor): el que factura el job del día 1. */
+  protected previousMonth(): Period {
+    return previousMonthInMadrid(new Date());
+  }
+
+  protected previousMonthLabel(): string {
+    return label(this.previousMonth());
+  }
+
   protected load(): void {
     this.loading.set(true);
-    this.service.list(this.period() ?? undefined).subscribe({
+    this.listing?.unsubscribe();
+    this.listing = this.service.list(this.period() ?? undefined).subscribe({
       next: (invoices) => {
         this.invoices.set(invoices);
         this.loading.set(false);
@@ -112,7 +121,8 @@ export class InvoicesPage implements OnInit {
         link.href = url;
         link.download = `factura-${invoice.number}.pdf`;
         link.click();
-        URL.revokeObjectURL(url);
+        // Algunos navegadores empiezan la descarga de forma asíncrona: se libera la URL un poco después.
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
       },
       error: (err: unknown) => this.error.set(describe(err)),
     });
@@ -125,6 +135,17 @@ export class InvoicesPage implements OnInit {
   protected money(amount: number): string {
     return `${formatEuros(amount)} €`;
   }
+}
+
+function previousMonthInMadrid(now: Date): Period {
+  const parts = new Intl.DateTimeFormat('en-US', {
+    timeZone: 'Europe/Madrid',
+    year: 'numeric',
+    month: 'numeric',
+  }).formatToParts(now);
+  const year = Number(parts.find((p) => p.type === 'year')!.value);
+  const month = Number(parts.find((p) => p.type === 'month')!.value);
+  return month === 1 ? { year: year - 1, month: 12 } : { year, month: month - 1 };
 }
 
 function label(period: Period): string {

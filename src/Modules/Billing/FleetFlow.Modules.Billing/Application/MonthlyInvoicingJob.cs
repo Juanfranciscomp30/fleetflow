@@ -33,15 +33,31 @@ internal sealed class MonthlyInvoicingJob(
                 .ToListAsync(cancellationToken);
         }
 
+        // Un fallo en una empresa no deja sin facturar a las demás. Al final se relanza para que Hangfire
+        // reintente: la generación es idempotente, así que las empresas ya facturadas no se duplican.
+        var failed = new List<Guid>();
         foreach (var tenantId in tenants)
         {
-            await using var scope = scopeFactory.CreateAsyncScope();
-            scope.ServiceProvider.GetRequiredService<BillingDbContext>().UseTenant(tenantId);
+            try
+            {
+                await using var scope = scopeFactory.CreateAsyncScope();
+                scope.ServiceProvider.GetRequiredService<BillingDbContext>().UseTenant(tenantId);
 
-            var result = await scope.ServiceProvider.GetRequiredService<InvoiceGenerator>().GenerateAsync(year, month, cancellationToken);
-            logger.LogInformation(
-                "Facturación {Month}/{Year} de la empresa {TenantId}: {Created} creadas, {Skipped} omitidas",
-                month, year, tenantId, result.Value?.Created, result.Value?.Skipped);
+                var result = await scope.ServiceProvider.GetRequiredService<InvoiceGenerator>().GenerateAsync(year, month, cancellationToken);
+                logger.LogInformation(
+                    "Facturación {Month}/{Year} de la empresa {TenantId}: {Created} creadas, {Skipped} omitidas",
+                    month, year, tenantId, result.Value?.Created, result.Value?.Skipped);
+            }
+            catch (Exception e) when (e is not OperationCanceledException)
+            {
+                logger.LogError(e, "Falló la facturación {Month}/{Year} de la empresa {TenantId}", month, year, tenantId);
+                failed.Add(tenantId);
+            }
+        }
+
+        if (failed.Count > 0)
+        {
+            throw new InvalidOperationException($"Falló la facturación {month}/{year} de {failed.Count} empresa(s): {string.Join(", ", failed)}.");
         }
     }
 }

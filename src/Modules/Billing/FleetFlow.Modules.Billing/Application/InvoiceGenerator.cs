@@ -13,6 +13,8 @@ namespace FleetFlow.Modules.Billing.Application;
 /// </summary>
 internal sealed class InvoiceGenerator(BillingDbContext db, TimeProvider timeProvider)
 {
+    public const int MaxMonthsBack = 12;
+
     public async Task<BillingResult<GenerateInvoicesResult>> GenerateAsync(int year, int month, CancellationToken ct)
     {
         var now = BillingClock.LocalNow(timeProvider);
@@ -21,9 +23,17 @@ internal sealed class InvoiceGenerator(BillingDbContext db, TimeProvider timePro
             return BillingResult<GenerateInvoicesResult>.Invalid("Month", "El periodo no es válido.");
         }
 
-        if (year > now.Year || (year == now.Year && month >= now.Month))
+        var periodIndex = (year * 12) + month - 1;
+        var currentIndex = (now.Year * 12) + now.Month - 1;
+        if (periodIndex >= currentIndex)
         {
             return BillingResult<GenerateInvoicesResult>.Invalid("Month", "Solo se pueden facturar meses ya cerrados.");
+        }
+
+        // Las tarifas son las de hoy: facturar meses muy antiguos emitiría facturas (y correos) con precios que no tocaban.
+        if (currentIndex - periodIndex > MaxMonthsBack)
+        {
+            return BillingResult<GenerateInvoicesResult>.Invalid("Month", $"Solo se pueden facturar los últimos {MaxMonthsBack} meses.");
         }
 
         var tenantId = db.CurrentTenantId ?? throw new InvalidOperationException("No hay empresa en el contexto.");

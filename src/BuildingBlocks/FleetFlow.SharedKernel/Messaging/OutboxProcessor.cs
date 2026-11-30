@@ -55,11 +55,17 @@ public sealed class OutboxProcessor<TContext>(
         await using var scope = scopeFactory.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<TContext>();
 
-        var messages = await db.Set<OutboxMessage>()
-            .Where(m => m.ProcessedAt == null && m.Attempts < OutboxMessage.MaxAttempts)
-            .OrderBy(m => m.OccurredAt)
-            .Take(BatchSize)
-            .ToListAsync(cancellationToken);
+        // Con varias instancias de la API, cada una se queda con un lote distinto: FOR UPDATE SKIP LOCKED
+        // bloquea las filas hasta el commit y las demás instancias se las saltan (no se envía un correo dos veces).
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        var entity = db.Model.FindEntityType(typeof(OutboxMessage))
+            ?? throw new InvalidOperationException($"{typeof(TContext).Name} no tiene Outbox (llama a AddOutbox en OnModelCreating).");
+        var table = $"\"{entity.GetSchema() ?? entity.Model.GetDefaultSchema() ?? "public"}\".\"{entity.GetTableName()}\"";
+
+        // Sin datos del usuario: el nombre de la tabla sale del modelo de EF y el resto son constantes.
+        var sql = $"SELECT * FROM {table} WHERE processed_at IS NULL AND attempts < {OutboxMessage.MaxAttempts} "
+            + $"ORDER BY occurred_at LIMIT {BatchSize} FOR UPDATE SKIP LOCKED";
+        var messages = await db.Set<OutboxMessage>().FromSqlRaw(sql).ToListAsync(cancellationToken);
 
         var delivered = 0;
         foreach (var message in messages)
@@ -79,6 +85,7 @@ public sealed class OutboxProcessor<TContext>(
             await db.SaveChangesAsync(cancellationToken);
         }
 
+        await transaction.CommitAsync(cancellationToken);
         return delivered;
     }
 

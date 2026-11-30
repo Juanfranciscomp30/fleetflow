@@ -3,6 +3,7 @@ using FleetFlow.Modules.Billing.Domain;
 using FleetFlow.Modules.Billing.Infrastructure.Persistence;
 
 using Microsoft.EntityFrameworkCore;
+using Npgsql;
 
 namespace FleetFlow.Modules.Billing.Application;
 
@@ -32,7 +33,19 @@ internal sealed class BillingProfileService(BillingDbContext db)
             profile.Update(request.LegalName!, request.TaxId!, request.Address!, request.Email);
         }
 
-        await db.SaveChangesAsync(ct);
+        try
+        {
+            await db.SaveChangesAsync(ct);
+        }
+        catch (DbUpdateException e) when (e.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation })
+        {
+            // Dos primeros guardados a la vez: el otro ya creó el perfil, así que este se convierte en una edición.
+            db.ChangeTracker.Clear();
+            profile = await db.Profiles.FirstAsync(ct);
+            profile.Update(request.LegalName!, request.TaxId!, request.Address!, request.Email);
+            await db.SaveChangesAsync(ct);
+        }
+
         return BillingResult<BillingProfileDto>.Ok(profile.ToDto());
     }
 }
