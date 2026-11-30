@@ -1,0 +1,48 @@
+# Alternativa a Aspire para levantar FleetFlow solo con Docker:
+#   docker compose up --build
+# API en http://localhost:8080 (salud: http://localhost:8080/health)
+# Credenciales solo para desarrollo local.
+
+services:
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: fleetflow
+      POSTGRES_PASSWORD: fleetflow_dev
+      POSTGRES_DB: fleetflowdb
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U fleetflow -d fleetflowdb"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  redis:
+    image: redis:7
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  api:
+    build: .
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ConnectionStrings__fleetflowdb: "Host=postgres;Port=5432;Database=fleetflowdb;Username=fleetflow;Password=fleetflow_dev"
+      ConnectionStrings__redis: "redis:6379"
+    ports:
+      - "8080:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+volumes:
+  postgres-data:
