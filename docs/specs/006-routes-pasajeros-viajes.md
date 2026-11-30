@@ -78,7 +78,7 @@ o (para Driver) no es suyo; 409 si se rompe una regla de estado.
 - Entonces recibe 201 con el viaje `InProgress`, el vehículo y conductor de la ruta y los dos pasajeros `Pending`
 - Y si intenta iniciar otro viaje de la misma ruta recibe 409
 - Y un conductor que no es el asignado recibe 404
-- Y si la oficina reasigna la ruta a otro conductor con el viaje en curso, el nuevo conductor puede operar ese viaje
+- Y si la oficina reasigna la ruta a otro conductor con el viaje en curso, el nuevo conductor puede operar ese viaje y el anterior ya no (404)
 
 **CA-8. Registrar subidas y bajadas**
 - Dado un viaje en curso

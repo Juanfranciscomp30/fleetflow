@@ -161,6 +161,17 @@ public sealed class TripsEndpointsTests(RoutesApiFactory factory)
     }
 
     [Fact]
+    public async Task CA11_otra_empresa_recibe_404_aunque_el_tipo_no_sea_valido()
+    {
+        var (route, lucia, _) = await RouteWithPassengersAsync();
+        var trip = await StartAsync(Driver(), route.Id);
+
+        var response = await RecordAsync(factory.CreateClientFor(_tenantB), trip.Id, lucia, "Teleported");
+
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+    }
+
+    [Fact]
     public async Task CA11_un_conductor_no_ve_el_viaje_de_otro_conductor()
     {
         var (route, _, _) = await RouteWithPassengersAsync();
@@ -216,6 +227,8 @@ public sealed class TripsEndpointsTests(RoutesApiFactory factory)
 
         Assert.Equal(HttpStatusCode.OK, (await newDriver.GetAsync($"{TripsUrl}/{trip.Id}")).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await RecordAsync(newDriver, trip.Id, lucia, PassengerTripStates.Boarded)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await Driver().GetAsync($"{TripsUrl}/{trip.Id}")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await Driver().PostAsync($"{TripsUrl}/{trip.Id}/finish", null)).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await newDriver.PostAsync($"{TripsUrl}/{trip.Id}/finish", null)).StatusCode);
     }
 
