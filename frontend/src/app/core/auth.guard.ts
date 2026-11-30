@@ -6,9 +6,15 @@ import { homeFor, Role } from './session';
 /** Exige sesión y, si la ruta declara data.roles, uno de esos roles (spec 012, CA-1 y CA-12). */
 export const authGuard: CanActivateFn = (route, state) => {
   const router = inject(Router);
-  const user = inject(AuthService).validUser();
+  const auth = inject(AuthService);
+  const hadSession = auth.session() !== null;
+  const user = auth.validUser();
   if (!user) {
-    return router.createUrlTree(['/login'], { queryParams: { returnUrl: state.url } });
+    // Si había sesión y validUser la ha descartado, es que caducó (p. ej. con el portátil suspendido).
+    const queryParams = hadSession
+      ? { returnUrl: state.url, expired: '1' }
+      : { returnUrl: state.url };
+    return router.createUrlTree(['/login'], { queryParams });
   }
 
   const roles = route.data['roles'] as Role[] | undefined;

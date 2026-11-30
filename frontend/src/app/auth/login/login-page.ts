@@ -1,8 +1,9 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, inject, signal } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { trimmedEmail } from '../trimmed-email.validator';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { AuthService } from '../../core/auth.service';
+import { AuthService, UnknownRoleError } from '../../core/auth.service';
 import { safeReturnUrl } from '../../core/session';
 
 /** Pantalla de inicio de sesión (spec 012, CA-2 a CA-5 y CA-7). */
@@ -22,7 +23,7 @@ export class LoginPage {
   protected readonly sending = signal(false);
 
   protected readonly form = inject(NonNullableFormBuilder).group({
-    email: ['', [Validators.required, Validators.email]],
+    email: ['', [Validators.required, trimmedEmail]],
     password: ['', Validators.required],
   });
 
@@ -52,6 +53,9 @@ export class LoginPage {
 }
 
 function describe(err: unknown): string {
+  if (err instanceof UnknownRoleError) {
+    return 'Tu usuario no tiene acceso a esta aplicación.';
+  }
   if (!(err instanceof HttpErrorResponse)) {
     return 'Error inesperado.';
   }

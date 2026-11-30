@@ -30,6 +30,13 @@ export interface RegisterCompany {
 
 export const SESSION_KEY = 'fleetflow.session';
 
+export const ROLES: readonly Role[] = ['Admin', 'Office', 'Driver'];
+
+/** Solo los roles del MVP abren sesión; cualquier otro (p. ej. Family) no tiene pantallas. */
+export function isRole(value: unknown): value is Role {
+  return typeof value === 'string' && (ROLES as readonly string[]).includes(value);
+}
+
 export const ROLE_LABELS: Record<Role, string> = {
   Admin: 'Administración',
   Office: 'Oficina',

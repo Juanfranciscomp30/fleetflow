@@ -20,8 +20,14 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
 
   return next(authorized).pipe(
     catchError((err: unknown) => {
-      // Solo si había sesión: con varias llamadas en paralelo, la primera ya la cierra.
-      if (err instanceof HttpErrorResponse && err.status === 401 && auth.session()) {
+      // Solo si sigue abierta la sesión con la que salió la petición: con varias llamadas en paralelo
+      // la primera ya la cierra, y un 401 tardío de un token anterior no cierra una sesión nueva.
+      if (
+        err instanceof HttpErrorResponse &&
+        err.status === 401 &&
+        token &&
+        auth.session()?.accessToken === token
+      ) {
         auth.expire(router.url);
       }
       return throwError(() => err);

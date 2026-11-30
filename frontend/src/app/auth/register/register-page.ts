@@ -1,8 +1,9 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, inject, signal } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { trimmedEmail } from '../trimmed-email.validator';
 import { Router, RouterLink } from '@angular/router';
-import { AuthService } from '../../core/auth.service';
+import { AuthService, RegisteredButLoginFailedError } from '../../core/auth.service';
 
 /** Misma política de contraseña que Tenants (spec 01): 8+ caracteres con mayúscula, minúscula y dígito. */
 const PASSWORD_POLICY = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{8,}$/;
@@ -25,7 +26,7 @@ export class RegisterPage {
     companyName: ['', [Validators.required, Validators.maxLength(200)]],
     taxId: ['', [Validators.required, Validators.maxLength(20)]],
     adminFullName: ['', [Validators.required, Validators.maxLength(200)]],
-    adminEmail: ['', [Validators.required, Validators.email]],
+    adminEmail: ['', [Validators.required, trimmedEmail]],
     adminPassword: ['', [Validators.required, Validators.pattern(PASSWORD_POLICY)]],
   });
 
@@ -62,6 +63,9 @@ export class RegisterPage {
 
 /** Traduce los errores de POST /api/tenants (ProblemDetails) a un mensaje. */
 function describe(err: unknown): string {
+  if (err instanceof RegisteredButLoginFailedError) {
+    return 'La empresa se ha creado, pero no se ha podido iniciar sesión. Entra desde "Iniciar sesión".';
+  }
   if (!(err instanceof HttpErrorResponse)) {
     return 'Error inesperado.';
   }
