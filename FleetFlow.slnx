@@ -44,5 +44,6 @@
     <Project Path="tests/Modules/FleetFlow.Modules.Incidents.IntegrationTests/FleetFlow.Modules.Incidents.IntegrationTests.csproj" />
     <Project Path="tests/Modules/FleetFlow.Modules.Incidents.UnitTests/FleetFlow.Modules.Incidents.UnitTests.csproj" />
     <Project Path="tests/Modules/FleetFlow.Modules.Tenants.UnitTests/FleetFlow.Modules.Tenants.UnitTests.csproj" />
+    <Project Path="tests/Modules/FleetFlow.Modules.Routes.IntegrationTests/FleetFlow.Modules.Routes.IntegrationTests.csproj" />
   </Folder>
 </Solution>
