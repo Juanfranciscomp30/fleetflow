@@ -9,9 +9,17 @@ var database = postgres.AddDatabase("fleetflowdb");
 
 var redis = builder.AddRedis("redis");
 
+// Mailpit: servidor SMTP de pruebas. Las facturas enviadas se ven en su web (endpoint "http").
+var mailpit = builder.AddContainer("mailpit", "axllent/mailpit", "v1.27")
+    .WithHttpEndpoint(targetPort: 8025, name: "http")
+    .WithEndpoint(targetPort: 1025, name: "smtp");
+var smtp = mailpit.GetEndpoint("smtp");
+
 builder.AddDotnetProject("api", "../FleetFlow.Api/FleetFlow.Api.csproj")
     .WithReference(database)
     .WithReference(redis)
+    .WithEnvironment("Smtp__Host", smtp.Property(EndpointProperty.Host))
+    .WithEnvironment("Smtp__Port", smtp.Property(EndpointProperty.Port))
     .WaitFor(database)
     .WaitFor(redis)
     .WithHttpHealthCheck("/health");
