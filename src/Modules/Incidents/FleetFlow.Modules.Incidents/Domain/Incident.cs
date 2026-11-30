@@ -14,6 +14,21 @@ public enum TransitionOutcome
 /// <summary>Incidencia de una empresa (avería, retraso, accidente, pasajero) con su máquina de estados (spec 005).</summary>
 public sealed class Incident : ITenantOwned
 {
+    public const int MaxTitleLength = 120;
+    public const int MaxDescriptionLength = 2000;
+    public const int MaxCommentLength = 2000;
+
+    /// <summary>Transiciones válidas: Open → InProgress | Closed; InProgress → Resolved; Resolved → Closed | InProgress (reabrir). Closed es final.</summary>
+    private static readonly Dictionary<IncidentStatus, IncidentStatus[]> Transitions = new()
+    {
+        [IncidentStatus.Open] = [IncidentStatus.InProgress, IncidentStatus.Closed],
+        [IncidentStatus.InProgress] = [IncidentStatus.Resolved],
+        [IncidentStatus.Resolved] = [IncidentStatus.Closed, IncidentStatus.InProgress],
+        [IncidentStatus.Closed] = [],
+    };
+
+    private readonly List<IncidentStatusChange> _history = [];
+
     private Incident()
     {
     }
@@ -38,15 +53,43 @@ public sealed class Incident : ITenantOwned
 
     public DateTimeOffset ReportedAt { get; private set; }
 
-    public IReadOnlyList<IncidentStatusChange> History => throw new NotImplementedException();
+    /// <summary>Cambios de estado en orden cronológico.</summary>
+    public IReadOnlyList<IncidentStatusChange> History => _history;
 
     public static Incident Report(
-        Guid tenantId, IncidentType type, string title, string? description, Guid? vehicleId, Guid? routeId, string reportedBy, DateTimeOffset now) =>
-        throw new NotImplementedException();
+        Guid tenantId, IncidentType type, string title, string? description, Guid? vehicleId, Guid? routeId, string reportedBy, DateTimeOffset now) => new()
+    {
+        Id = Guid.CreateVersion7(now),
+        TenantId = tenantId,
+        Type = type,
+        Title = title.Trim(),
+        Description = string.IsNullOrWhiteSpace(description) ? null : description.Trim(),
+        VehicleId = vehicleId,
+        RouteId = routeId,
+        Status = IncidentStatus.Open,
+        ReportedBy = reportedBy,
+        ReportedAt = now,
+    };
 
     /// <summary>Estados a los que se puede pasar desde <paramref name="from"/>.</summary>
-    public static IReadOnlyList<IncidentStatus> AllowedTransitionsFrom(IncidentStatus from) => throw new NotImplementedException();
+    public static IReadOnlyList<IncidentStatus> AllowedTransitionsFrom(IncidentStatus from) =>
+        Transitions.TryGetValue(from, out var to) ? to : [];
 
-    public TransitionOutcome ChangeStatus(IncidentStatus to, string? comment, string changedBy, DateTimeOffset now) =>
-        throw new NotImplementedException();
+    public TransitionOutcome ChangeStatus(IncidentStatus to, string? comment, string changedBy, DateTimeOffset now)
+    {
+        if (!AllowedTransitionsFrom(Status).Contains(to))
+        {
+            return TransitionOutcome.InvalidTransition;
+        }
+
+        var trimmedComment = string.IsNullOrWhiteSpace(comment) ? null : comment.Trim();
+        if (to == IncidentStatus.Resolved && trimmedComment is null)
+        {
+            return TransitionOutcome.CommentRequired;
+        }
+
+        _history.Add(new IncidentStatusChange(Status, to, trimmedComment, changedBy, now));
+        Status = to;
+        return TransitionOutcome.Ok;
+    }
 }

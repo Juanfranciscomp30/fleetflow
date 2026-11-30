@@ -1,5 +1,6 @@
 using FleetFlow.Modules.Fleet.Api;
 using FleetFlow.Modules.Fleet.Application;
+using FleetFlow.Modules.Fleet.Contracts.Vehicles;
 using FleetFlow.Modules.Fleet.Infrastructure;
 using FleetFlow.Modules.Fleet.Infrastructure.Persistence;
 using FleetFlow.SharedKernel.Modules;
@@ -40,6 +41,7 @@ public sealed class FleetModule : IModule
 
         services.AddHostedService<FleetMigrationsHostedService>();
         services.AddScoped<VehicleService>();
+        services.AddScoped<IVehicleDirectory, VehicleDirectory>();
 
         services.AddAuthorizationBuilder()
             .AddPolicy(ManageFleetPolicy, policy => policy
