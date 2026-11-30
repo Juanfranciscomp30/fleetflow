@@ -1,7 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter, Router } from '@angular/router';
-import { of, throwError } from 'rxjs';
+import { of, Subject, throwError } from 'rxjs';
 import { Passenger, RouteDetail } from './route-admin.models';
 import { RouteAdminService } from './route-admin.service';
 import { RouteEditorPage } from './route-editor-page';
@@ -269,5 +269,58 @@ describe('RouteEditorPage (spec 016, CA-2 a CA-6)', () => {
     expect(alert()).toContain('viaje en curso');
     expect(navigate).not.toHaveBeenCalled();
     expect(nameInput().value).toBe('Colegio – mañana');
+  });
+
+  it('CA3_si_falla_la_carga_no_muestra_el_editor_y_ofrece_reintentar', async () => {
+    api.get.mockReturnValueOnce(throwError(() => new HttpErrorResponse({ status: 500 })));
+    await render('r1');
+
+    expect(page.querySelector('#route-name')).toBeNull();
+    expect(button('Guardar')).toBeUndefined();
+    expect(button('Asignar')).toBeUndefined();
+    button('Reintentar')!.click();
+    await settle();
+    expect(nameInput().value).toBe('Colegio – mañana');
+  });
+
+  it('CA3_mientras_carga_la_ruta_no_se_puede_asignar_ni_anadir_paradas', async () => {
+    const pending = new Subject<RouteDetail>();
+    api.get.mockReturnValueOnce(pending);
+    await render('r1');
+
+    expect(button('Asignar')?.disabled ?? true).toBe(true);
+    clickMap(40.5, -3.6);
+    pending.next(route);
+    pending.complete();
+    await settle();
+
+    expect(stops()).toHaveLength(3);
+    expect(button('Asignar')!.disabled).toBe(false);
+  });
+
+  it('CA4_si_no_se_cargan_los_vehiculos_el_selector_conserva_el_asignado', async () => {
+    api.get.mockReturnValue(of({ ...route, vehicleId: 'v1', driverId: 'u2' }));
+    api.vehicles.mockReturnValue(throwError(() => new HttpErrorResponse({ status: 500 })));
+    await render('r1');
+
+    expect(page.querySelector<HTMLSelectElement>('#vehicle')!.value).toBe('v1');
+    button('Asignar')!.click();
+    await settle();
+    expect(api.assign).toHaveBeenCalledWith('r1', { vehicleId: 'v1', driverId: 'u2', version: 7 });
+  });
+
+  it('CA2_los_nombres_provisionales_no_se_repiten_al_quitar_paradas', async () => {
+    await render(null);
+    clickMap(40.1, -3.1);
+    clickMap(40.2, -3.2);
+    clickMap(40.3, -3.3);
+    await settle();
+    button('Quitar', stop(0))!.click();
+    await settle();
+    clickMap(40.4, -3.4);
+    await settle();
+
+    const names = stops().map((s) => s.querySelector<HTMLInputElement>('.stop-name')!.value);
+    expect(new Set(names).size).toBe(names.length);
   });
 });
