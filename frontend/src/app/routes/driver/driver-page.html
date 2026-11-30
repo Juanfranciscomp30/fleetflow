@@ -23,18 +23,19 @@
   @if (routes().length > 0) {
     <div class="route-options" role="list">
       @for (route of routes(); track route.id) {
-        <button
-          type="button"
-          role="listitem"
-          class="route-option secondary"
-          [class.selected]="route.id === selectedId()"
-          [disabled]="busy()"
-          [attr.aria-pressed]="route.id === selectedId()"
-          (click)="select(route)"
-        >
-          <strong>{{ route.name }}</strong>
-          <small>{{ route.stops.length }} paradas</small>
-        </button>
+        <div role="listitem">
+          <button
+            type="button"
+            class="route-option secondary"
+            [class.selected]="route.id === selectedId()"
+            [disabled]="busy()"
+            [attr.aria-pressed]="route.id === selectedId()"
+            (click)="select(route)"
+          >
+            <strong>{{ route.name }}</strong>
+            <small>{{ route.stops.length }} paradas</small>
+          </button>
+        </div>
       }
     </div>
   }
@@ -47,7 +48,7 @@
           <span class="badge on-board" data-tone="success"><app-icon name="seat" />{{ onBoard() }} a bordo</span>
         </div>
 
-        @for (group of groups(); track group.order) {
+        @for (group of groups(); track group.stopId) {
           <div class="stop-group">
             <h3>{{ group.order }} · {{ group.name }}</h3>
             <ul>

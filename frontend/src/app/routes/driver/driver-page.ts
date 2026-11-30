@@ -8,6 +8,7 @@ import { DriverTripsService } from './driver-trips.service';
 import { Trip, TripPassenger } from './driver.models';
 
 interface StopGroup {
+  stopId: string;
   order: number;
   name: string;
   passengers: TripPassenger[];
@@ -38,6 +39,9 @@ export class DriverPage implements OnInit {
   protected readonly tripLoadFailed = signal(false);
   protected readonly busy = signal(false);
   private tripRequest?: Subscription;
+  private routesRequest?: Subscription;
+  /** Ruta cuya recarga de rutas falló tras un 404: "Reintentar" vuelve a pedir las rutas, no el viaje. */
+  private routesRetryFor: string | null = null;
   protected readonly error = signal<string | null>(null);
 
   /** Botones del viaje desactivados mientras hay una acción en marcha o se vuelve a consultar el viaje. */
@@ -55,7 +59,7 @@ export class DriverPage implements OnInit {
     const stops = new Map((this.selected()?.stops ?? []).map((s) => [s.id, s.name]));
     const groups = new Map<string, StopGroup>();
     for (const p of [...trip.passengers].sort((a, b) => a.stopOrder - b.stopOrder || a.fullName.localeCompare(b.fullName))) {
-      const group = groups.get(p.stopId) ?? { order: p.stopOrder, name: stops.get(p.stopId) ?? 'Parada', passengers: [] };
+      const group = groups.get(p.stopId) ?? { stopId: p.stopId, order: p.stopOrder, name: stops.get(p.stopId) ?? 'Parada', passengers: [] };
       group.passengers.push(p);
       groups.set(p.stopId, group);
     }
@@ -71,7 +75,8 @@ export class DriverPage implements OnInit {
    * si no, pasa a la primera (o al estado vacío) sin borrar el mensaje de error que explica el cambio.
    */
   private loadRoutes(keepRouteId?: string): void {
-    this.api
+    this.routesRequest?.unsubscribe();
+    this.routesRequest = this.api
       .myRoutes()
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
@@ -101,11 +106,20 @@ export class DriverPage implements OnInit {
           this.loading.set(false);
           this.loadingTrip.set(false);
           this.error.set(describe(err));
+          if (keepRouteId !== undefined) {
+            // No se sabe si la ruta sigue siendo suya: se quita el viaje y se ofrece reintentar.
+            this.trip.set(null);
+            this.tripLoadFailed.set(true);
+            this.routesRetryFor = keepRouteId;
+          }
         },
       });
   }
 
   protected select(route: RouteDetail): void {
+    // Una recarga de rutas pendiente (tras un 404) ya no debe mover al conductor de la ruta que ha elegido.
+    this.routesRequest?.unsubscribe();
+    this.routesRetryFor = null;
     this.selectedId.set(route.id);
     this.trip.set(null);
     this.error.set(null);
@@ -137,7 +151,14 @@ export class DriverPage implements OnInit {
 
   protected retry(): void {
     const routeId = this.selectedId();
-    if (routeId) {
+    if (this.routesRetryFor) {
+      const keep = this.routesRetryFor;
+      this.routesRetryFor = null;
+      this.error.set(null);
+      this.tripLoadFailed.set(false);
+      this.loadingTrip.set(true);
+      this.loadRoutes(keep);
+    } else if (routeId) {
       this.error.set(null);
       this.loadCurrent(routeId);
     }
@@ -148,7 +169,7 @@ export class DriverPage implements OnInit {
   }
 
   protected stateTone(state: string): string | null {
-    return state in STATE_TONES ? STATE_TONES[state] : 'info';
+    return Object.hasOwn(STATE_TONES, state) ? STATE_TONES[state] : 'info';
   }
 
   /** Pide el viaje en curso; una respuesta de una ruta que ya no está elegida se descarta. */
