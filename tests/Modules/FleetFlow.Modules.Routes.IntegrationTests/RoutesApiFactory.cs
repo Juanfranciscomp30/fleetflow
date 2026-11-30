@@ -28,6 +28,8 @@ public sealed class RoutesApiFactory : WebApplicationFactory<Program>, IAsyncLif
     {
         builder.UseEnvironment("Testing");
         builder.UseSetting("ConnectionStrings:fleetflowdb", _postgres.GetConnectionString());
+        // Tenants valida al arrancar que exista la clave del JWT (estos tests usan TestAuthHandler).
+        builder.UseSetting("Jwt:SigningKey", "clave-de-test-con-al-menos-32-bytes-ok");
         // Redis no se usa en estos tests; abortConnect=false evita que falle el arranque.
         builder.UseSetting("ConnectionStrings:redis", "localhost:6379,abortConnect=false");
 
