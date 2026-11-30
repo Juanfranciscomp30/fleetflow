@@ -1,9 +1,9 @@
 # Spec 016 · Pantalla de Rutas para la oficina: paradas en el mapa, asignación y pasajeros
 
-- **Estado:** Aprobada
+- **Estado:** Implementada
 - **Módulo:** Routes (frontend)
 - **Rama:** feature/routes-pantalla-rutas
-- **Tests:** `frontend/src/app/routes/routes-list/*.spec.ts` (CA-1 a CA-7) y `frontend/src/app/app.spec.ts` (CA-7, menú)
+- **Tests:** `frontend/src/app/routes/routes-list/*.spec.ts` (CA-1 a CA-6), `frontend/src/app/app.spec.ts` y `frontend/src/app/core/auth.guard.spec.ts` (CA-7)
 
 ## Contexto
 
@@ -50,7 +50,7 @@ Pantallas: **Rutas** (`/rutas`, en el menú de Admin y Office justo después de 
 - Dada una ruta existente
 - Cuando la oficina la renombra, sube o baja paradas, quita una o añade otra
 - Entonces "Guardar" llama a `PUT /api/routes/{id}` con las paradas en el nuevo orden, las existentes con su `id`, y la `version` que se cargó
-- Y si la API responde 409 (nombre repetido, ruta cambiada por otra persona o parada con pasajeros) se muestra su mensaje sin perder los cambios, con "Recargar" cuando la ruta cambió
+- Y si la API responde 409 (nombre repetido, ruta cambiada por otra persona o parada con pasajeros) se muestra su mensaje sin perder los cambios, con "Recargar" para traer la versión actual de la ruta
 - Y si responde 400, se muestran sus errores
 
 **CA-4. Vehículo y conductor**

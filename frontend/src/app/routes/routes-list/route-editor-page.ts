@@ -1,8 +1,347 @@
-import { Component } from '@angular/core';
+import { HttpErrorResponse } from '@angular/common/http';
+import { AfterViewInit, Component, computed, DestroyRef, effect, ElementRef, inject, OnInit, signal, viewChild } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { catchError, Observable, of } from 'rxjs';
+import { Icon } from '../../design/icon';
+import { CompanyUser, Passenger, RouteDetail, SaveRoute, VehicleOption } from './route-admin.models';
+import { RouteAdminService } from './route-admin.service';
+import { StopsMap } from './stops-map';
+
+/** Parada en edición. `key` identifica la fila en pantalla; `id` solo lo tienen las paradas ya guardadas. */
+interface EditableStop {
+  key: number;
+  id?: string;
+  name: string;
+  latitude: number;
+  longitude: number;
+  /** "HH:mm" o null. */
+  scheduledTime: string | null;
+}
+
+const MAX_NAME = 100;
+const MIN_STOPS = 2;
+const MAX_STOPS = 50;
 
 /** Editor de una ruta: paradas en el mapa, vehículo y conductor, pasajeros y baja (spec 016, CA-2 a CA-6). */
 @Component({
   selector: 'app-route-editor-page',
-  template: '',
+  imports: [RouterLink, Icon],
+  templateUrl: './route-editor-page.html',
+  styleUrl: './route-editor-page.scss',
+  providers: [StopsMap],
 })
-export class RouteEditorPage {}
+export class RouteEditorPage implements OnInit, AfterViewInit {
+  private readonly api = inject(RouteAdminService);
+  private readonly router = inject(Router);
+  private readonly map = inject(StopsMap);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly mapElement = viewChild.required<ElementRef<HTMLElement>>('map');
+  private nextKey = 1;
+
+  /** Id de la ruta; null mientras es nueva. */
+  protected readonly routeId = signal<string | null>(inject(ActivatedRoute).snapshot.paramMap.get('id'));
+  private readonly version = signal<number | undefined>(undefined);
+  protected readonly loading = signal(false);
+  protected readonly loadFailed = signal(false);
+  protected readonly busy = signal(false);
+  protected readonly error = signal<string | null>(null);
+  /** Tras un 409 al guardar se ofrece recargar la ruta (otra persona pudo cambiarla). */
+  protected readonly canReload = signal(false);
+  protected readonly confirmingDelete = signal(false);
+
+  protected readonly name = signal('');
+  protected readonly stops = signal<EditableStop[]>([]);
+  /** Paradas guardadas (con Id): las únicas a las que se puede apuntar un pasajero. */
+  protected readonly savedStops = signal<{ id: string; order: number; name: string }[]>([]);
+
+  protected readonly vehicles = signal<VehicleOption[]>([]);
+  protected readonly drivers = signal<CompanyUser[]>([]);
+  protected readonly vehicleId = signal('');
+  protected readonly driverId = signal('');
+
+  protected readonly passengers = signal<Passenger[]>([]);
+  protected readonly passengerName = signal('');
+  protected readonly passengerStop = signal('');
+
+  protected readonly canSave = computed(() => {
+    const name = this.name().trim();
+    const stops = this.stops();
+    return (
+      !this.busy() &&
+      name.length > 0 &&
+      name.length <= MAX_NAME &&
+      stops.length >= MIN_STOPS &&
+      stops.length <= MAX_STOPS &&
+      stops.every((s) => s.name.trim().length > 0 && s.name.trim().length <= MAX_NAME)
+    );
+  });
+
+  protected readonly hint = computed(() => {
+    const count = this.stops().length;
+    if (count < MIN_STOPS) {
+      return `Pincha en el mapa para añadir paradas: faltan ${MIN_STOPS - count}.`;
+    }
+    if (count > MAX_STOPS) {
+      return `Una ruta admite como mucho ${MAX_STOPS} paradas.`;
+    }
+    return null;
+  });
+
+  /** Pasajeros en el orden de las paradas guardadas y, dentro de cada una, por nombre. */
+  protected readonly sortedPassengers = computed(() => {
+    const order = new Map(this.savedStops().map((s) => [s.id, s.order]));
+    return [...this.passengers()].sort(
+      (a, b) =>
+        (order.get(a.stopId) ?? a.stopOrder) - (order.get(b.stopId) ?? b.stopOrder) || a.fullName.localeCompare(b.fullName),
+    );
+  });
+
+  protected readonly canAddPassenger = computed(
+    () => !this.busy() && this.passengerName().trim().length > 0 && this.passengerStop() !== '',
+  );
+
+  constructor() {
+    effect(() => this.map.setStops(this.stops().map(({ name, latitude, longitude }) => ({ name, latitude, longitude }))));
+  }
+
+  ngOnInit(): void {
+    const id = this.routeId();
+    if (!id) {
+      return;
+    }
+
+    this.loadRoute(id);
+    this.api
+      .vehicles()
+      .pipe(catchError(() => of([])), takeUntilDestroyed(this.destroyRef))
+      .subscribe((v) => this.vehicles.set(v));
+    this.api
+      .drivers()
+      .pipe(catchError(() => of([])), takeUntilDestroyed(this.destroyRef))
+      .subscribe((d) => this.drivers.set(d));
+    this.loadPassengers(id);
+  }
+
+  ngAfterViewInit(): void {
+    this.map.init(this.mapElement().nativeElement, (latitude, longitude) => this.addStop(latitude, longitude));
+    this.destroyRef.onDestroy(() => this.map.destroy());
+  }
+
+  protected reload(): void {
+    const id = this.routeId();
+    if (id) {
+      this.error.set(null);
+      this.canReload.set(false);
+      this.loadRoute(id);
+    }
+  }
+
+  protected setName(value: string): void {
+    this.name.set(value);
+  }
+
+  protected rename(key: number, value: string): void {
+    this.patchStop(key, { name: value });
+  }
+
+  protected setTime(key: number, value: string): void {
+    this.patchStop(key, { scheduledTime: value === '' ? null : value });
+  }
+
+  protected move(index: number, delta: -1 | 1): void {
+    this.stops.update((stops) => {
+      const target = index + delta;
+      if (target < 0 || target >= stops.length) {
+        return stops;
+      }
+      const next = [...stops];
+      [next[index], next[target]] = [next[target], next[index]];
+      return next;
+    });
+  }
+
+  protected removeStop(key: number): void {
+    this.stops.update((stops) => stops.filter((s) => s.key !== key));
+  }
+
+  protected save(): void {
+    if (!this.canSave()) {
+      return;
+    }
+
+    const id = this.routeId();
+    const body: SaveRoute = {
+      name: this.name().trim(),
+      stops: this.stops().map((s) => ({
+        ...(s.id ? { id: s.id } : {}),
+        name: s.name.trim(),
+        latitude: s.latitude,
+        longitude: s.longitude,
+        scheduledTime: s.scheduledTime,
+      })),
+    };
+    if (id) {
+      body.version = this.version();
+    }
+
+    this.run(id ? this.api.update(id, body) : this.api.create(body), (route) => {
+      if (!id) {
+        void this.router.navigate(['/rutas', route.id]);
+        return;
+      }
+      this.apply(route);
+      // Los nombres y el orden de las paradas han podido cambiar: se recargan los pasajeros.
+      this.loadPassengers(id);
+    }, { offerReload: !!id });
+  }
+
+  protected assign(): void {
+    const id = this.routeId();
+    if (!id) {
+      return;
+    }
+
+    const body = { vehicleId: this.vehicleId() || null, driverId: this.driverId() || null, version: this.version() };
+    this.run(this.api.assign(id, body), (route) => this.version.set(route.version), { offerReload: true });
+  }
+
+  protected addPassenger(): void {
+    const id = this.routeId();
+    if (!id || !this.canAddPassenger()) {
+      return;
+    }
+
+    this.run(this.api.addPassenger(id, { fullName: this.passengerName().trim(), stopId: this.passengerStop() }), (p) => {
+      this.passengers.update((list) => [...list, p]);
+      this.passengerName.set('');
+    });
+  }
+
+  protected removePassenger(passenger: Passenger): void {
+    const id = this.routeId();
+    if (id) {
+      this.run(this.api.removePassenger(id, passenger.id), () =>
+        this.passengers.update((list) => list.filter((p) => p.id !== passenger.id)),
+      );
+    }
+  }
+
+  protected askDelete(): void {
+    this.confirmingDelete.set(true);
+  }
+
+  protected cancelDelete(): void {
+    this.confirmingDelete.set(false);
+  }
+
+  protected remove(): void {
+    const id = this.routeId();
+    if (id) {
+      this.confirmingDelete.set(false);
+      this.run(this.api.remove(id), () => void this.router.navigate(['/rutas']));
+    }
+  }
+
+  private addStop(latitude: number, longitude: number): void {
+    this.stops.update((stops) => [
+      ...stops,
+      { key: this.nextKey++, name: `Parada ${stops.length + 1}`, latitude, longitude, scheduledTime: null },
+    ]);
+  }
+
+  private patchStop(key: number, patch: Partial<EditableStop>): void {
+    this.stops.update((stops) => stops.map((s) => (s.key === key ? { ...s, ...patch } : s)));
+  }
+
+  private loadRoute(id: string): void {
+    this.loading.set(true);
+    this.loadFailed.set(false);
+    this.api
+      .get(id)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (route) => {
+          this.apply(route);
+          this.loading.set(false);
+        },
+        error: (err: unknown) => {
+          this.loading.set(false);
+          this.loadFailed.set(true);
+          this.error.set(describe(err));
+        },
+      });
+  }
+
+  private loadPassengers(id: string): void {
+    this.api
+      .passengers(id)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (list) => this.passengers.set(list),
+        error: (err: unknown) => this.error.set(describe(err)),
+      });
+  }
+
+  private apply(route: RouteDetail): void {
+    this.name.set(route.name);
+    this.version.set(route.version);
+    this.vehicleId.set(route.vehicleId ?? '');
+    this.driverId.set(route.driverId ?? '');
+    const ordered = [...route.stops].sort((a, b) => a.order - b.order);
+    this.stops.set(
+      ordered.map((s) => ({
+        key: this.nextKey++,
+        id: s.id,
+        name: s.name,
+        latitude: s.latitude,
+        longitude: s.longitude,
+        scheduledTime: s.scheduledTime ? s.scheduledTime.slice(0, 5) : null,
+      })),
+    );
+    this.savedStops.set(ordered.map((s) => ({ id: s.id, order: s.order, name: s.name })));
+    if (!ordered.some((s) => s.id === this.passengerStop())) {
+      this.passengerStop.set('');
+    }
+  }
+
+  private run<T>(call: Observable<T>, onSuccess: (result: T) => void, options: { offerReload?: boolean } = {}): void {
+    this.busy.set(true);
+    this.error.set(null);
+    this.canReload.set(false);
+    call.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: (result) => {
+        this.busy.set(false);
+        onSuccess(result);
+      },
+      error: (err: unknown) => {
+        this.busy.set(false);
+        this.error.set(describe(err));
+        this.canReload.set(!!options.offerReload && err instanceof HttpErrorResponse && err.status === 409);
+      },
+    });
+  }
+}
+
+/** Mensaje para la oficina: el `detail` del ProblemDetails, los errores de validación o uno genérico. */
+function describe(err: unknown): string {
+  if (err instanceof HttpErrorResponse) {
+    const problem = err.error as { detail?: string; errors?: Record<string, string[]> } | null;
+    if (err.status === 400 && problem?.errors) {
+      return Object.values(problem.errors).flat().join(' ');
+    }
+    if (problem?.detail) {
+      return problem.detail;
+    }
+    if (err.status === 401 || err.status === 403) {
+      return 'No tienes permiso para gestionar rutas. Inicia sesión como admin u oficina.';
+    }
+    if (err.status === 404) {
+      return 'La ruta o el pasajero ya no existe.';
+    }
+    if (err.status !== 0) {
+      return `La API ha respondido con un error (${err.status}). Inténtalo de nuevo.`;
+    }
+  }
+  return 'No se ha podido contactar con la API. Inténtalo de nuevo.';
+}

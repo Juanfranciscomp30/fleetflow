@@ -1,0 +1,161 @@
+<section class="page">
+  <header class="page-header">
+    <div>
+      <a class="back" routerLink="/rutas">← Rutas</a>
+      <h1>{{ routeId() ? name() || 'Ruta' : 'Nueva ruta' }}</h1>
+      <p class="lead">Pincha en el mapa para añadir paradas en orden; cambia su nombre y hora en la lista.</p>
+    </div>
+  </header>
+
+  @if (error(); as message) {
+    <div class="error" role="alert">
+      <span>{{ message }}</span>
+      @if (canReload()) {
+        <button type="button" class="secondary" (click)="reload()">Recargar</button>
+      }
+    </div>
+  }
+
+  @if (loadFailed()) {
+    <div class="card">
+      <div class="empty-state">
+        <span class="empty-icon"><app-icon name="alert" [size]="28" /></span>
+        <h2>No se ha podido cargar la ruta</h2>
+        <button type="button" class="secondary" (click)="reload()">Reintentar</button>
+      </div>
+    </div>
+  }
+
+  <div class="editor" [hidden]="loadFailed()">
+    <div class="card card-body stops-card">
+      <label>
+        Nombre de la ruta
+        <input id="route-name" maxlength="100" [value]="name()" (input)="setName($any($event.target).value)" placeholder="Colegio – mañana" />
+      </label>
+
+      <h2 class="card-title"><app-icon name="route" />Paradas ({{ stops().length }})</h2>
+      @if (hint(); as text) {
+        <p class="hint">{{ text }}</p>
+      }
+      <ol class="stops">
+        @for (stop of stops(); track stop.key; let i = $index, first = $first, last = $last) {
+          <li class="stop">
+            <span class="stop-number">{{ i + 1 }}</span>
+            <input
+              class="stop-name"
+              maxlength="100"
+              [attr.aria-label]="'Nombre de la parada ' + (i + 1)"
+              [value]="stop.name"
+              (input)="rename(stop.key, $any($event.target).value)"
+            />
+            <input
+              class="stop-time"
+              type="time"
+              [attr.aria-label]="'Hora de la parada ' + (i + 1)"
+              [value]="stop.scheduledTime ?? ''"
+              (input)="setTime(stop.key, $any($event.target).value)"
+            />
+            <span class="stop-actions">
+              <button type="button" class="ghost" [disabled]="first" (click)="move(i, -1)">Subir</button>
+              <button type="button" class="ghost" [disabled]="last" (click)="move(i, 1)">Bajar</button>
+              <button type="button" class="ghost" (click)="removeStop(stop.key)">Quitar</button>
+            </span>
+          </li>
+        }
+      </ol>
+
+      <div class="form-actions">
+        <button type="button" [disabled]="!canSave()" (click)="save()">Guardar</button>
+        <a class="button secondary" routerLink="/rutas">Volver</a>
+      </div>
+    </div>
+
+    <div #map class="map card" aria-label="Mapa de la ruta: pincha para añadir una parada"></div>
+  </div>
+
+  @if (routeId() && !loadFailed()) {
+    <div class="panels">
+      <div class="card card-body">
+        <h2 class="card-title"><app-icon name="bus" />Vehículo y conductor</h2>
+        <div class="form-grid">
+          <label>
+            Vehículo
+            <select id="vehicle" (change)="vehicleId.set($any($event.target).value)">
+              <option value="" [selected]="vehicleId() === ''">Sin asignar</option>
+              @for (v of vehicles(); track v.id) {
+                <option [value]="v.id" [selected]="vehicleId() === v.id">{{ v.plate }}</option>
+              }
+            </select>
+          </label>
+          <label>
+            Conductor
+            <select id="driver" (change)="driverId.set($any($event.target).value)">
+              <option value="" [selected]="driverId() === ''">Sin asignar</option>
+              @for (d of drivers(); track d.id) {
+                <option [value]="d.id" [selected]="driverId() === d.id">{{ d.fullName }}</option>
+              }
+            </select>
+          </label>
+        </div>
+        <div class="form-actions">
+          <button type="button" [disabled]="busy()" (click)="assign()">Asignar</button>
+        </div>
+      </div>
+
+      <div class="card card-body">
+        <h2 class="card-title"><app-icon name="users" />Pasajeros ({{ passengers().length }})</h2>
+        <ul class="passengers">
+          @for (p of sortedPassengers(); track p.id) {
+            <li class="passenger">
+              <span class="name">{{ p.fullName }}</span>
+              <span class="badge">{{ p.stopName }}</span>
+              <button type="button" class="ghost" [disabled]="busy()" (click)="removePassenger(p)">Quitar</button>
+            </li>
+          } @empty {
+            <li class="muted">Todavía no hay pasajeros apuntados.</li>
+          }
+        </ul>
+        <div class="form-grid">
+          <label>
+            Nombre
+            <input
+              id="passenger-name"
+              maxlength="100"
+              [value]="passengerName()"
+              (input)="passengerName.set($any($event.target).value)"
+              placeholder="Lucía García"
+            />
+          </label>
+          <label>
+            Parada
+            <select id="passenger-stop" (change)="passengerStop.set($any($event.target).value)">
+              <option value="" [selected]="passengerStop() === ''">Elige parada</option>
+              @for (s of savedStops(); track s.id) {
+                <option [value]="s.id" [selected]="passengerStop() === s.id">{{ s.order }}. {{ s.name }}</option>
+              }
+            </select>
+          </label>
+        </div>
+        <div class="form-actions">
+          <button type="button" [disabled]="!canAddPassenger()" (click)="addPassenger()">Apuntar</button>
+        </div>
+      </div>
+
+      <div class="card card-body danger-zone">
+        <h2 class="card-title"><app-icon name="trash" />Dar de baja la ruta</h2>
+        @if (confirmingDelete()) {
+          <p>La ruta dejará de aparecer en el listado y en Mi ruta del conductor. ¿Seguro?</p>
+          <div class="form-actions">
+            <button type="button" class="danger" [disabled]="busy()" (click)="remove()">Sí, dar de baja</button>
+            <button type="button" class="secondary" (click)="cancelDelete()">Cancelar</button>
+          </div>
+        } @else {
+          <p class="muted">No se puede dar de baja mientras tenga un viaje en curso.</p>
+          <div class="form-actions">
+            <button type="button" class="danger" [disabled]="busy()" (click)="askDelete()">Dar de baja</button>
+          </div>
+        }
+      </div>
+    </div>
+  }
+</section>

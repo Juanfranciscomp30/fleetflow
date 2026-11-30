@@ -19,6 +19,6 @@ Copia `_plantilla.md` como `NNN-nombre.md`.
 | 013 | [Autenticación de los módulos a través de Tenants](013-modulos-auth-tenants.md) | Fleet, Routes, Incidents, Billing | Implementada |
 | 014 | [Sistema de diseño e interfaz](014-diseno-interfaz.md) | Frontend | Implementada |
 | 015 | [Pantalla del conductor: mi ruta, viaje y subidas/bajadas](015-routes-pantalla-conductor.md) | Routes, Frontend | Implementada |
-| 016 | [Pantalla de Rutas para la oficina: paradas en el mapa, asignación y pasajeros](016-routes-pantalla-rutas.md) | Routes, Frontend | Aprobada |
+| 016 | [Pantalla de Rutas para la oficina: paradas en el mapa, asignación y pasajeros](016-routes-pantalla-rutas.md) | Routes, Frontend | Implementada |
 | 017 | [Panel de inicio y avisos](017-panel-inicio.md) | Frontend | Implementada |
 | 018 | [Clientes, tarifas y datos fiscales en la web](018-clientes-datos-fiscales.md) | Frontend | Implementada |

@@ -1,6 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
-import { Observable } from 'rxjs';
+import { map, Observable } from 'rxjs';
 import {
   AssignRoute,
   CompanyUser,
@@ -18,48 +18,47 @@ export class RouteAdminService {
   private readonly http = inject(HttpClient);
 
   list(): Observable<RouteSummary[]> {
-    throw new Error('pendiente');
+    return this.http.get<RouteSummary[]>('/api/routes');
   }
 
-  get(_id: string): Observable<RouteDetail> {
-    throw new Error('pendiente');
+  get(id: string): Observable<RouteDetail> {
+    return this.http.get<RouteDetail>(`/api/routes/${id}`);
   }
 
-  create(_body: SaveRoute): Observable<RouteDetail> {
-    throw new Error('pendiente');
+  create(body: SaveRoute): Observable<RouteDetail> {
+    return this.http.post<RouteDetail>('/api/routes', body);
   }
 
-  update(_id: string, _body: SaveRoute): Observable<RouteDetail> {
-    throw new Error('pendiente');
+  update(id: string, body: SaveRoute): Observable<RouteDetail> {
+    return this.http.put<RouteDetail>(`/api/routes/${id}`, body);
   }
 
-  assign(_id: string, _body: AssignRoute): Observable<RouteDetail> {
-    throw new Error('pendiente');
+  assign(id: string, body: AssignRoute): Observable<RouteDetail> {
+    return this.http.put<RouteDetail>(`/api/routes/${id}/assignment`, body);
   }
 
-  remove(_id: string): Observable<unknown> {
-    throw new Error('pendiente');
+  remove(id: string): Observable<unknown> {
+    return this.http.delete(`/api/routes/${id}`);
   }
 
-  passengers(_routeId: string): Observable<Passenger[]> {
-    throw new Error('pendiente');
+  passengers(routeId: string): Observable<Passenger[]> {
+    return this.http.get<Passenger[]>(`/api/routes/${routeId}/passengers`);
   }
 
-  addPassenger(_routeId: string, _body: SavePassenger): Observable<Passenger> {
-    throw new Error('pendiente');
+  addPassenger(routeId: string, body: SavePassenger): Observable<Passenger> {
+    return this.http.post<Passenger>(`/api/routes/${routeId}/passengers`, body);
   }
 
-  removePassenger(_routeId: string, _passengerId: string): Observable<unknown> {
-    throw new Error('pendiente');
+  removePassenger(routeId: string, passengerId: string): Observable<unknown> {
+    return this.http.delete(`/api/routes/${routeId}/passengers/${passengerId}`);
   }
 
   vehicles(): Observable<VehicleOption[]> {
-    throw new Error('pendiente');
+    return this.http.get<VehicleOption[]>('/api/fleet/vehicles');
   }
 
   /** Solo los usuarios con rol Driver. */
   drivers(): Observable<CompanyUser[]> {
-    void this.http;
-    throw new Error('pendiente');
+    return this.http.get<CompanyUser[]>('/api/users').pipe(map((users) => users.filter((u) => u.role === 'Driver')));
   }
 }

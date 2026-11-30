@@ -1,0 +1,111 @@
+.back {
+  display: inline-block;
+  margin-bottom: var(--ff-space-2);
+  color: var(--ff-text-muted);
+  font-size: var(--ff-text-sm);
+  text-decoration: none;
+}
+
+.error {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ff-space-3);
+}
+
+.editor {
+  display: grid;
+  grid-template-columns: minmax(20rem, 2fr) 3fr;
+  gap: var(--ff-space-4);
+  margin-bottom: var(--ff-space-4);
+}
+
+.stops-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ff-space-3);
+}
+
+.stops {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ff-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.stop {
+  display: grid;
+  grid-template-columns: auto 1fr 7rem;
+  align-items: center;
+  gap: var(--ff-space-2);
+}
+
+.stop-number {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border: 2px solid var(--ff-primary);
+  border-radius: 50%;
+  color: var(--ff-primary-text);
+  font-size: var(--ff-text-xs);
+  font-weight: 700;
+}
+
+.stop-actions {
+  display: flex;
+  grid-column: 2 / -1;
+  gap: var(--ff-space-1);
+}
+
+.map {
+  // Leaflet usa z-index 400-1000 en sus capas: se aíslan para que no tapen la cabecera ni el menú móvil.
+  position: relative;
+  z-index: 0;
+  isolation: isolate;
+  min-height: 420px;
+  overflow: hidden;
+}
+
+.panels {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr));
+  gap: var(--ff-space-4);
+}
+
+.passengers {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ff-space-2);
+  margin: 0 0 var(--ff-space-3);
+  padding: 0;
+  list-style: none;
+}
+
+.passenger {
+  display: flex;
+  align-items: center;
+  gap: var(--ff-space-2);
+
+  .name {
+    flex: 1;
+  }
+}
+
+.muted {
+  color: var(--ff-text-muted);
+  font-size: var(--ff-text-sm);
+}
+
+@media (max-width: 860px) {
+  .editor {
+    grid-template-columns: 1fr;
+  }
+
+  .map {
+    min-height: 320px;
+  }
+}

@@ -1,0 +1,56 @@
+.page-header .button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ff-space-2);
+}
+
+.route-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.route-row + .route-row {
+  border-top: 1px solid var(--ff-border);
+}
+
+.route-row a {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ff-space-3);
+  padding: var(--ff-space-4) var(--ff-space-5);
+  color: inherit;
+  text-decoration: none;
+
+  &:hover,
+  &:focus-visible {
+    background: var(--ff-surface-2);
+  }
+}
+
+.route-icon {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--ff-radius-md);
+  background: var(--ff-primary-soft);
+  color: var(--ff-primary-text);
+}
+
+.route-main {
+  display: flex;
+  flex: 1 1 12rem;
+  flex-direction: column;
+
+  small {
+    color: var(--ff-text-muted);
+  }
+}
+
+.route-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ff-space-2);
+}

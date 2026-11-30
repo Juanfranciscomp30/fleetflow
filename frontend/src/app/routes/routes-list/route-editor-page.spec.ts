@@ -225,7 +225,7 @@ describe('RouteEditorPage (spec 016, CA-2 a CA-6)', () => {
     await settle();
     expect(api.addPassenger).toHaveBeenCalledWith('r1', { fullName: 'Sara', stopId: 's2' });
     expect(list().some((p) => p?.includes('Sara'))).toBe(true);
-    expect(list().map((p) => p?.split(' ')[0])).toEqual(['Lucía', 'Sara', 'Mario']);
+    expect(Array.from(page.querySelectorAll('.passenger .name')).map((n) => n.textContent?.trim())).toEqual(['Lucía', 'Sara', 'Mario']);
 
     const lucia = Array.from(page.querySelectorAll<HTMLElement>('.passenger')).find((p) => p.textContent?.includes('Lucía'))!;
     button('Quitar', lucia)!.click();
