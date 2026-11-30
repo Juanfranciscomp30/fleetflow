@@ -97,6 +97,7 @@
                 [name]="'tariffPassengers-' + i"
                 type="number"
                 min="0"
+                step="1"
               />
             </label>
             <button type="button" class="ghost sm" (click)="removeTariff(i)">
@@ -148,7 +149,7 @@
               <th scope="col">CIF</th>
               <th scope="col">Email</th>
               <th scope="col" class="num">Tarifas</th>
-              <th scope="col" class="num">Al mes (estimado)</th>
+              <th scope="col" class="num">Al mes, sin IVA</th>
               <th scope="col"><span class="visually-hidden">Acciones</span></th>
             </tr>
           </thead>

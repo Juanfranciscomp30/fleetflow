@@ -69,6 +69,7 @@ export class CustomersPage implements OnInit {
   protected load(): void {
     this.loading.set(true);
     this.failed.set(false);
+    this.error.set(null);
     this.service.list().subscribe({
       next: (customers) => {
         this.customers.set(customers);
@@ -96,7 +97,10 @@ export class CustomersPage implements OnInit {
         description: [tariff?.description ?? '', [Validators.required, Validators.maxLength(200)]],
         monthlyFee: [tariff?.monthlyFee ?? 0, [Validators.min(0)]],
         pricePerPassenger: [tariff?.pricePerPassenger ?? 0, [Validators.min(0)]],
-        passengers: [tariff?.passengers ?? 0, [Validators.min(0), Validators.max(1000)]],
+        passengers: [
+          tariff?.passengers ?? 0,
+          [Validators.min(0), Validators.max(1000), Validators.pattern(/^\d+$/)],
+        ],
       }),
     );
   }
@@ -153,7 +157,10 @@ export class CustomersPage implements OnInit {
       next: () => {
         this.saving.set(false);
         this.toasts.success(`Cliente ${request.name} guardado.`);
-        this.cancel();
+        // Si mientras tanto se ha empezado a editar otro cliente, no se pisa ese formulario.
+        if (this.editing() === current) {
+          this.cancel();
+        }
         this.load();
       },
       error: (err: unknown) => {

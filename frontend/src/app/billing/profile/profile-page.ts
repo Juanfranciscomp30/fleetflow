@@ -24,6 +24,8 @@ export class ProfilePage implements OnInit {
   protected readonly missing = signal(false);
   protected readonly saving = signal(false);
   protected readonly error = signal<string | null>(null);
+  /** La carga falló (no es un 404): no se deja guardar para no pisar datos que no se han visto. */
+  protected readonly failed = signal(false);
 
   protected readonly form = inject(NonNullableFormBuilder).group({
     legalName: ['', [Validators.required, Validators.maxLength(200)]],
@@ -33,9 +35,14 @@ export class ProfilePage implements OnInit {
   });
 
   ngOnInit(): void {
-    if (!this.canEdit()) {
-      this.form.disable();
-    }
+    this.load();
+  }
+
+  protected load(): void {
+    this.loading.set(true);
+    this.failed.set(false);
+    this.error.set(null);
+    this.form.disable();
     this.service.get().subscribe({
       next: (profile) => {
         this.loading.set(false);
@@ -43,15 +50,22 @@ export class ProfilePage implements OnInit {
         if (profile) {
           this.form.patchValue({ ...profile, email: profile.email ?? '' });
         }
+        if (this.canEdit()) {
+          this.form.enable();
+        }
       },
       error: (err: unknown) => {
         this.loading.set(false);
+        this.failed.set(true);
         this.error.set(describe(err));
       },
     });
   }
 
   protected save(): void {
+    if (this.failed() || !this.canEdit()) {
+      return;
+    }
     if (this.form.invalid) {
       this.form.markAllAsTouched();
       return;
@@ -91,6 +105,8 @@ function describe(err: unknown): string {
       const errors = (err.error?.errors ?? {}) as Record<string, string[]>;
       return Object.values(errors).flat().join(' ') || 'Datos no válidos.';
     }
+    case 401:
+      return 'Inicia sesión de nuevo para ver los datos fiscales.';
     case 403:
       return 'Solo un administrador puede cambiar los datos fiscales.';
     case 0:
