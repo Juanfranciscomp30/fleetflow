@@ -1,20 +1,45 @@
 import { Routes } from '@angular/router';
+import { authGuard, guestGuard, homeGuard } from './core/auth.guard';
+import { Role } from './core/session';
+
+/** Roles que pueden abrir cada pantalla; coinciden con las políticas del backend (spec 012). */
+const OFFICE: Role[] = ['Admin', 'Office'];
+const EVERYONE: Role[] = ['Admin', 'Office', 'Driver'];
 
 export const routes: Routes = [
-  { path: '', pathMatch: 'full', redirectTo: 'flota' },
+  { path: '', pathMatch: 'full', canActivate: [homeGuard], children: [] },
+  {
+    path: 'login',
+    title: 'Iniciar sesión · FleetFlow',
+    canActivate: [guestGuard],
+    loadComponent: () => import('./auth/login/login-page').then((m) => m.LoginPage),
+  },
+  {
+    path: 'registro',
+    title: 'Registrar empresa · FleetFlow',
+    canActivate: [guestGuard],
+    loadComponent: () => import('./auth/register/register-page').then((m) => m.RegisterPage),
+  },
   {
     path: 'flota',
     title: 'Flota · FleetFlow',
+    canActivate: [authGuard],
+    data: { roles: OFFICE },
     loadComponent: () => import('./fleet/vehicles/vehicles-page').then((m) => m.VehiclesPage),
   },
   {
     path: 'incidencias',
     title: 'Incidencias · FleetFlow',
+    canActivate: [authGuard],
+    data: { roles: EVERYONE },
     loadComponent: () => import('./incidents/incidents-page').then((m) => m.IncidentsPage),
   },
   {
     path: 'facturas',
     title: 'Facturas · FleetFlow',
+    canActivate: [authGuard],
+    data: { roles: OFFICE },
     loadComponent: () => import('./billing/invoices/invoices-page').then((m) => m.InvoicesPage),
   },
+  { path: '**', redirectTo: '' },
 ];
