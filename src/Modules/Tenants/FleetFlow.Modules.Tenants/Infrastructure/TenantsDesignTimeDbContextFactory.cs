@@ -12,11 +12,6 @@ internal sealed class TenantsDesignTimeDbContextFactory : IDesignTimeDbContextFa
         var options = new DbContextOptionsBuilder<TenantsDbContext>()
             .UseNpgsql("Host=localhost;Database=fleetflow-design", npgsql => npgsql.MigrationsHistoryTable("__EFMigrationsHistory", TenantsDbContext.Schema))
             .Options;
-        return new TenantsDbContext(options, new NoTenant());
-    }
-
-    private sealed class NoTenant : ITenantContext
-    {
-        public Guid? TenantId => null;
+        return new TenantsDbContext(options, NoTenantContext.Instance);
     }
 }

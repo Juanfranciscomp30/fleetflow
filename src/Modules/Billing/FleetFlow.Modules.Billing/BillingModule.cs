@@ -3,6 +3,7 @@ using FleetFlow.Modules.Billing.Application;
 using FleetFlow.Modules.Billing.Contracts.Invoices;
 using FleetFlow.Modules.Billing.Infrastructure;
 using FleetFlow.Modules.Billing.Infrastructure.Persistence;
+using FleetFlow.Modules.Tenants.Contracts;
 using FleetFlow.SharedKernel.Messaging;
 using FleetFlow.SharedKernel.Modules;
 using FleetFlow.SharedKernel.MultiTenancy;
@@ -34,8 +35,6 @@ public sealed class BillingModule : IModule
 
     public void Register(IServiceCollection services, IConfiguration configuration)
     {
-        services.AddHttpContextAccessor();
-        services.TryAddScoped<ITenantContext, HttpTenantContext>();
         services.TryAddSingleton(TimeProvider.System);
 
         services.AddDbContext<BillingDbContext>((sp, options) =>
@@ -58,12 +57,12 @@ public sealed class BillingModule : IModule
         services.AddAuthorizationBuilder()
             .AddPolicy(ReadPolicy, policy => policy
                 .RequireAuthenticatedUser()
-                .RequireRole(BillingRoles.Admin, BillingRoles.Office)
-                .RequireAssertion(context => HttpTenantContext.TryGetTenantId(context.User, out _)))
+                .RequireRole(Roles.Admin, Roles.Office)
+                .RequireTenant())
             .AddPolicy(AdminPolicy, policy => policy
                 .RequireAuthenticatedUser()
-                .RequireRole(BillingRoles.Admin)
-                .RequireAssertion(context => HttpTenantContext.TryGetTenantId(context.User, out _)));
+                .RequireRole(Roles.Admin)
+                .RequireTenant());
     }
 
     public void MapEndpoints(IEndpointRouteBuilder endpoints)

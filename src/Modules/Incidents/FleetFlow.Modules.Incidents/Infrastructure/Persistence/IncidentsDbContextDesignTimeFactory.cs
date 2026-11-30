@@ -13,11 +13,6 @@ internal sealed class IncidentsDbContextDesignTimeFactory : IDesignTimeDbContext
             .UseNpgsql("Host=localhost;Database=fleetflow", npgsql => npgsql.MigrationsHistoryTable(IncidentsModule.MigrationsHistoryTable, IncidentsDbContext.Schema))
             .Options;
 
-        return new IncidentsDbContext(options, new NoTenant());
-    }
-
-    private sealed class NoTenant : ITenantContext
-    {
-        public Guid? TenantId => null;
+        return new IncidentsDbContext(options, NoTenantContext.Instance);
     }
 }

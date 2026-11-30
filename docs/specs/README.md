@@ -14,3 +14,4 @@ Copia `_plantilla.md` como `NNN-nombre.md`.
 | 010 | [Despliegue gratuito en Render](010-despliegue-render.md) | Host | Implementada |
 | 011 | [Datos de ejemplo para la demo](011-datos-demo.md) | Herramienta | Implementada |
 | 012 | [Login, registro y sesión en Angular](012-frontend-sesion.md) | Frontend | Implementada |
+| 013 | [Autenticación de los módulos a través de Tenants](013-modulos-auth-tenants.md) | Fleet, Routes, Incidents, Billing | Implementada |

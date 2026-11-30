@@ -15,6 +15,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\FleetFlow.Modules.Billing.Contracts\FleetFlow.Modules.Billing.Contracts.csproj" />
+    <ProjectReference Include="..\..\Tenants\FleetFlow.Modules.Tenants.Contracts\FleetFlow.Modules.Tenants.Contracts.csproj" />
   </ItemGroup>
 
   <ItemGroup>

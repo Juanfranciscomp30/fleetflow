@@ -3,9 +3,9 @@ using FleetFlow.Modules.Incidents.Application;
 using FleetFlow.Modules.Incidents.Infrastructure;
 using FleetFlow.Modules.Incidents.Infrastructure.Outbox;
 using FleetFlow.Modules.Incidents.Infrastructure.Persistence;
+using FleetFlow.Modules.Tenants.Contracts;
 using FleetFlow.SharedKernel.Modules;
 using FleetFlow.SharedKernel.MultiTenancy;
-using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
@@ -32,8 +32,6 @@ public sealed class IncidentsModule : IModule
 
     public void Register(IServiceCollection services, IConfiguration configuration)
     {
-        services.AddHttpContextAccessor();
-        services.TryAddScoped<ITenantContext, HttpTenantContext>();
         services.TryAddSingleton(TimeProvider.System);
 
         // Reutiliza el NpgsqlDataSource que registra el host (Aspire): una sola configuración de conexión.
@@ -52,23 +50,12 @@ public sealed class IncidentsModule : IModule
         services.AddAuthorizationBuilder()
             .AddPolicy(ReportPolicy, policy => policy
                 .RequireAuthenticatedUser()
-                .RequireRole(IncidentsRoles.Admin, IncidentsRoles.Office, IncidentsRoles.Driver)
-                .RequireAssertion(context => HttpTenantContext.TryGetTenantId(context.User, out _)))
+                .RequireRole(Roles.Admin, Roles.Office, Roles.Driver)
+                .RequireTenant())
             .AddPolicy(ManagePolicy, policy => policy
                 .RequireAuthenticatedUser()
-                .RequireRole(IncidentsRoles.Admin, IncidentsRoles.Office)
-                .RequireAssertion(context => HttpTenantContext.TryGetTenantId(context.User, out _)));
-
-        // Sin un esquema por defecto, un 401/403 se convierte en 500. Si el host aún no tiene JWT, se usa uno que no autentica a nadie.
-        services.AddAuthentication();
-        services.AddOptions<AuthenticationOptions>().PostConfigure(options =>
-        {
-            if (options.DefaultScheme is null && options.DefaultAuthenticateScheme is null && options.DefaultChallengeScheme is null)
-            {
-                options.AddScheme<NoAuthenticationHandler>(NoAuthenticationHandler.SchemeName, displayName: null);
-                options.DefaultScheme = NoAuthenticationHandler.SchemeName;
-            }
-        });
+                .RequireRole(Roles.Admin, Roles.Office)
+                .RequireTenant());
     }
 
     public void MapEndpoints(IEndpointRouteBuilder endpoints)

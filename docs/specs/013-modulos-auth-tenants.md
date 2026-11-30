@@ -1,6 +1,6 @@
 # Spec 013 · Autenticación de los módulos a través de Tenants
 
-- **Estado:** Borrador
+- **Estado:** Implementada
 - **Módulo:** Fleet, Routes, Incidents, Billing (+ `SharedKernel`)
 - **Rama:** feature/modulos-auth-tenants
 - **Tests:** `tests/FleetFlow.ArchitectureTests/AuthenticationRulesTests.cs`, `tests/FleetFlow.IntegrationTests/Modules/RealJwtAccessTests.cs`
