@@ -1,6 +1,6 @@
 # Spec 012 · Login, registro y sesión en Angular
 
-- **Estado:** Borrador
+- **Estado:** Implementada
 - **Módulo:** Frontend (Angular), sobre los endpoints de Tenants (spec 01)
 - **Rama:** feature/frontend-sesion
 - **Tests:** `frontend/src/app/core/*.spec.ts`, `frontend/src/app/auth/**/*.spec.ts`, `frontend/src/app/app.spec.ts`

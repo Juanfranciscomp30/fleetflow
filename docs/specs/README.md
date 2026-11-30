@@ -13,3 +13,4 @@ Copia `_plantilla.md` como `NNN-nombre.md`.
 | 005 | [Incidencias con estados](005-incidencias.md) | Incidents | Implementada |
 | 010 | [Despliegue gratuito en Render](010-despliegue-render.md) | Host | Implementada |
 | 011 | [Datos de ejemplo para la demo](011-datos-demo.md) | Herramienta | Implementada |
+| 012 | [Login, registro y sesión en Angular](012-frontend-sesion.md) | Frontend | Implementada |

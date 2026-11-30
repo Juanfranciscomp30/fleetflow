@@ -1,0 +1,97 @@
+/* Estilos comunes de las pantallas de login y registro (spec 012). */
+.auth-card {
+  max-width: 420px;
+  margin: 48px auto;
+  padding: 32px 24px;
+  background: #fff;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  box-shadow: 0 8px 24px rgb(15 23 42 / 6%);
+}
+
+h1 {
+  margin: 0 0 4px;
+}
+
+.lead {
+  margin: 0 0 24px;
+  color: #4b5563;
+}
+
+form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.875rem;
+}
+
+input {
+  padding: 10px;
+  border: 1px solid #c4c9d0;
+  border-radius: 6px;
+  font: inherit;
+
+  &.ng-invalid.ng-touched {
+    border-color: #c62828;
+  }
+}
+
+.hint {
+  color: #6b7280;
+  font-size: 0.8125rem;
+}
+
+.field-error {
+  color: #c62828;
+  font-size: 0.8125rem;
+}
+
+button {
+  padding: 10px 12px;
+  border: 0;
+  border-radius: 6px;
+  background: #1d4ed8;
+  color: #fff;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+
+  &:disabled {
+    opacity: 0.6;
+    cursor: progress;
+  }
+}
+
+.error,
+.notice {
+  margin: 0 0 16px;
+  padding: 10px 12px;
+  border-radius: 6px;
+}
+
+.error {
+  background: #fee2e2;
+  color: #991b1b;
+}
+
+.notice {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.switch {
+  margin: 24px 0 0;
+  text-align: center;
+  color: #4b5563;
+
+  a {
+    color: #1d4ed8;
+    font-weight: 600;
+  }
+}

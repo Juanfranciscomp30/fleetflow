@@ -38,10 +38,15 @@ export const ROLE_LABELS: Record<Role, string> = {
 
 /** Página de inicio de cada rol: la primera pantalla que puede usar. */
 export function homeFor(role: Role): string {
-  throw new Error('No implementado');
+  return role === 'Driver' ? '/incidencias' : '/flota';
 }
 
 /** Devuelve la URL solo si es una ruta interna de la app; si no, null (evita redirecciones abiertas). */
 export function safeReturnUrl(url: string | null | undefined): string | null {
-  throw new Error('No implementado');
+  if (!url || !url.startsWith('/') || url.startsWith('//') || url.startsWith('/\\')) {
+    return null;
+  }
+
+  // Volver a /login o /registro tras entrar no tiene sentido.
+  return /^\/(login|registro)(?:[/?#]|$)/.test(url) ? null : url;
 }

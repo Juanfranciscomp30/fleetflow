@@ -1,8 +1,17 @@
 <nav class="topbar">
   <strong>FleetFlow</strong>
-  <a routerLink="/flota" routerLinkActive="active">Flota</a>
-  <a routerLink="/incidencias" routerLinkActive="active">Incidencias</a>
-  <a routerLink="/facturas" routerLinkActive="active">Facturas</a>
+  @for (link of links(); track link.path) {
+    <a [routerLink]="link.path" routerLinkActive="active">{{ link.label }}</a>
+  }
+  @if (user(); as user) {
+    <div class="account">
+      <span class="who">
+        <span class="name">{{ user.fullName }}</span>
+        <span class="meta">{{ user.companyName }} · {{ roleLabel() }}</span>
+      </span>
+      <button type="button" (click)="logout()">Cerrar sesión</button>
+    </div>
+  }
 </nav>
 <main>
   <router-outlet />
