@@ -170,6 +170,27 @@ describe('DriverPage (spec 015)', () => {
     expect(button('Iniciar viaje')).toBeDefined();
   });
 
+  it('CA4_si_falla_la_consulta_del_viaje_no_ofrece_iniciar_sino_reintentar', async () => {
+    api.currentTrip.mockReturnValueOnce(throwError(() => new HttpErrorResponse({ status: 500 }))).mockReturnValueOnce(of(trip()));
+    await render();
+
+    expect(button('Iniciar viaje')).toBeUndefined();
+    await click(button('Reintentar'));
+    expect(passenger('Lucía')).toBeTruthy();
+    expect(page.querySelector('[role="alert"]')).toBeNull();
+  });
+
+  it('CA6_si_la_oficina_ya_finalizo_el_viaje_un_409_recarga_y_vuelve_a_iniciar', async () => {
+    api.currentTrip.mockReturnValueOnce(of(trip())).mockReturnValueOnce(of(null));
+    api.finish.mockReturnValue(throwError(() => new HttpErrorResponse({ status: 409, error: { detail: 'El viaje ya está finalizado.' } })));
+    await render();
+
+    await click(button('Finalizar viaje'));
+
+    expect(page.querySelector('.passenger')).toBeNull();
+    expect(button('Iniciar viaje')).toBeDefined();
+  });
+
   it('CA7_un_error_se_muestra_sin_perder_la_lista', async () => {
     api.currentTrip.mockReturnValue(of(trip()));
     api.record.mockReturnValue(
