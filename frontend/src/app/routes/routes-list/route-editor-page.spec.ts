@@ -362,4 +362,46 @@ describe('RouteEditorPage (spec 016, CA-2 a CA-6)', () => {
 
     expect(page.querySelector<HTMLSelectElement>('#vehicle')!.value).toBe('v1');
   });
+
+  it('CA3_mientras_se_guarda_las_paradas_y_el_nombre_no_se_pueden_editar', async () => {
+    api.update.mockReturnValueOnce(new Subject<RouteDetail>());
+    await render('r1');
+
+    button('Guardar')!.click();
+    await settle();
+
+    expect(nameInput().disabled).toBe(true);
+    expect(stop(0).querySelector<HTMLInputElement>('.stop-name')!.disabled).toBe(true);
+    expect(button('Quitar', stop(2))!.disabled).toBe(true);
+  });
+
+  it('CA5_una_lista_de_pasajeros_antigua_no_borra_al_recien_apuntado', async () => {
+    const stale = new Subject<Passenger[]>();
+    api.passengers.mockReturnValueOnce(of(passengers)).mockReturnValueOnce(stale);
+    await render('r1');
+    button('Guardar')!.click(); // recarga los pasajeros (queda pendiente)
+    await settle();
+
+    await type(page.querySelector<HTMLInputElement>('#passenger-name')!, 'Sara');
+    await type(page.querySelector<HTMLSelectElement>('#passenger-stop')!, 's2');
+    button('Apuntar')!.click();
+    await settle();
+    stale.next(passengers);
+    stale.complete();
+    await settle();
+
+    expect(Array.from(page.querySelectorAll('.passenger .name')).map((n) => n.textContent?.trim())).toContain('Sara');
+  });
+
+  it('CA2_renombrar_a_mano_a_Parada_N_no_hace_repetir_el_siguiente', async () => {
+    await render(null);
+    clickMap(40.1, -3.1);
+    await settle();
+    await type(stop(0).querySelector<HTMLInputElement>('.stop-name')!, 'Parada 2');
+    clickMap(40.2, -3.2);
+    await settle();
+
+    const names = stops().map((s) => s.querySelector<HTMLInputElement>('.stop-name')!.value);
+    expect(new Set(names).size).toBe(names.length);
+  });
 });
