@@ -10,6 +10,7 @@ describe('VehiclesPage: avisos (spec 017)', () => {
   const vehicle: Vehicle = { id: 'v1', plate: '1111AAA', brand: 'Mercedes', model: 'Tourismo', seats: 55 };
   let success: ReturnType<typeof vi.fn>;
   let page: HTMLElement;
+  let fixture: ReturnType<typeof TestBed.createComponent<VehiclesPage>>;
 
   beforeEach(async () => {
     success = vi.fn();
@@ -29,7 +30,7 @@ describe('VehiclesPage: avisos (spec 017)', () => {
         { provide: ToastService, useValue: { success, error: vi.fn() } },
       ],
     }).compileComponents();
-    const fixture = TestBed.createComponent(VehiclesPage);
+    fixture = TestBed.createComponent(VehiclesPage);
     page = fixture.nativeElement as HTMLElement;
     await fixture.whenStable();
   });
@@ -56,8 +57,9 @@ describe('VehiclesPage: avisos (spec 017)', () => {
     expect(success).toHaveBeenCalledWith('Vehículo 3333CCC dado de alta.');
   });
 
-  it('CA7_avisa al guardar cambios', () => {
+  it('CA7_avisa al guardar cambios', async () => {
     click('Editar');
+    await fixture.whenStable();
     click('Guardar cambios');
 
     expect(success).toHaveBeenCalledWith('Cambios de 1111AAA guardados.');
