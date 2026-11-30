@@ -45,7 +45,6 @@ public sealed class TrackingTests(RoutesApiFactory factory)
         await TickAsync(trip.StartedAt.AddSeconds(totalSeconds / 2));
         var half = await office.WaitForAsync(trip.Id);
 
-        Assert.Equal(40.4045, half.Latitude, 3);
         Assert.InRange(DistanceMeters(half.Latitude, half.Longitude, 40.4045, -3.7000), 0, 50);
         Assert.Equal("Norte", half.NextStopName);
 
@@ -83,7 +82,8 @@ public sealed class TrackingTests(RoutesApiFactory factory)
         var after = await ActiveTripAsync(_tenantA, trip.Id);
         Assert.NotNull(after.Latitude);
         Assert.NotNull(after.Longitude);
-        Assert.Equal(now, after.PositionAt);
+        // PostgreSQL guarda microsegundos: se compara con 1 ms de margen.
+        Assert.InRange((after.PositionAt!.Value - now).Duration(), TimeSpan.Zero, TimeSpan.FromMilliseconds(1));
     }
 
     [Fact]
@@ -151,6 +151,8 @@ public sealed class TrackingTests(RoutesApiFactory factory)
 
     private async Task<TrackingListener> ConnectAsync(Guid? tenantId, string? role = TestRoles.Office)
     {
+        // El mismo usuario (sub) en todas las peticiones de la conexión: SignalR rechaza con 403 si cambia.
+        var userId = Guid.NewGuid().ToString();
         var connection = new HubConnectionBuilder()
             .WithUrl(new Uri(factory.Server.BaseAddress, TrackingHubContract.Path), options =>
             {
@@ -159,6 +161,7 @@ public sealed class TrackingTests(RoutesApiFactory factory)
                 if (role is not null)
                 {
                     options.Headers[TestAuthHandler.RoleHeader] = role;
+                    options.Headers[TestAuthHandler.UserHeader] = userId;
                 }
 
                 if (tenantId is not null)
