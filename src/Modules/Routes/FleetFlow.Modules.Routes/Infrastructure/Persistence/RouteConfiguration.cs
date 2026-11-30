@@ -16,7 +16,7 @@ internal sealed class RouteConfiguration : IEntityTypeConfiguration<Route>
         builder.Property(r => r.NormalizedName).HasMaxLength(RouteValidator.MaxNameLength).IsRequired();
 
         // Concurrencia optimista con la columna de sistema xmin de PostgreSQL: dos ediciones a la vez → 409.
-        builder.Property<uint>("Version").IsRowVersion();
+        builder.Property(r => r.Version).IsRowVersion();
 
         // Nombre único por empresa entre las rutas activas.
         builder.HasIndex(r => new { r.TenantId, r.NormalizedName })

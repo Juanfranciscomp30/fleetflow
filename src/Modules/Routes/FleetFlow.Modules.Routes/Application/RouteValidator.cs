@@ -25,6 +25,11 @@ internal static class RouteValidator
         if (request.Stops is null || request.Stops.Count < MinStops || request.Stops.Count > MaxStops)
         {
             errors["Stops"] = [$"La ruta necesita entre {MinStops} y {MaxStops} paradas."];
+            if (request.Stops is null || request.Stops.Count > MaxStops)
+            {
+                // Con demasiadas paradas no se validan una a una: la respuesta sería enorme.
+                return errors;
+            }
         }
 
         for (var i = 0; i < (request.Stops?.Count ?? 0); i++)

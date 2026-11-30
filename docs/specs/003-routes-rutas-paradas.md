@@ -35,6 +35,7 @@ Roles: **Admin** y **Office** gestionan las rutas. **Driver** no tiene acceso a 
 | `DriverId` | Guid? | Usuario de Tenants con rol Driver asignado (su `sub`) |
 | `Stops` | lista | Entre 2 y 50 paradas. El orden es el de la lista enviada; el servidor numera `Order` desde 1 |
 | `DeletedAt` | DateTimeOffset? | Baja lógica |
+| `Version` | uint | Versión de la fila (`xmin`). El detalle la devuelve; la edición y la asignación pueden enviarla y, si la ruta cambió desde entonces, reciben 409 |
 
 **Stop** (tabla `route_stops`): `Id` (Guid; al editar, una parada enviada con su `Id` lo conserva para no romper los pasajeros asignados a ella), `Order` (1..n), `Name` (obligatorio, máx. 100), `Latitude` (−90..90), `Longitude` (−180..180),
 `ScheduledTime` (opcional, hora del día).
@@ -64,11 +65,13 @@ Errores: 400 con `ValidationProblemDetails` (claves `Name`, `Stops`, `Stops[i].N
 - Cuando se edita con nombre nuevo y paradas P3, P1 (P2 eliminada)
 - Entonces recibe 200, y el detalle devuelve el nombre nuevo y solo P3 (orden 1) y P1 (orden 2), que conservan su `Id`
 - Y si dos personas editan la misma ruta a la vez, una recibe 200 y la otra 409 (concurrencia optimista), nunca 500
+- Y una edición enviada con una `version` antigua recibe 409 y no pisa el cambio anterior
 
 **CA-5. Baja**
 - Dada una ruta de A
 - Cuando se da de baja
 - Entonces recibe 204, ya no sale en el listado y su detalle da 404
+- Y una baja simultánea a una edición nunca da 500
 
 **CA-6. Nombre único por empresa**
 - Dado que A ya tiene la ruta activa "Colegio – mañana"
@@ -79,6 +82,7 @@ Errores: 400 con `ValidationProblemDetails` (claves `Name`, `Stops`, `Stops[i].N
 - Dada una ruta de A
 - Cuando la oficina le asigna un vehículo y un conductor
 - Entonces recibe 200 con ambos, el detalle y el listado los reflejan, y enviando `null` se quitan
+- Y un Id vacío (`00000000-…`) recibe 400
 
 **CA-8. Aislamiento multiempresa**
 - Dada una ruta de la empresa A

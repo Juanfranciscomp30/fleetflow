@@ -16,7 +16,8 @@ internal sealed class RouteService(RoutesDbContext db, ITenantContext tenantCont
     public async Task<IReadOnlyList<RouteSummaryDto>> ListAsync(CancellationToken ct) =>
         await db.Routes
             .AsNoTracking()
-            .OrderBy(r => r.Name)
+            .OrderBy(r => r.NormalizedName)
+            .ThenBy(r => r.Name)
             .Select(r => new RouteSummaryDto(r.Id, r.Name, r.Stops.Count, r.VehicleId, r.DriverId))
             .ToListAsync(ct);
 
@@ -74,8 +75,7 @@ internal sealed class RouteService(RoutesDbContext db, ITenantContext tenantCont
             db.Entry(stop).State = EntityState.Added;
         }
 
-        // Aunque solo cambien las paradas, se actualiza la fila de la ruta para que xmin detecte ediciones simultáneas.
-        db.Entry(route).Property(r => r.Name).IsModified = true;
+        ExpectVersion(route, request.Version);
 
         return await SaveAsync(route, ct);
     }
@@ -88,7 +88,24 @@ internal sealed class RouteService(RoutesDbContext db, ITenantContext tenantCont
             return RouteResult.NotFound;
         }
 
+        var errors = new Dictionary<string, string[]>();
+        if (request.VehicleId == Guid.Empty)
+        {
+            errors["VehicleId"] = ["El vehículo no puede ser un Id vacío."];
+        }
+
+        if (request.DriverId == Guid.Empty)
+        {
+            errors["DriverId"] = ["El conductor no puede ser un Id vacío."];
+        }
+
+        if (errors.Count > 0)
+        {
+            return RouteResult.Invalid(errors);
+        }
+
         route.Assign(request.VehicleId, request.DriverId);
+        ExpectVersion(route, request.Version);
         return await SaveAsync(route, ct);
     }
 
@@ -101,8 +118,22 @@ internal sealed class RouteService(RoutesDbContext db, ITenantContext tenantCont
         }
 
         route.Delete(timeProvider.GetUtcNow());
-        await db.SaveChangesAsync(ct);
-        return RouteResult.Ok(route.ToDto());
+        return await SaveAsync(route, ct);
+    }
+
+    /// <summary>
+    /// Concurrencia optimista: la fila de la ruta siempre se actualiza (aunque solo cambien paradas o asignación)
+    /// y se compara con la versión que vio el cliente, si la envía. Si no coincide, SaveChanges lanza
+    /// DbUpdateConcurrencyException y se responde 409.
+    /// </summary>
+    private void ExpectVersion(Route route, uint? clientVersion)
+    {
+        var entry = db.Entry(route);
+        entry.Property(r => r.Name).IsModified = true;
+        if (clientVersion is { } version)
+        {
+            entry.Property(r => r.Version).OriginalValue = version;
+        }
     }
 
     private Task<Route?> FindAsync(Guid id, CancellationToken ct) =>
