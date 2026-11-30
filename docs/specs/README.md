@@ -22,3 +22,4 @@ Copia `_plantilla.md` como `NNN-nombre.md`.
 | 016 | [Pantalla de Rutas para la oficina: paradas en el mapa, asignación y pasajeros](016-routes-pantalla-rutas.md) | Routes, Frontend | Implementada |
 | 017 | [Panel de inicio y avisos](017-panel-inicio.md) | Frontend | Implementada |
 | 018 | [Clientes, tarifas y datos fiscales en la web](018-clientes-datos-fiscales.md) | Frontend | Implementada |
+| 019 | [Página de inicio tras el login](019-inicio-tras-login.md) | Frontend | Implementada |

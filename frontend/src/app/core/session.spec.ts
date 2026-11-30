@@ -1,10 +1,10 @@
 import { homeFor, safeReturnUrl } from './session';
 
 describe('session (spec 012)', () => {
-  it('Admin y Office empiezan en Flota; Driver en Incidencias', () => {
-    expect(homeFor('Admin')).toBe('/flota');
-    expect(homeFor('Office')).toBe('/flota');
-    expect(homeFor('Driver')).toBe('/incidencias');
+  it('CA1_Admin y Office empiezan en el panel de inicio; Driver en Mi ruta (spec 019)', () => {
+    expect(homeFor('Admin')).toBe('/inicio');
+    expect(homeFor('Office')).toBe('/inicio');
+    expect(homeFor('Driver')).toBe('/conductor');
   });
 
   it('CA5_solo acepta returnUrl internos', () => {
