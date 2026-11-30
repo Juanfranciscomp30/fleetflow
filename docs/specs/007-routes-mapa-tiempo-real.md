@@ -1,0 +1,80 @@
+# Spec 007 · GPS simulado y mapa de viajes en tiempo real
+
+- **Estado:** Implementada
+- **Módulo:** Routes (+ host y frontend)
+- **Rama:** feature/routes-mapa-vivo
+- **Tests:** `tests/Modules/FleetFlow.Modules.Routes.IntegrationTests/TrackingTests.cs` (CA-1 a CA-6) y `frontend/src/app/routes/live-map/*.spec.ts` (CA-7, CA-8)
+
+## Contexto
+
+La oficina quiere ver en un mapa dónde está cada vehículo que hace un viaje en curso y cuántos pasajeros lleva,
+sin recargar la página. Aún no hay dispositivos GPS reales: un **simulador** mueve cada viaje en curso por las paradas
+de su ruta y publica las posiciones por **SignalR**. Con varias instancias de la API, el **backplane de Redis** hace que
+cada posición llegue a todos los clientes conectados, estén en la instancia que estén. El mapa usa **Leaflet + OpenStreetMap** (gratis).
+
+Roles: **Admin** y **Office** ven el mapa de su empresa. Nunca se reciben posiciones de otra empresa.
+
+## Modelo y endpoints
+
+| Tipo | Ruta | Rol | Descripción |
+|---|---|---|---|
+| GET | /api/routes/trips/active | Admin, Office | (spec 006) ahora incluye la última posición conocida de cada viaje |
+| Hub SignalR | /hubs/tracking | Admin, Office | Envía `PositionUpdated(TripPositionDto)` solo a los usuarios de la empresa del viaje |
+
+**Trip** gana `LastLatitude`, `LastLongitude`, `LastPositionAt` (null hasta la primera posición).
+
+**Simulador** (`BackgroundService`): cada `Routes:Simulation:IntervalSeconds` (3 s por defecto) calcula, para cada viaje en curso de cualquier empresa,
+la posición a lo largo de las paradas en orden (línea recta entre paradas, distancia por Haversine) a `Routes:Simulation:SpeedKmh` (40 km/h
+por defecto) desde `StartedAt`. Al llegar a la última parada se queda en ella. Se desactiva con `Routes:Simulation:Enabled = false`
+(los tests lo desactivan y lanzan cada paso a mano).
+
+**TripPositionDto**: `TripId`, `RouteId`, `RouteName`, `VehicleId`, `Latitude`, `Longitude`, `At`, `PassengersOnBoard`, `NextStopName` (null al final).
+
+**Redis**: si existe la cadena de conexión `redis`, SignalR usa `AddStackExchangeRedis` como backplane.
+
+## Criterios de aceptación
+
+**CA-1. Posición al iniciar**
+- Dado un viaje recién iniciado
+- Cuando el simulador da un paso en el mismo instante del inicio
+- Entonces la posición del viaje es la de la primera parada y la siguiente parada es la segunda
+
+**CA-2. Avance por las paradas**
+- Dada una ruta de dos paradas separadas ~1 km y un viaje en curso a 40 km/h
+- Cuando el simulador da un paso a mitad del tiempo de recorrido
+- Entonces el vehículo está aproximadamente en el punto medio (±50 m)
+- Y pasado el tiempo total está en la última parada, sin siguiente parada
+
+**CA-3. Viajes en curso con posición**
+- Dado un viaje con posición simulada
+- Cuando la oficina pide `/api/routes/trips/active`
+- Entonces cada viaje incluye `latitude`, `longitude` y `positionAt`
+
+**CA-4. Solo viajes en curso**
+- Dado un viaje finalizado
+- Cuando el simulador da un paso
+- Entonces su posición no cambia y no se publica nada para él
+
+**CA-5. Tiempo real por SignalR, aislado por empresa**
+- Dados un usuario de oficina de A y otro de B conectados a `/hubs/tracking`
+- Cuando el simulador mueve un viaje de A
+- Entonces el usuario de A recibe `PositionUpdated` con la posición y los pasajeros a bordo, y el de B no recibe nada
+
+**CA-6. Seguridad del hub**
+- Un usuario sin autenticar, un Driver o un usuario sin empresa no pueden conectarse a `/hubs/tracking`
+
+**CA-7. Mapa en Angular**
+- Dado un usuario de oficina en la pantalla **Mapa**
+- Cuando se carga, entonces pide los viajes en curso y pinta un marcador por viaje con nombre de ruta y pasajeros a bordo
+- Y cuando llega `PositionUpdated`, mueve el marcador de ese viaje (o lo crea si es nuevo) sin recargar
+
+**CA-8. Iniciar y finalizar viajes desde el mapa**
+- Dado el listado de rutas de la empresa en el panel lateral
+- Cuando la oficina pulsa "Iniciar viaje" o "Finalizar"
+- Entonces se llama a `POST /api/routes/{id}/trips` o `POST /api/routes/trips/{id}/finish` y el panel se actualiza
+
+## Fuera de alcance
+
+- GPS real desde el móvil del conductor y trazado por carretera (OSRM): el simulador va en línea recta.
+- Histórico de posiciones (solo se guarda la última).
+- Pantalla de alta de rutas con el mapa y app del conductor para marcar subidas/bajadas (specs propias).
