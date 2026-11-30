@@ -1,4 +1,13 @@
-import { Component, computed, HostListener, inject, signal } from '@angular/core';
+import {
+  Component,
+  computed,
+  effect,
+  ElementRef,
+  HostListener,
+  inject,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { filter, map } from 'rxjs';
@@ -40,6 +49,16 @@ export class App {
 
   protected readonly user = this.auth.user;
   protected readonly menuOpen = signal(false);
+  private readonly menuToggle = viewChild<ElementRef<HTMLButtonElement>>('menuToggle');
+
+  constructor() {
+    // Si la sesión termina por caducidad, 401 u otra pestaña, el cajón no debe reaparecer abierto.
+    effect(() => {
+      if (!this.user()) {
+        this.menuOpen.set(false);
+      }
+    });
+  }
 
   private readonly url = toSignal(
     this.router.events.pipe(
@@ -80,7 +99,16 @@ export class App {
 
   @HostListener('document:keydown.escape')
   protected onEscape(): void {
-    this.closeMenu();
+    if (this.menuOpen()) {
+      this.closeMenu();
+      this.menuToggle()?.nativeElement.focus();
+    }
+  }
+
+  /** El <base href="/"> haría que "#contenido" recargase la app: se mueve el foco a mano. */
+  protected skipToContent(event: Event): void {
+    event.preventDefault();
+    document.getElementById('contenido')?.focus();
   }
 
   protected logout(): void {

@@ -1,7 +1,9 @@
-@if (user(); as user) {
-  <a class="skip-link" href="#contenido">Saltar al contenido</a>
+@if (user()) {
+  <a class="skip-link" href="#contenido" (click)="skipToContent($event)">Saltar al contenido</a>
+}
 
-  <div class="shell">
+<div class="shell" [class.no-shell]="!user()">
+  @if (user(); as user) {
     <nav id="menu-principal" class="sidebar" [class.open]="menuOpen()" aria-label="Menú principal">
       <div class="brand">
         <span class="logo" aria-hidden="true">
@@ -50,10 +52,13 @@
     @if (menuOpen()) {
       <div class="backdrop" (click)="closeMenu()" aria-hidden="true"></div>
     }
+  }
 
-    <div class="main-col">
+  <div class="main-col">
+    @if (user(); as user) {
       <header class="app-header">
         <button
+          #menuToggle
           type="button"
           class="ghost icon-only menu-toggle"
           aria-label="Abrir menú"
@@ -82,14 +87,11 @@
           <app-icon [name]="theme.effective() === 'dark' ? 'sun' : 'moon'" />
         </button>
       </header>
+    }
 
-      <main id="contenido" tabindex="-1">
-        <router-outlet />
-      </main>
-    </div>
+    <!-- Una sola router-outlet: entrar o salir no recrea la pantalla activa. -->
+    <main id="contenido" tabindex="-1">
+      <router-outlet />
+    </main>
   </div>
-} @else {
-  <main id="contenido" tabindex="-1">
-    <router-outlet />
-  </main>
-}
+</div>

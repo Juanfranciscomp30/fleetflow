@@ -22,6 +22,10 @@
   min-height: 100dvh;
 }
 
+.shell.no-shell {
+  grid-template-columns: minmax(0, 1fr);
+}
+
 .sidebar {
   position: sticky;
   top: 0;
