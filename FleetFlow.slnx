@@ -31,4 +31,7 @@
   <Folder Name="/tests/">
     <Project Path="tests/FleetFlow.ArchitectureTests/FleetFlow.ArchitectureTests.csproj" />
   </Folder>
+  <Folder Name="/tests/Modules/">
+    <Project Path="tests/Modules/FleetFlow.Modules.Fleet.IntegrationTests/FleetFlow.Modules.Fleet.IntegrationTests.csproj" />
+  </Folder>
 </Solution>
