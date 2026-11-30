@@ -1,6 +1,6 @@
 # Spec 004 · Facturación mensual con PDF y envío por correo
 
-- **Estado:** Aprobada
+- **Estado:** Implementada
 - **Módulo:** Billing (+ Notifications para el correo)
 - **Rama:** feature/billing-facturacion
 - **Tests:** `tests/Modules/FleetFlow.Modules.Billing.IntegrationTests` (CA-1 a CA-13), `tests/Modules/FleetFlow.Modules.Billing.UnitTests` (cálculo de importes) y `frontend/src/app/billing/invoices/*.spec.ts` (CA-14)
