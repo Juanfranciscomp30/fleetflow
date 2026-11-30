@@ -59,7 +59,7 @@ Pantalla **Mi ruta** (`/conductor`) en el menú del Driver, antes de Incidencias
 **CA-6. Finalizar**
 - Cuando el conductor pulsa "Finalizar viaje" se llama a `POST .../finish` y la pantalla vuelve al botón "Iniciar viaje"
 - Y si al registrar o finalizar la API responde 404 o 409 (la oficina ya lo finalizó o reasignó la ruta), la pantalla vuelve a consultar el viaje en curso
-- Y si responde 404, vuelve a pedir sus rutas: si la ruta ya no es suya, desaparece y no se ofrece "Iniciar viaje"
+- Y si responde 404, vuelve a pedir sus rutas: si la ruta ya no es suya, desaparece y no se ofrece "Iniciar viaje"; si el conductor elige otra ruta mientras tanto, esa respuesta se descarta, y si falla, se quita el viaje y se ofrece "Reintentar"
 - Y mientras vuelve a consultar, los botones del viaje están desactivados
 
 **CA-7. Menú y errores**

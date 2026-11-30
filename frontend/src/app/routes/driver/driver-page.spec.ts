@@ -234,4 +234,39 @@ describe('DriverPage (spec 015)', () => {
     fixture.detectChanges();
     expect(button('Sube', passenger('Mario'))!.disabled).toBe(false);
   });
+
+  it('CA6_tras_un_404_si_el_conductor_elige_otra_ruta_la_recarga_tardia_de_rutas_no_le_mueve', async () => {
+    const route2: RouteDetail = { ...route, id: 'r2', name: 'Trabajadores' };
+    const route3: RouteDetail = { ...route, id: 'r3', name: 'Excursión' };
+    const lateRoutes = new Subject<RouteDetail[]>();
+    api.myRoutes.mockReturnValueOnce(of([route, route2])).mockReturnValueOnce(lateRoutes);
+    api.currentTrip.mockImplementation((id: string) => of(id === 'r1' ? trip() : null));
+    api.record.mockReturnValue(throwError(() => new HttpErrorResponse({ status: 404 })));
+    await render();
+
+    await click(button('Sube', passenger('Lucía')));
+    const option = Array.from(page.querySelectorAll<HTMLButtonElement>('.route-option')).find((b) => b.textContent?.includes('Trabajadores'));
+    await click(option);
+    lateRoutes.next([route3, route2]);
+    lateRoutes.complete();
+    fixture.detectChanges();
+
+    expect(page.querySelector('.route-option.selected')?.textContent).toContain('Trabajadores');
+    expect(button('Iniciar viaje')).toBeDefined();
+  });
+
+  it('CA6_si_tras_un_404_falla_la_recarga_de_rutas_no_deja_el_viaje_y_ofrece_reintentar', async () => {
+    api.myRoutes.mockReturnValueOnce(of([route])).mockReturnValueOnce(throwError(() => new HttpErrorResponse({ status: 0 }))).mockReturnValue(of([]));
+    api.currentTrip.mockReturnValue(of(trip()));
+    api.finish.mockReturnValue(throwError(() => new HttpErrorResponse({ status: 404 })));
+    await render();
+
+    await click(button('Finalizar viaje'));
+
+    expect(page.querySelector('.passenger')).toBeNull();
+    expect(button('Finalizar viaje')).toBeUndefined();
+    await click(button('Reintentar'));
+    expect(api.myRoutes).toHaveBeenCalledTimes(3);
+    expect(page.querySelector('.route-option')).toBeNull();
+  });
 });
