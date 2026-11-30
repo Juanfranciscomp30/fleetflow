@@ -34,11 +34,12 @@ describe('App (spec 012)', () => {
       (b) => b.textContent?.trim() === 'Cerrar sesión',
     );
 
-  it('CA11_Admin ve Inicio, Flota, Mapa en vivo, Incidencias, Facturas, Clientes y Datos fiscales', async () => {
+  it('CA11_Admin ve Inicio, Flota, Rutas, Mapa en vivo, Incidencias, Facturas, Clientes y Datos fiscales', async () => {
     await render('Admin');
     expect(links()).toEqual([
       'Inicio',
       'Flota',
+      'Rutas',
       'Mapa en vivo',
       'Incidencias',
       'Facturas',
@@ -47,11 +48,12 @@ describe('App (spec 012)', () => {
     ]);
   });
 
-  it('CA11_Office ve Inicio, Flota, Mapa en vivo, Incidencias, Facturas, Clientes y Datos fiscales', async () => {
+  it('CA11_Office ve Inicio, Flota, Rutas, Mapa en vivo, Incidencias, Facturas, Clientes y Datos fiscales', async () => {
     await render('Office');
     expect(links()).toEqual([
       'Inicio',
       'Flota',
+      'Rutas',
       'Mapa en vivo',
       'Incidencias',
       'Facturas',
