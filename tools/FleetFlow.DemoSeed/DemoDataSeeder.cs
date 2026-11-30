@@ -5,6 +5,7 @@ using FleetFlow.Modules.Billing.Contracts.Customers;
 using FleetFlow.Modules.Billing.Contracts.Profile;
 using FleetFlow.Modules.Fleet.Contracts.Vehicles;
 using FleetFlow.Modules.Incidents.Contracts;
+using FleetFlow.Modules.Routes.Contracts.Routes;
 using FleetFlow.Modules.Tenants.Contracts;
 
 namespace FleetFlow.DemoSeed;
@@ -43,6 +44,23 @@ public sealed class DemoDataSeeder(HttpClient http, string password)
             "Un alumno de 3.º B dejó la mochila en la fila 6; entregada en secretaría.", [IncidentStatus.InProgress, IncidentStatus.Resolved]),
     ];
 
+    private static readonly (string Name, string Plate, bool WithDriver, SaveStopRequest[] Stops)[] DemoRoutes =
+    [
+        ("Colegio San José – mañana", "1234KLM", true,
+        [
+            new("Plaza del Ayuntamiento", 39.4699, -0.3763, new TimeOnly(7, 45)),
+            new("Av. del Puerto – Ayora", 39.4646, -0.3442, new TimeOnly(7, 55)),
+            new("Benimaclet", 39.4862, -0.3605, new TimeOnly(8, 10)),
+            new("Colegio San José", 39.4780, -0.3990, new TimeOnly(8, 30)),
+        ]),
+        ("Polígono Las Torres – turno de mañana", "5678LMN", false,
+        [
+            new("Estación de Burjassot", 39.5097, -0.4131, new TimeOnly(6, 30)),
+            new("Paterna centro", 39.5027, -0.4406, new TimeOnly(6, 45)),
+            new("Polígono Las Torres", 39.5150, -0.4560, new TimeOnly(7, 0)),
+        ]),
+    ];
+
     private static readonly SaveBillingProfileRequest Profile =
         new(CompanyName, CompanyTaxId, "Av. del Puerto 12, 46024 Valencia", "facturacion@autocaresdemo.es");
 
@@ -61,6 +79,7 @@ public sealed class DemoDataSeeder(HttpClient http, string password)
         await EnsureUsersAsync(cancellationToken);
         var vehicleIds = await EnsureVehiclesAsync(cancellationToken);
         await EnsureIncidentsAsync(vehicleIds, cancellationToken);
+        await EnsureRoutesAsync(vehicleIds, cancellationToken);
         await EnsureBillingAsync(cancellationToken);
     }
 
@@ -129,6 +148,27 @@ public sealed class DemoDataSeeder(HttpClient http, string password)
                 var change = await http.PostAsJsonAsync($"/api/incidents/{created!.Id}/status", new ChangeIncidentStatusRequest(status, "Datos de demo"), ct);
                 await EnsureSuccessAsync(change, $"pasar \"{incident.Title}\" a {status}", ct);
             }
+        }
+    }
+
+    private async Task EnsureRoutesAsync(Dictionary<string, Guid> vehicleIds, CancellationToken ct)
+    {
+        var driverId = (await GetAsync<List<UserResponse>>("/api/users", ct)).Single(u => u.Role == Roles.Driver).Id;
+        var byName = (await GetAsync<List<RouteSummaryDto>>("/api/routes", ct)).ToDictionary(r => r.Name, r => r.Id);
+
+        foreach (var route in DemoRoutes)
+        {
+            if (!byName.TryGetValue(route.Name, out var routeId))
+            {
+                var response = await http.PostAsJsonAsync("/api/routes", new SaveRouteRequest(route.Name, route.Stops), ct);
+                await EnsureSuccessAsync(response, $"crear la ruta {route.Name}", ct);
+                routeId = (await response.Content.ReadFromJsonAsync<RouteDto>(ct))!.Id;
+            }
+
+            // La asignación se reaplica siempre: es idempotente y deja la ruta como en la spec aunque alguien la cambiara.
+            var assignment = new AssignRouteRequest(vehicleIds[route.Plate], route.WithDriver ? driverId : null);
+            var assigned = await http.PutAsJsonAsync($"/api/routes/{routeId}/assignment", assignment, ct);
+            await EnsureSuccessAsync(assigned, $"asignar autocar y conductor a {route.Name}", ct);
         }
     }
 

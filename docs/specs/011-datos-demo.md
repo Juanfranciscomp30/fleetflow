@@ -1,6 +1,6 @@
 # Spec 011 · Datos de ejemplo para la demo
 
-- **Estado:** Aprobada (ampliación con rutas)
+- **Estado:** Implementada
 - **Módulo:** Herramienta `tools/FleetFlow.DemoSeed` (usa la API pública de Tenants, Fleet, Incidents y Billing)
 - **Rama:** feature/demo-datos-ejemplo
 - **Tests:** `tests/FleetFlow.IntegrationTests/DemoSeed`
