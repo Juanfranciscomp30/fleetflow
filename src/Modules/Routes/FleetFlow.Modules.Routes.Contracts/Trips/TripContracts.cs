@@ -1,0 +1,32 @@
+namespace FleetFlow.Modules.Routes.Contracts.Trips;
+
+public static class TripStatuses
+{
+    public const string InProgress = "InProgress";
+    public const string Finished = "Finished";
+}
+
+public static class PassengerTripStates
+{
+    public const string Pending = "Pending";
+    public const string Boarded = "Boarded";
+    public const string Alighted = "Alighted";
+}
+
+/// <summary>Subida o bajada de un pasajero. <paramref name="Kind"/>: <c>Boarded</c> o <c>Alighted</c>.</summary>
+public sealed record RecordBoardingRequest(Guid PassengerId, string? Kind);
+
+public sealed record TripPassengerDto(Guid PassengerId, string FullName, Guid StopId, int StopOrder, string State);
+
+public sealed record TripDto(
+    Guid Id,
+    Guid RouteId,
+    string RouteName,
+    Guid? VehicleId,
+    Guid? DriverId,
+    string Status,
+    DateTimeOffset StartedAt,
+    DateTimeOffset? FinishedAt,
+    IReadOnlyList<TripPassengerDto> Passengers);
+
+public sealed record ActiveTripDto(Guid Id, Guid RouteId, string RouteName, Guid? VehicleId, Guid? DriverId, DateTimeOffset StartedAt, int PassengersOnBoard);
