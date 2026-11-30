@@ -1,0 +1,47 @@
+/* Clientes (spec 018): lo común está en src/styles/_components.scss. */
+.tariffs {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ff-space-3);
+  margin: var(--ff-space-5) 0;
+  padding: var(--ff-space-4);
+  border: 1px dashed var(--ff-border-strong);
+  border-radius: var(--ff-radius-md);
+
+  legend {
+    padding: 0 var(--ff-space-2);
+    font-size: var(--ff-text-sm);
+    font-weight: 650;
+  }
+
+  .add {
+    align-self: flex-start;
+  }
+}
+
+.tariff-row {
+  display: grid;
+  grid-template-columns: minmax(180px, 2fr) repeat(3, minmax(110px, 1fr)) auto;
+  gap: var(--ff-space-3);
+  align-items: end;
+  padding-bottom: var(--ff-space-3);
+  border-bottom: 1px solid var(--ff-border);
+
+  @media (max-width: 760px) {
+    grid-template-columns: 1fr 1fr;
+
+    .grow {
+      grid-column: 1 / -1;
+    }
+  }
+}
+
+table {
+  .name {
+    font-weight: 550;
+  }
+
+  .amount {
+    font-weight: 650;
+  }
+}

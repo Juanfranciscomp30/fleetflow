@@ -37,6 +37,8 @@ const MENU: MenuLink[] = [
     roles: ['Admin', 'Office', 'Driver'],
   },
   { path: '/facturas', label: 'Facturas', icon: 'receipt', roles: ['Admin', 'Office'] },
+  { path: '/clientes', label: 'Clientes', icon: 'users', roles: ['Admin', 'Office'] },
+  { path: '/datos-fiscales', label: 'Datos fiscales', icon: 'shield', roles: ['Admin', 'Office'] },
 ];
 
 /** Estructura de la app (spec 014): barra lateral + cabecera con sesión; pantalla completa sin ella. */

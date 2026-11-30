@@ -1,0 +1,16 @@
+/* Datos fiscales (spec 018). */
+.narrow {
+  max-width: 760px;
+}
+
+.notice.info {
+  border-color: color-mix(in srgb, var(--ff-info-text) 25%, transparent);
+  background: var(--ff-info-bg);
+  color: var(--ff-info-text);
+}
+
+input:disabled {
+  background: var(--ff-surface-2);
+  color: var(--ff-text);
+  cursor: not-allowed;
+}

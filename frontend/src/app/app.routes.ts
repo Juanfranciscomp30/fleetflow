@@ -62,5 +62,19 @@ export const routes: Routes = [
     data: { roles: ['Driver'] },
     loadComponent: () => import('./routes/driver/driver-page').then((m) => m.DriverPage),
   },
+  {
+    path: 'clientes',
+    title: 'Clientes · FleetFlow',
+    canActivate: [authGuard],
+    data: { roles: OFFICE },
+    loadComponent: () => import('./billing/customers/customers-page').then((m) => m.CustomersPage),
+  },
+  {
+    path: 'datos-fiscales',
+    title: 'Datos fiscales · FleetFlow',
+    canActivate: [authGuard],
+    data: { roles: OFFICE },
+    loadComponent: () => import('./billing/profile/profile-page').then((m) => m.ProfilePage),
+  },
   { path: '**', redirectTo: '' },
 ];
