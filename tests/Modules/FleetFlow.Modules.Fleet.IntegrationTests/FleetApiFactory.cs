@@ -29,6 +29,8 @@ public sealed class FleetApiFactory : WebApplicationFactory<Program>, IAsyncLife
         builder.UseSetting("ConnectionStrings:fleetflowdb", _postgres.GetConnectionString());
         // Redis no se usa en estos tests; abortConnect=false evita que falle el arranque.
         builder.UseSetting("ConnectionStrings:redis", "localhost:6379,abortConnect=false");
+        // La API exige clave JWT al arrancar desde que se fusionó Tenants (aquí solo la usa Testing:RealAuth).
+        builder.UseSetting("Jwt:SigningKey", "clave-de-test-con-al-menos-32-bytes-ok");
 
         builder.ConfigureServices((context, services) =>
         {

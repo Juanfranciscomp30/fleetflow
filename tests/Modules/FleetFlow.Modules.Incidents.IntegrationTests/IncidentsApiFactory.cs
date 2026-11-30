@@ -35,6 +35,8 @@ public sealed class IncidentsApiFactory : WebApplicationFactory<Program>, IAsync
         builder.UseEnvironment("Testing");
         builder.UseSetting("ConnectionStrings:fleetflowdb", _postgres.GetConnectionString());
         builder.UseSetting("ConnectionStrings:redis", "localhost:6379,abortConnect=false");
+        // La API exige clave JWT al arrancar desde que se fusionó Tenants.
+        builder.UseSetting("Jwt:SigningKey", "clave-de-test-con-al-menos-32-bytes-ok");
         // El Outbox revisa la tabla cada 200 ms para que los tests no esperen.
         builder.UseSetting("Incidents:Outbox:PollIntervalMilliseconds", "200");
 

@@ -1,5 +1,6 @@
 using FleetFlow.Api;
 using FleetFlow.Api.Hosting;
+using FleetFlow.SharedKernel.MultiTenancy;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -16,15 +17,23 @@ builder.AddRedisClient(connectionName: "redis");
 builder.Services.AddOpenApi();
 builder.Services.AddProblemDetails();
 
+// Empresa de la petición (claim tenant_id del JWT) e interceptor de TenantId para los DbContext.
+builder.Services.AddTenantContext();
+
 // Jobs en segundo plano (Hangfire sobre PostgreSQL). Los módulos registran sus jobs recurrentes.
 builder.Services.AddFleetFlowBackgroundJobs();
 
-// Cada módulo registra sus propios servicios.
+// Cada módulo registra sus propios servicios (Tenants añade la autenticación JWT).
 builder.Services.AddFleetFlowModules(builder.Configuration);
 
 var app = builder.Build();
 
 app.UseExceptionHandler();
+// Los 4xx sin cuerpo (401, 403, 404...) también salen como ProblemDetails.
+app.UseStatusCodePages();
+
+app.UseAuthentication();
+app.UseAuthorization();
 
 // Frontend Angular (wwwroot) servido por la propia API (spec 010).
 app.UseFrontendStaticFiles();
@@ -46,7 +55,10 @@ app.MapFleetFlowModules();
 // Rutas de Angular → index.html; /api inexistente → 404.
 app.MapFrontendFallback();
 
-app.Run();
+// Arranque de cada módulo (migraciones).
+await app.InitializeFleetFlowModulesAsync();
+
+await app.RunAsync();
 
 // Expuesto para WebApplicationFactory en los tests de integración.
 public partial class Program;

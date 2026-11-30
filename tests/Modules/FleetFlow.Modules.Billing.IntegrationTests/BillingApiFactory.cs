@@ -37,6 +37,8 @@ public sealed class BillingApiFactory : WebApplicationFactory<Program>, IAsyncLi
         builder.UseEnvironment("Testing");
         builder.UseSetting("ConnectionStrings:fleetflowdb", _postgres.GetConnectionString());
         builder.UseSetting("ConnectionStrings:redis", "localhost:6379,abortConnect=false");
+        // La API exige clave JWT al arrancar desde que se fusionó Tenants.
+        builder.UseSetting("Jwt:SigningKey", "clave-de-test-con-al-menos-32-bytes-ok");
         builder.UseSetting("Smtp:Host", "127.0.0.1");
         builder.UseSetting("Smtp:Port", Smtp.Port.ToString(System.Globalization.CultureInfo.InvariantCulture));
         builder.UseSetting("Smtp:From", "facturacion@fleetflow.test");
