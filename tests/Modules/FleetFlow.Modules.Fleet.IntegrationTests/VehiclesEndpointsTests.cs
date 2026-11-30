@@ -202,7 +202,7 @@ public sealed class VehiclesEndpointsTests(FleetApiFactory factory)
     [MemberData(nameof(AllEndpoints))]
     public async Task CA11_rol_conductor_devuelve_403(string method, string url)
     {
-        var response = await SendAsync(factory.CreateClientFor(_tenantA, role: "conductor"), method, url);
+        var response = await SendAsync(factory.CreateClientFor(_tenantA, role: TestRoles.Driver), method, url);
 
         Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
     }
@@ -211,7 +211,7 @@ public sealed class VehiclesEndpointsTests(FleetApiFactory factory)
     [MemberData(nameof(AllEndpoints))]
     public async Task CA11_usuario_sin_tenant_id_devuelve_403(string method, string url)
     {
-        var response = await SendAsync(factory.CreateClientFor(tenantId: null, role: "admin"), method, url);
+        var response = await SendAsync(factory.CreateClientFor(tenantId: null, role: TestRoles.Admin), method, url);
 
         Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
     }
@@ -219,7 +219,7 @@ public sealed class VehiclesEndpointsTests(FleetApiFactory factory)
     [Fact]
     public async Task CA11_rol_admin_tiene_acceso()
     {
-        var response = await factory.CreateClientFor(_tenantA, role: "admin").GetAsync(Url);
+        var response = await factory.CreateClientFor(_tenantA, role: TestRoles.Admin).GetAsync(Url);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
     }

@@ -43,7 +43,7 @@ public sealed class FleetModule : IModule
         services.AddAuthorizationBuilder()
             .AddPolicy(ManageFleetPolicy, policy => policy
                 .RequireAuthenticatedUser()
-                .RequireRole("admin", "oficina")
+                .RequireRole(FleetRoles.Admin, FleetRoles.Office)
                 .RequireClaim(HttpTenantContext.ClaimType));
     }
 

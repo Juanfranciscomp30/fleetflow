@@ -45,7 +45,7 @@ public sealed class FleetApiFactory : WebApplicationFactory<Program>, IAsyncLife
     }
 
     /// <summary>Cliente HTTP autenticado como un usuario de <paramref name="tenantId"/> con el rol dado.</summary>
-    public HttpClient CreateClientFor(Guid? tenantId, string role = "oficina")
+    public HttpClient CreateClientFor(Guid? tenantId, string role = TestRoles.Office)
     {
         var client = CreateClient();
         client.DefaultRequestHeaders.Add(TestAuthHandler.RoleHeader, role);
