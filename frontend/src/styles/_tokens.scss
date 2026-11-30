@@ -1,0 +1,139 @@
+/*
+ * Tokens de diseño de FleetFlow (spec 014).
+ * Paleta propia: primario petróleo + acento ámbar "autobús escolar" sobre neutros gris verdoso.
+ * Los pares texto/fondo se comprueban con WCAG AA en src/app/design/tokens.spec.ts:
+ * si cambias un color, ejecuta `npm test`.
+ */
+
+:root {
+  color-scheme: light;
+
+  /* Neutros */
+  --ff-bg: #f4f7f7;
+  --ff-surface: #ffffff;
+  --ff-surface-2: #eef3f3;
+  --ff-text: #0f1b1d;
+  --ff-text-muted: #55666a;
+  --ff-border: #dfe6e7;
+  --ff-border-strong: #7b8c8f;
+
+  /* Marca */
+  --ff-primary: #0f766e;
+  --ff-primary-hover: #0b5e57;
+  --ff-on-primary: #ffffff;
+  --ff-primary-soft: #e3f3f1;
+  --ff-primary-text: #0c6a62;
+  --ff-accent: #f59e0b;
+  --ff-on-accent: #1f1300;
+
+  /* Estados */
+  --ff-success-bg: #dcf5e6;
+  --ff-success-text: #14643a;
+  --ff-warning-bg: #fdf0d3;
+  --ff-warning-text: #874607;
+  --ff-danger: #c42b2b;
+  --ff-danger-bg: #fde6e6;
+  --ff-danger-text: #a51d1d;
+  --ff-info-bg: #e1eefb;
+  --ff-info-text: #1a5895;
+  --ff-neutral-bg: #e9eef0;
+  --ff-neutral-text: #44545a;
+
+  /* Barra lateral */
+  --ff-sidebar-bg: #0b2327;
+  --ff-sidebar-text: #e6efef;
+  --ff-sidebar-muted: #93abae;
+  --ff-sidebar-active-bg: #173b40;
+
+  --ff-focus: #0f766e;
+
+  /* Sombras */
+  --ff-shadow-sm: 0 1px 2px rgb(15 27 29 / 6%);
+  --ff-shadow-md: 0 4px 12px rgb(15 27 29 / 8%), 0 1px 3px rgb(15 27 29 / 6%);
+  --ff-shadow-lg: 0 20px 48px rgb(15 27 29 / 14%);
+
+  /* Tipografía */
+  --ff-font: 'Inter Variable', 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --ff-font-mono: ui-monospace, 'SFMono-Regular', 'Cascadia Mono', Menlo, monospace;
+  --ff-text-xs: 0.75rem;
+  --ff-text-sm: 0.875rem;
+  --ff-text-md: 1rem;
+  --ff-text-lg: 1.125rem;
+  --ff-text-xl: 1.5rem;
+  --ff-text-2xl: 1.875rem;
+
+  /* Espaciado (escala de 4 px) */
+  --ff-space-1: 4px;
+  --ff-space-2: 8px;
+  --ff-space-3: 12px;
+  --ff-space-4: 16px;
+  --ff-space-5: 20px;
+  --ff-space-6: 24px;
+  --ff-space-8: 32px;
+  --ff-space-10: 40px;
+
+  /* Forma */
+  --ff-radius-sm: 6px;
+  --ff-radius-md: 10px;
+  --ff-radius-lg: 14px;
+  --ff-radius-full: 999px;
+
+  /* Layout */
+  --ff-sidebar-w: 248px;
+  --ff-header-h: 64px;
+  --ff-content-max: 1200px;
+  --ff-transition: 160ms ease;
+}
+
+@mixin dark-tokens {
+  --ff-bg: #0a1416;
+  --ff-surface: #111d20;
+  --ff-surface-2: #172729;
+  --ff-text: #e5eeef;
+  --ff-text-muted: #9cb0b3;
+  --ff-border: #223538;
+  --ff-border-strong: #62797d;
+  --ff-primary: #2db3a3;
+  --ff-primary-hover: #4cc7b8;
+  --ff-on-primary: #03201d;
+  --ff-primary-soft: #113633;
+  --ff-primary-text: #5fd0c2;
+  --ff-accent: #fbbf24;
+  --ff-on-accent: #1f1300;
+  --ff-success-bg: #12321f;
+  --ff-success-text: #7fe0a7;
+  --ff-warning-bg: #3a2a0c;
+  --ff-warning-text: #f8c96b;
+  --ff-danger: #f87171;
+  --ff-danger-bg: #3d1618;
+  --ff-danger-text: #fca5a5;
+  --ff-info-bg: #0f2a44;
+  --ff-info-text: #93c5fd;
+  --ff-neutral-bg: #1e2d30;
+  --ff-neutral-text: #b6c6c8;
+  --ff-sidebar-bg: #071012;
+  --ff-sidebar-text: #e5eeef;
+  --ff-sidebar-muted: #8ea5a8;
+  --ff-sidebar-active-bg: #15302f;
+  --ff-focus: #5fd0c2;
+}
+
+@mixin dark-extras {
+  color-scheme: dark;
+  --ff-shadow-sm: 0 1px 2px rgb(0 0 0 / 40%);
+  --ff-shadow-md: 0 4px 14px rgb(0 0 0 / 45%);
+  --ff-shadow-lg: 0 20px 48px rgb(0 0 0 / 55%);
+}
+
+/* Modo oscuro: sigue al sistema salvo que el usuario fije el claro; o se fuerza con data-theme="dark". */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    @include dark-tokens;
+    @include dark-extras;
+  }
+}
+
+:root[data-theme='dark'] {
+  @include dark-tokens;
+  @include dark-extras;
+}
