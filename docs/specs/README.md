@@ -7,4 +7,4 @@ Copia `_plantilla.md` como `NNN-nombre.md`.
 |---|---|---|---|
 | 000 | [Reglas de dependencia del monolito modular](000-arquitectura-modular.md) | Todos | Implementada |
 | 002 | [CRUD de vehículos por empresa](002-fleet-vehiculos.md) | Fleet | Implementada |
-| 010 | [Despliegue gratuito en Render](010-despliegue-render.md) | Host | Aprobada |
+| 010 | [Despliegue gratuito en Render](010-despliegue-render.md) | Host | Implementada |

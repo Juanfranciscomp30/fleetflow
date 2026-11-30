@@ -1,6 +1,6 @@
 # Spec 010 · Despliegue gratuito en Render
 
-- **Estado:** Aprobada
+- **Estado:** Implementada
 - **Módulo:** Host (FleetFlow.Api) e infraestructura
 - **Rama:** feature/despliegue-render
 - **Tests:** `tests/FleetFlow.Api.Tests`
