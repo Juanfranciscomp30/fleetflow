@@ -31,7 +31,7 @@ public sealed class DemoSeedTests(FleetFlowApiFactory factory) : IClassFixture<F
 
         var users = await client.GetFromJsonAsync<List<JsonElement>>("/api/users");
 
-        Assert.Equal(["Admin", "Driver", "Office"], users!.Select(u => u.GetProperty("role").GetString()).Order().ToArray());
+        Assert.Equal(["Admin", "Driver", "Office"], users!.Select(u => u.GetProperty("role").GetString()!).Order().ToArray());
     }
 
     [Fact]
