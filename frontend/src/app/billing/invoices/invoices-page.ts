@@ -49,6 +49,7 @@ export class InvoicesPage implements OnInit, OnDestroy {
   protected load(): void {
     this.loading.set(true);
     this.failed.set(false);
+    this.error.set(null);
     this.listing?.unsubscribe();
     this.listing = this.service.list(this.period() ?? undefined).subscribe({
       next: (invoices) => {

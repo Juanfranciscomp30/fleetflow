@@ -1,0 +1,178 @@
+<section class="page">
+  <header class="page-header">
+    <div>
+      <h1>Clientes</h1>
+      <p class="lead">Colegios, empresas y ayuntamientos a los que facturas, con sus tarifas.</p>
+    </div>
+  </header>
+
+  @if (!loading() && !failed() && customers().length > 0) {
+    <div class="stats">
+      <div class="card stat">
+        <span class="stat-icon"><app-icon name="users" /></span>
+        <span class="stat-value">{{ customers().length }}</span>
+        <span class="stat-label">Clientes</span>
+      </div>
+      <div class="card stat" data-tone="info">
+        <span class="stat-icon"><app-icon name="euro" /></span>
+        <span class="stat-value">{{ money(totalMonthly()) }}</span>
+        <span class="stat-label">Facturación mensual estimada</span>
+      </div>
+    </div>
+  }
+
+  @if (error(); as message) {
+    <p class="error" role="alert">{{ message }}</p>
+  }
+
+  <div class="card card-body">
+    <h2 class="card-title">
+      <app-icon [name]="editing() ? 'edit' : 'plus'" />
+      {{ editing() ? 'Editar ' + editing()!.name : 'Nuevo cliente' }}
+    </h2>
+    <form [formGroup]="form" (ngSubmit)="save()" aria-label="Datos del cliente" novalidate>
+      <div class="form-grid">
+        <label class="wide">
+          Nombre
+          <input formControlName="name" name="name" placeholder="Colegio Sol de Valencia" />
+        </label>
+        <label>
+          CIF
+          <input formControlName="taxId" name="taxId" placeholder="Opcional" />
+        </label>
+        <label>
+          Email de facturación
+          <input formControlName="email" name="email" type="email" placeholder="admin@cliente.es" />
+          @if (form.controls.email.touched && form.controls.email.invalid) {
+            <span class="field-error">Escribe un email válido: ahí se envían las facturas.</span>
+          }
+        </label>
+        <label class="full">
+          Dirección
+          <input formControlName="address" name="address" placeholder="Opcional" />
+        </label>
+      </div>
+
+      <fieldset class="tariffs">
+        <legend>Tarifas</legend>
+        @if (tariffs.length === 0) {
+          <p class="hint">
+            Sin tarifas: el cliente no generará factura hasta que tenga al menos una.
+          </p>
+        }
+        @for (tariff of tariffs.controls; track tariff; let i = $index) {
+          <div class="tariff-row" [formGroup]="tariff">
+            <label class="grow">
+              Descripción
+              <input
+                formControlName="description"
+                [name]="'tariffDescription-' + i"
+                placeholder="Ruta escolar mañana"
+              />
+            </label>
+            <label>
+              Cuota mensual (€)
+              <input
+                formControlName="monthlyFee"
+                [name]="'tariffMonthlyFee-' + i"
+                type="number"
+                min="0"
+                step="0.01"
+              />
+            </label>
+            <label>
+              € por pasajero
+              <input
+                formControlName="pricePerPassenger"
+                [name]="'tariffPricePerPassenger-' + i"
+                type="number"
+                min="0"
+                step="0.01"
+              />
+            </label>
+            <label>
+              Pasajeros
+              <input
+                formControlName="passengers"
+                [name]="'tariffPassengers-' + i"
+                type="number"
+                min="0"
+                step="1"
+              />
+            </label>
+            <button type="button" class="ghost sm" (click)="removeTariff(i)">
+              <app-icon name="trash" [size]="16" />Quitar
+            </button>
+          </div>
+        }
+        <button type="button" class="secondary sm add" (click)="addTariff()">
+          <app-icon name="plus" [size]="16" />Añadir tarifa
+        </button>
+      </fieldset>
+
+      <div class="form-actions">
+        <button type="submit" [disabled]="saving()">Guardar cliente</button>
+        @if (editing()) {
+          <button type="button" class="secondary" (click)="cancel()">Cancelar</button>
+        }
+      </div>
+    </form>
+  </div>
+
+  <div class="card table-card">
+    @if (loading()) {
+      <div class="skeleton" role="status">
+        <span class="visually-hidden">Cargando…</span>
+        <span class="bar"></span><span class="bar"></span><span class="bar"></span>
+      </div>
+    } @else if (failed()) {
+      <div class="empty-state">
+        <span class="empty-icon"><app-icon name="alert" [size]="28" /></span>
+        <h2>No se ha podido cargar</h2>
+        <p>Revisa la conexión y vuelve a intentarlo.</p>
+        <button type="button" class="secondary" (click)="load()">Reintentar</button>
+      </div>
+    } @else if (customers().length === 0) {
+      <div class="empty-state">
+        <span class="empty-icon"><app-icon name="users" [size]="28" /></span>
+        <h2>Todavía no hay clientes</h2>
+        <p>
+          Da de alta a quién das servicio y con qué tarifas: sin clientes no hay nada que facturar.
+        </p>
+      </div>
+    } @else {
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Cliente</th>
+              <th scope="col">CIF</th>
+              <th scope="col">Email</th>
+              <th scope="col" class="num">Tarifas</th>
+              <th scope="col" class="num">Al mes, sin IVA</th>
+              <th scope="col"><span class="visually-hidden">Acciones</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (customer of customers(); track customer.id) {
+              <tr>
+                <td class="name">{{ customer.name }}</td>
+                <td class="mono muted">{{ customer.taxId ?? '—' }}</td>
+                <td class="muted">{{ customer.email }}</td>
+                <td class="num">{{ customer.tariffs.length }}</td>
+                <td class="num amount">{{ money(monthly(customer)) }}</td>
+                <td>
+                  <div class="row-actions">
+                    <button type="button" class="secondary sm" (click)="edit(customer)">
+                      <app-icon name="edit" [size]="16" />Editar
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </div>
+</section>

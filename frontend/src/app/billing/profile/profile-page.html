@@ -1,0 +1,70 @@
+<section class="page narrow">
+  <header class="page-header">
+    <div>
+      <h1>Datos fiscales</h1>
+      <p class="lead">Así aparece tu empresa como emisora en cada factura.</p>
+    </div>
+  </header>
+
+  @if (missing()) {
+    <p class="notice warning" role="status">
+      <app-icon name="alert" [size]="18" />Completa los datos fiscales para poder facturar.
+    </p>
+  }
+  @if (!canEdit()) {
+    <p class="notice info">
+      <app-icon name="shield" [size]="18" />Solo un administrador puede cambiarlos.
+    </p>
+  }
+  @if (error(); as message) {
+    <p class="error" role="alert">
+      {{ message }}
+      @if (failed()) {
+        <button type="button" class="secondary sm" (click)="load()">Reintentar</button>
+      }
+    </p>
+  }
+
+  <div class="card card-body">
+    @if (loading()) {
+      <div class="skeleton" role="status">
+        <span class="visually-hidden">Cargando…</span>
+        <span class="bar"></span><span class="bar"></span><span class="bar"></span>
+      </div>
+    } @else {
+      <form
+        [formGroup]="form"
+        (ngSubmit)="save()"
+        class="form-grid"
+        aria-label="Datos fiscales"
+        novalidate
+      >
+        <label class="full">
+          Razón social
+          <input formControlName="legalName" name="legalName" placeholder="Autocares Demo S.L." />
+        </label>
+        <label>
+          CIF
+          <input formControlName="taxId" name="taxId" placeholder="B12345678" />
+        </label>
+        <label>
+          Email de facturación
+          <input formControlName="email" name="email" type="email" placeholder="Opcional" />
+        </label>
+        <label class="full">
+          Dirección fiscal
+          <input
+            formControlName="address"
+            name="address"
+            placeholder="Calle, número, CP y ciudad"
+          />
+        </label>
+        @if (canEdit()) {
+          <div class="form-actions full">
+            <button type="submit" [disabled]="saving() || failed()">Guardar datos fiscales</button>
+          </div>
+        }
+      </form>
+    }
+  </div>
+</section>

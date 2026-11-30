@@ -27,18 +27,37 @@ describe('App (spec 012)', () => {
     await fixture.whenStable();
   }
 
-  const links = () => Array.from(page.querySelectorAll('nav a[href]')).map((a) => a.textContent?.trim());
+  const links = () =>
+    Array.from(page.querySelectorAll('nav a[href]')).map((a) => a.textContent?.trim());
   const logoutButton = () =>
-    Array.from(page.querySelectorAll('button')).find((b) => b.textContent?.trim() === 'Cerrar sesión');
+    Array.from(page.querySelectorAll('button')).find(
+      (b) => b.textContent?.trim() === 'Cerrar sesión',
+    );
 
-  it('CA11_Admin ve Inicio, Flota, Mapa en vivo, Incidencias y Facturas', async () => {
+  it('CA11_Admin ve Inicio, Flota, Mapa en vivo, Incidencias, Facturas, Clientes y Datos fiscales', async () => {
     await render('Admin');
-    expect(links()).toEqual(['Inicio', 'Flota', 'Mapa en vivo', 'Incidencias', 'Facturas']);
+    expect(links()).toEqual([
+      'Inicio',
+      'Flota',
+      'Mapa en vivo',
+      'Incidencias',
+      'Facturas',
+      'Clientes',
+      'Datos fiscales',
+    ]);
   });
 
-  it('CA11_Office ve Inicio, Flota, Mapa en vivo, Incidencias y Facturas', async () => {
+  it('CA11_Office ve Inicio, Flota, Mapa en vivo, Incidencias, Facturas, Clientes y Datos fiscales', async () => {
     await render('Office');
-    expect(links()).toEqual(['Inicio', 'Flota', 'Mapa en vivo', 'Incidencias', 'Facturas']);
+    expect(links()).toEqual([
+      'Inicio',
+      'Flota',
+      'Mapa en vivo',
+      'Incidencias',
+      'Facturas',
+      'Clientes',
+      'Datos fiscales',
+    ]);
   });
 
   it('CA11_Driver ve Mi ruta e Incidencias, con su nombre, empresa y rol en español', async () => {

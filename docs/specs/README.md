@@ -20,3 +20,4 @@ Copia `_plantilla.md` como `NNN-nombre.md`.
 | 014 | [Sistema de diseño e interfaz](014-diseno-interfaz.md) | Frontend | Implementada |
 | 015 | [Pantalla del conductor: mi ruta, viaje y subidas/bajadas](015-routes-pantalla-conductor.md) | Routes, Frontend | Implementada |
 | 017 | [Panel de inicio y avisos](017-panel-inicio.md) | Frontend | Implementada |
+| 018 | [Clientes, tarifas y datos fiscales en la web](018-clientes-datos-fiscales.md) | Frontend | Implementada |
