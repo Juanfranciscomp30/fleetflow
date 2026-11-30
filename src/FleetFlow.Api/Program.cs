@@ -12,6 +12,9 @@ builder.AddRedisClient(connectionName: "redis");
 builder.Services.AddOpenApi();
 builder.Services.AddProblemDetails();
 
+// Jobs en segundo plano (Hangfire sobre PostgreSQL). Los módulos registran sus jobs recurrentes.
+builder.Services.AddFleetFlowBackgroundJobs();
+
 // Cada módulo registra sus propios servicios.
 builder.Services.AddFleetFlowModules(builder.Configuration);
 
@@ -26,6 +29,9 @@ if (app.Environment.IsDevelopment())
 
 // /health (readiness) y /alive (liveness).
 app.MapDefaultEndpoints();
+
+// Panel de Hangfire (solo Development).
+app.MapFleetFlowJobsDashboard();
 
 // Cada módulo expone sus endpoints bajo /api/{modulo}.
 app.MapFleetFlowModules();
