@@ -1,6 +1,6 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, inject, OnInit, signal } from '@angular/core';
-import { Observable } from 'rxjs';
+import { Observable, Subscription } from 'rxjs';
 import { Icon } from '../../design/icon';
 import { RouteDetail } from '../live-map/tracking.models';
 import { DriverTripsService } from './driver-trips.service';
@@ -30,7 +30,10 @@ export class DriverPage implements OnInit {
   protected readonly selectedId = signal<string | null>(null);
   protected readonly trip = signal<Trip | null>(null);
   protected readonly loading = signal(true);
+  /** Consultando el viaje en curso de la ruta elegida: sin botón de iniciar hasta saberlo. */
+  protected readonly loadingTrip = signal(false);
   protected readonly busy = signal(false);
+  private tripRequest?: Subscription;
   protected readonly error = signal<string | null>(null);
 
   protected readonly selected = computed(() => this.routes().find((r) => r.id === this.selectedId()) ?? null);
@@ -73,16 +76,14 @@ export class DriverPage implements OnInit {
     this.selectedId.set(route.id);
     this.trip.set(null);
     this.error.set(null);
-    this.api.currentTrip(route.id).subscribe({
-      next: (trip) => this.trip.set(trip),
-      error: (err: unknown) => this.error.set(describe(err)),
-    });
+    this.loadCurrent(route.id);
   }
 
   protected start(): void {
     const route = this.selected();
     if (route) {
-      this.run(this.api.start(route.id));
+      // 409: otro (la oficina u otro dispositivo) ya inició el viaje; se muestra ese.
+      this.run(this.api.start(route.id), (err) => err instanceof HttpErrorResponse && err.status === 409 && this.loadCurrent(route.id));
     }
   }
 
@@ -108,17 +109,42 @@ export class DriverPage implements OnInit {
     return state in STATE_TONES ? STATE_TONES[state] : 'info';
   }
 
-  private run(call: Observable<Trip>): void {
+  /** Pide el viaje en curso; una respuesta de una ruta que ya no está elegida se descarta. */
+  private loadCurrent(routeId: string): true {
+    this.tripRequest?.unsubscribe();
+    this.loadingTrip.set(true);
+    this.tripRequest = this.api.currentTrip(routeId).subscribe({
+      next: (trip) => {
+        if (this.selectedId() === routeId) {
+          this.trip.set(trip);
+          this.loadingTrip.set(false);
+        }
+      },
+      error: (err: unknown) => {
+        if (this.selectedId() === routeId) {
+          this.error.set(describe(err));
+          this.loadingTrip.set(false);
+        }
+      },
+    });
+    return true;
+  }
+
+  private run(call: Observable<Trip>, onError?: (err: unknown) => unknown): void {
+    const routeId = this.selectedId();
     this.busy.set(true);
     this.error.set(null);
     call.subscribe({
       next: (trip) => {
-        this.trip.set(trip.status === 'InProgress' ? trip : null);
+        if (this.selectedId() === routeId) {
+          this.trip.set(trip.status === 'InProgress' ? trip : null);
+        }
         this.busy.set(false);
       },
       error: (err: unknown) => {
         this.error.set(describe(err));
         this.busy.set(false);
+        onError?.(err);
       },
     });
   }
@@ -132,6 +158,12 @@ function describe(err: unknown): string {
     }
     if (err.status === 404) {
       return 'La ruta o el viaje ya no están asignados a ti.';
+    }
+    if (err.status === 401 || err.status === 403) {
+      return 'No tienes permiso para esta pantalla. Inicia sesión como conductor.';
+    }
+    if (err.status !== 0) {
+      return 'La API ha respondido con un error. Inténtalo de nuevo en unos segundos.';
     }
   }
   return 'No se ha podido contactar con la API. Inténtalo de nuevo.';

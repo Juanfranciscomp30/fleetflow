@@ -52,7 +52,7 @@ export const routes: Routes = [
     path: 'conductor',
     title: 'Mi ruta · FleetFlow',
     canActivate: [authGuard],
-    data: { roles: EVERYONE },
+    data: { roles: ['Driver'] },
     loadComponent: () => import('./routes/driver/driver-page').then((m) => m.DriverPage),
   },
   { path: '**', redirectTo: '' },

@@ -28,6 +28,7 @@
           role="listitem"
           class="route-option secondary"
           [class.selected]="route.id === selectedId()"
+          [disabled]="busy()"
           [attr.aria-pressed]="route.id === selectedId()"
           (click)="select(route)"
         >
@@ -71,7 +72,7 @@
           <button type="button" class="danger" [disabled]="busy()" (click)="finish()">Finalizar viaje</button>
         </div>
       </div>
-    } @else {
+    } @else if (!loadingTrip()) {
       <div class="card card-body start">
         <p>{{ route.name }} · {{ route.stops.length }} paradas. No hay ningún viaje en curso.</p>
         <button type="button" [disabled]="busy()" (click)="start()">Iniciar viaje</button>
