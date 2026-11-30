@@ -106,7 +106,7 @@
         </div>
       </div>
 
-      <div class="card card-body">
+      <div class="card card-body passengers-card">
         <h2 class="card-title"><app-icon name="users" />Pasajeros ({{ passengers().length }})</h2>
         <ul class="passengers">
           @for (p of sortedPassengers(); track p.id) {
@@ -116,9 +116,17 @@
               <button type="button" class="ghost" [disabled]="busy()" (click)="removePassenger(p)">Quitar</button>
             </li>
           } @empty {
-            <li class="muted">Todavía no hay pasajeros apuntados.</li>
+            @if (!passengersFailed()) {
+              <li class="muted">Todavía no hay pasajeros apuntados.</li>
+            }
           }
         </ul>
+        @if (passengersFailed()) {
+          <p class="muted">
+            No se han podido cargar los pasajeros.
+            <button type="button" class="secondary" (click)="retryPassengers()">Reintentar</button>
+          </p>
+        }
         <div class="form-grid">
           <label>
             Nombre

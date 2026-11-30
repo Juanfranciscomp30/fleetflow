@@ -56,6 +56,12 @@ export class RouteEditorPage implements OnInit {
   protected readonly loading = signal(false);
   protected readonly loadFailed = signal(false);
   protected readonly busy = signal(false);
+  /** Guardando nombre y paradas: solo esto bloquea la edición de paradas (apuntar o asignar no). */
+  protected readonly saving = signal(false);
+  protected readonly passengersFailed = signal(false);
+  /** Vehículo y conductor que tiene la ruta en la API, para no perderlos en el selector si no se cargó la lista. */
+  private readonly assignedVehicleId = signal('');
+  private readonly assignedDriverId = signal('');
   protected readonly error = signal<string | null>(null);
   /** Tras un 409 al guardar se ofrece recargar la ruta (otra persona pudo cambiarla). */
   protected readonly canReload = signal(false);
@@ -76,14 +82,14 @@ export class RouteEditorPage implements OnInit {
   protected readonly passengerStop = signal('');
 
   /** Mientras carga o se guarda, la respuesta sustituirá nombre y paradas: no se dejan editar. */
-  protected readonly editLocked = computed(() => this.loading() || this.busy());
+  protected readonly editLocked = computed(() => this.loading() || this.saving());
 
   /** Hay versión con la que guardar: la ruta es nueva o ya se cargó. Sin ella la API no detecta ediciones simultáneas. */
   protected readonly ready = computed(() => !this.loading() && (!this.routeId() || this.version() !== undefined));
 
-  protected readonly vehicleOptions = computed(() => withCurrent(this.vehicles(), this.vehicleId(), (id) => ({ id, plate: 'Vehículo asignado' })));
+  protected readonly vehicleOptions = computed(() => withCurrent(this.vehicles(), this.assignedVehicleId(), (id) => ({ id, plate: 'Vehículo asignado' })));
   protected readonly driverOptions = computed(() =>
-    withCurrent(this.drivers(), this.driverId(), (id) => ({ id, email: '', fullName: 'Conductor asignado', role: 'Driver' })),
+    withCurrent(this.drivers(), this.assignedDriverId(), (id) => ({ id, email: '', fullName: 'Conductor asignado', role: 'Driver' })),
   );
 
   protected readonly canSave = computed(() => {
@@ -224,6 +230,7 @@ export class RouteEditorPage implements OnInit {
       body.version = this.version();
     }
 
+    this.saving.set(true);
     this.run(id ? this.api.update(id, body) : this.api.create(body), (route) => {
       if (!id) {
         void this.router.navigate(['/rutas', route.id]);
@@ -233,7 +240,7 @@ export class RouteEditorPage implements OnInit {
       this.apply(route, { keepSelection: true });
       // Los nombres y el orden de las paradas han podido cambiar: se recargan los pasajeros.
       this.loadPassengers(id);
-    }, { offerReload: !!id });
+    }, { offerReload: !!id, onDone: () => this.saving.set(false) });
   }
 
   protected assign(): void {
@@ -243,7 +250,15 @@ export class RouteEditorPage implements OnInit {
     }
 
     const body = { vehicleId: this.vehicleId() || null, driverId: this.driverId() || null, version: this.version() };
-    this.run(this.api.assign(id, body), (route) => this.version.set(route.version), { offerReload: true });
+    this.run(
+      this.api.assign(id, body),
+      (route) => {
+        this.version.set(route.version);
+        this.assignedVehicleId.set(route.vehicleId ?? '');
+        this.assignedDriverId.set(route.driverId ?? '');
+      },
+      { offerReload: true },
+    );
   }
 
   protected addPassenger(): void {
@@ -265,6 +280,7 @@ export class RouteEditorPage implements OnInit {
     if (id) {
       this.run(this.api.removePassenger(id, passenger.id), () => {
         this.removedDuringLoad.add(passenger.id);
+        this.addedDuringLoad.delete(passenger.id);
         this.passengers.update((list) => list.filter((p) => p.id !== passenger.id));
       });
     }
@@ -288,7 +304,7 @@ export class RouteEditorPage implements OnInit {
 
   /** Devuelve si la parada se añadió. Mientras carga o se guarda la ruta, la respuesta la sustituiría: se ignora. */
   private addStop(latitude: number, longitude: number): boolean {
-    if (this.loading() || this.busy()) {
+    if (this.loading() || this.saving()) {
       return false;
     }
     this.stops.update((stops) => [
@@ -324,6 +340,7 @@ export class RouteEditorPage implements OnInit {
 
   private loadPassengers(id: string): void {
     this.passengersRequest?.unsubscribe();
+    this.passengersFailed.set(false);
     this.addedDuringLoad.clear();
     this.removedDuringLoad.clear();
     this.passengersRequest = this.api
@@ -338,13 +355,23 @@ export class RouteEditorPage implements OnInit {
           this.addedDuringLoad.clear();
           this.removedDuringLoad.clear();
         },
-        error: (err: unknown) => this.error.set(describe(err)),
+        // No se muestra "no hay pasajeros" (sería falso): el panel dice que falló y ofrece reintentar.
+        error: () => this.passengersFailed.set(true),
       });
+  }
+
+  protected retryPassengers(): void {
+    const id = this.routeId();
+    if (id) {
+      this.loadPassengers(id);
+    }
   }
 
   private apply(route: RouteDetail, options: { keepSelection?: boolean } = {}): void {
     this.name.set(route.name);
     this.version.set(route.version);
+    this.assignedVehicleId.set(route.vehicleId ?? '');
+    this.assignedDriverId.set(route.driverId ?? '');
     if (!options.keepSelection) {
       this.vehicleId.set(route.vehicleId ?? '');
       this.driverId.set(route.driverId ?? '');
@@ -370,17 +397,23 @@ export class RouteEditorPage implements OnInit {
     }
   }
 
-  private run<T>(call: Observable<T>, onSuccess: (result: T) => void, options: { offerReload?: boolean } = {}): void {
+  private run<T>(
+    call: Observable<T>,
+    onSuccess: (result: T) => void,
+    options: { offerReload?: boolean; onDone?: () => void } = {},
+  ): void {
     this.busy.set(true);
     this.error.set(null);
     this.canReload.set(false);
     call.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (result) => {
         this.busy.set(false);
+        options.onDone?.();
         onSuccess(result);
       },
       error: (err: unknown) => {
         this.busy.set(false);
+        options.onDone?.();
         this.error.set(describe(err));
         this.canReload.set(!!options.offerReload && err instanceof HttpErrorResponse && err.status === 409);
       },

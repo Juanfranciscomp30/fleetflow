@@ -31,6 +31,11 @@ export class RoutesPage implements OnInit {
   protected readonly driverOf = computed(() => new Map(this.drivers().map((d) => [d.id, d.fullName])));
 
   ngOnInit(): void {
+    this.load();
+  }
+
+  /** Vehículos y conductores para las etiquetas; si fallan, el listado se muestra igual. */
+  private loadLookups(): void {
     this.api
       .vehicles()
       .pipe(
@@ -45,10 +50,11 @@ export class RoutesPage implements OnInit {
         takeUntilDestroyed(this.destroyRef),
       )
       .subscribe((d) => this.drivers.set(d));
-    this.load();
   }
 
   protected load(): void {
+    // "Reintentar" vuelve a pedir también vehículos y conductores (pudieron fallar con el listado).
+    this.loadLookups();
     this.loading.set(true);
     this.failed.set(false);
     this.error.set(null);
