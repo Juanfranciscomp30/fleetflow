@@ -45,7 +45,7 @@ export const ROLE_LABELS: Record<Role, string> = {
 
 /** Página de inicio de cada rol: la primera pantalla que puede usar. */
 export function homeFor(role: Role): string {
-  return role === 'Driver' ? '/incidencias' : '/flota';
+  return role === 'Driver' ? '/conductor' : '/inicio';
 }
 
 /** Devuelve la URL solo si es una ruta interna de la app; si no, null (evita redirecciones abiertas). */
