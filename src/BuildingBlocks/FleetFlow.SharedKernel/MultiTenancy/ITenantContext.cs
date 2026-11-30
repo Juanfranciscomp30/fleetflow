@@ -1,10 +1,8 @@
 namespace FleetFlow.SharedKernel.MultiTenancy;
 
-/// <summary>
-/// Empresa (tenant) de la petición en curso. Sale siempre del claim <c>tenant_id</c> del JWT,
-/// nunca de un dato enviado por el cliente. Es <c>null</c> en peticiones anónimas.
-/// </summary>
+/// <summary>Empresa (tenant) del usuario actual. Sale del claim <c>tenant_id</c> del JWT; nunca del cliente.</summary>
 public interface ITenantContext
 {
+    /// <summary>Null si la petición no está autenticada o el usuario no pertenece a ninguna empresa.</summary>
     Guid? TenantId { get; }
 }

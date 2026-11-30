@@ -7,3 +7,4 @@ Copia `_plantilla.md` como `NNN-nombre.md`.
 |---|---|---|---|
 | 000 | [Reglas de dependencia del monolito modular](000-arquitectura-modular.md) | Todos | Implementada |
 | 01 | [Tenants: empresas, usuarios y JWT](01-tenants.md) | Tenants | Implementada |
+| 002 | [CRUD de vehículos por empresa](002-fleet-vehiculos.md) | Fleet | Implementada |
