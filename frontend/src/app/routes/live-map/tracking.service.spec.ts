@@ -3,7 +3,7 @@ import { HubConnection } from '@microsoft/signalr';
 import { TripPosition } from './tracking.models';
 import { HUB_CONNECTION_FACTORY, POSITION_UPDATED, TrackingService } from './tracking.service';
 
-describe('TrackingService (spec 005, CA-7)', () => {
+describe('TrackingService (spec 007, CA-7)', () => {
   it('CA7_reenvia_cada_PositionUpdated_del_hub', async () => {
     const handlers: Record<string, (p: TripPosition) => void> = {};
     const connection = {

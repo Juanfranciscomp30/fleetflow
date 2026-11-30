@@ -7,7 +7,7 @@ import { ActiveTrip, RouteSummary, TripPosition, VehicleMarker } from './trackin
 import { TrackingService } from './tracking.service';
 import { TripsService } from './trips.service';
 
-/** Pantalla Mapa: viajes en curso en tiempo real y panel para iniciarlos o finalizarlos (spec 005, CA-7 y CA-8). */
+/** Pantalla Mapa: viajes en curso en tiempo real y panel para iniciarlos o finalizarlos (spec 007, CA-7 y CA-8). */
 @Component({
   selector: 'app-live-map-page',
   templateUrl: './live-map-page.html',

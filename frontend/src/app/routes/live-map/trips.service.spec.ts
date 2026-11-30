@@ -4,7 +4,7 @@ import { TestBed } from '@angular/core/testing';
 import { firstValueFrom } from 'rxjs';
 import { TripsService } from './trips.service';
 
-describe('TripsService (spec 005, CA-7 y CA-8)', () => {
+describe('TripsService (spec 007, CA-7 y CA-8)', () => {
   let service: TripsService;
   let http: HttpTestingController;
 

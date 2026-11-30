@@ -6,7 +6,7 @@ import { ActiveTrip, RouteDetail, RouteSummary, TripPosition } from './tracking.
 import { TrackingService } from './tracking.service';
 import { TripsService } from './trips.service';
 
-describe('LiveMapPage (spec 005, CA-7 y CA-8)', () => {
+describe('LiveMapPage (spec 007, CA-7 y CA-8)', () => {
   const routes: RouteSummary[] = [
     { id: 'r1', name: 'Colegio – mañana', stopCount: 3, vehicleId: 'v1', driverId: 'd1' },
     { id: 'r2', name: 'Trabajadores', stopCount: 2, vehicleId: null, driverId: null },
