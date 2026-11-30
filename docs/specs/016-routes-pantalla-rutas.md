@@ -44,6 +44,7 @@ Pantallas: **Rutas** (`/rutas`, en el menú de Admin y Office justo después de 
 - Cuando la oficina escribe el nombre y pincha en el mapa
 - Entonces cada pinchazo añade una parada al final con esas coordenadas y un nombre provisional ("Parada N") que se puede cambiar, junto con la hora opcional
 - Y "Guardar" está desactivado mientras falte el nombre o haya menos de 2 paradas o una sin nombre
+- Y una parada pinchada tras desplazar el mapa más allá del borde del mundo guarda una longitud válida (−180..180)
 - Y los nombres provisionales no se repiten aunque se quiten paradas o se reabra la ruta
 - Y al guardar se llama a `POST /api/routes` con las paradas en orden y se pasa al editor de la ruta creada
 

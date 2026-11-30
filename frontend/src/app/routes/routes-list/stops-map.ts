@@ -72,6 +72,11 @@ export class StopsMap {
   }
 }
 
+/** Coordenadas de un pinchazo (pendiente: sin normalizar). */
+export function toStopCoords(latlng: L.LatLng): [number, number] {
+  return [round(latlng.lat), round(latlng.lng)];
+}
+
 /** Seis decimales (unos 10 cm): suficiente para una parada. */
 function round(value: number): number {
   return Math.round(value * 1e6) / 1e6;
