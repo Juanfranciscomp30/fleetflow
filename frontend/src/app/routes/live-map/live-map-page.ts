@@ -140,17 +140,27 @@ export class LiveMapPage implements AfterViewInit {
   protected finish(route: RouteSummary): void {
     const tripId = this.activeByRoute()[route.id];
     if (tripId) {
-      this.run(route.id, this.trips.finishTrip(tripId));
+      this.run(route.id, this.trips.finishTrip(tripId), () => this.dropTrip(tripId));
     }
   }
 
-  private run(routeId: string, action: Observable<unknown>): void {
+  /** Quita del mapa un viaje que esta página ha finalizado; sus posiciones tardías se ignoran. */
+  private dropTrip(tripId: string): void {
+    this.markFinished(tripId);
+    this.map.removeVehicle(tripId);
+    this.active.update(({ [tripId]: _, ...rest }) => rest);
+  }
+
+  private run(routeId: string, action: Observable<unknown>, onSuccess?: () => void): void {
     this.setBusy(routeId, true);
     this.actionError.set(null);
     action.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: () => this.reloadThenRelease(routeId),
+      next: () => {
+        onSuccess?.();
+        this.reloadThenRelease(routeId);
+      },
       error: (err: unknown) => {
-        this.actionError.set(describe(err));
+        this.actionError.set(describe(err, 'action'));
         // Otro usuario pudo iniciar o finalizar el viaje: se recarga el panel sin perder el mensaje.
         this.reloadThenRelease(routeId);
       },
@@ -275,13 +285,21 @@ function keptFrom(previous: ActiveMarker | undefined, trip: ActiveTrip): Partial
   return kept;
 }
 
-function describe(err: unknown): string {
+function describe(err: unknown, context: 'load' | 'action' = 'load'): string {
   if (err instanceof HttpErrorResponse) {
     if (err.status === 401 || err.status === 403) {
-      return 'No tienes permiso para ver el mapa. Inicia sesión como admin u oficina.';
+      return context === 'action'
+        ? 'No tienes permiso para iniciar o finalizar viajes. Inicia sesión como admin u oficina.'
+        : 'No tienes permiso para ver el mapa. Inicia sesión como admin u oficina.';
     }
     if (err.status === 409) {
       return 'La ruta ya tiene un viaje en curso o el viaje ya estaba finalizado.';
+    }
+    if (err.status === 404) {
+      return 'La ruta o el viaje ya no existe. Se ha actualizado el panel.';
+    }
+    if (err.status !== 0) {
+      return `La API ha respondido con un error (${err.status}). Inténtalo de nuevo.`;
     }
   }
   return 'No se ha podido contactar con la API. Inténtalo de nuevo.';

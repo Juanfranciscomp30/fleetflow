@@ -45,7 +45,11 @@ export class TrackingService implements OnDestroy {
     const connection = this.createConnection();
     this.connection = connection;
     this.state.set('connecting');
-    connection.on(POSITION_UPDATED, (position: TripPosition) => this.positionsSubject.next(position));
+    connection.on(POSITION_UPDATED, (position: TripPosition) => {
+      if (this.connection === connection) {
+        this.positionsSubject.next(position);
+      }
+    });
     connection.onreconnecting(() => this.setStateIfCurrent(connection, 'reconnecting'));
     connection.onreconnected(() => {
       if (this.setStateIfCurrent(connection, 'connected')) {
