@@ -27,6 +27,7 @@ interface MenuLink {
 const MENU: MenuLink[] = [
   { path: '/flota', label: 'Flota', icon: 'bus', roles: ['Admin', 'Office'] },
   { path: '/mapa', label: 'Mapa en vivo', icon: 'map', roles: ['Admin', 'Office'] },
+  { path: '/conductor', label: 'Mi ruta', icon: 'route', roles: ['Driver'] },
   {
     path: '/incidencias',
     label: 'Incidencias',

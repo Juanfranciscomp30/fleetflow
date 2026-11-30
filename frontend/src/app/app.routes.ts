@@ -48,5 +48,12 @@ export const routes: Routes = [
     data: { roles: OFFICE },
     loadComponent: () => import('./routes/live-map/live-map-page').then((m) => m.LiveMapPage),
   },
+  {
+    path: 'conductor',
+    title: 'Mi ruta · FleetFlow',
+    canActivate: [authGuard],
+    data: { roles: EVERYONE },
+    loadComponent: () => import('./routes/driver/driver-page').then((m) => m.DriverPage),
+  },
   { path: '**', redirectTo: '' },
 ];
