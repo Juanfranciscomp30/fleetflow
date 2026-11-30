@@ -91,6 +91,12 @@ export class App {
 
   protected toggleMenu(): void {
     this.menuOpen.update((open) => !open);
+    if (this.menuOpen()) {
+      // Lleva el foco a la primera opción del menú para poder navegar con teclado.
+      queueMicrotask(() =>
+        document.querySelector<HTMLAnchorElement>('#menu-principal .menu a')?.focus(),
+      );
+    }
   }
 
   protected closeMenu(): void {

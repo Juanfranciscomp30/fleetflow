@@ -54,7 +54,8 @@
     }
   }
 
-  <div class="main-col">
+  <!-- Con el cajón abierto (móvil), el resto de la página no recibe foco ni clics. -->
+  <div class="main-col" [attr.inert]="menuOpen() ? '' : null">
     @if (user(); as user) {
       <header class="app-header">
         <button
