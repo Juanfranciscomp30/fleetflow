@@ -54,6 +54,11 @@ describe('Guards de sesión (spec 012)', () => {
     expect(await open('/facturas')).toBe('/incidencias');
   });
 
+  it('spec 015 CA7_Mi ruta es solo del Driver: Office que abre /conductor acaba en /flota', async () => {
+    storeSession(fakeSession('Office'));
+    expect(await open('/conductor')).toBe('/flota');
+  });
+
   it('CA16_con sesión, /login y /registro llevan a la página de inicio', async () => {
     storeSession(fakeSession('Admin'));
     expect(await open('/login')).toBe('/flota');

@@ -3,7 +3,7 @@
 - **Estado:** Implementada
 - **Módulo:** Routes (+ frontend)
 - **Rama:** feature/routes-conductor
-- **Tests:** `tests/Modules/FleetFlow.Modules.Routes.IntegrationTests/CurrentTripTests.cs` (CA-1, CA-2) y `frontend/src/app/routes/driver/*.spec.ts` (CA-3 a CA-7)
+- **Tests:** `tests/Modules/FleetFlow.Modules.Routes.IntegrationTests/CurrentTripTests.cs` (CA-1, CA-2), `frontend/src/app/routes/driver/*.spec.ts` (CA-3 a CA-7) y `frontend/src/app/core/auth.guard.spec.ts` (CA-7, acceso por rol)
 
 ## Contexto
 
@@ -12,7 +12,7 @@ hay pantalla para hacerlo. El conductor necesita, desde el móvil, una pantalla 
 para iniciar el viaje y la lista de pasajeros por parada con botones grandes de "Sube" y "Baja". Con ella, la oficina ve
 en el Mapa en vivo (spec 007) cuántos pasajeros van a bordo mientras el conductor trabaja.
 
-Roles: **Driver** usa la pantalla. Admin y Office pueden abrirla también (operan cualquier viaje de su empresa).
+Roles: la pantalla es solo del **Driver** (Admin y Office operan los viajes desde el Mapa en vivo, spec 007). El endpoint del viaje en curso admite también Admin y Office.
 
 ## Modelo y endpoints
 
@@ -46,6 +46,8 @@ Pantalla **Mi ruta** (`/conductor`) en el menú del Driver, antes de Incidencias
 - Cuando el conductor pulsa "Iniciar viaje"
 - Entonces se llama a `POST /api/routes/{id}/trips` y aparece la lista de pasajeros por parada, todos pendientes
 - Y si la ruta ya tenía un viaje en curso, se muestra ese viaje en lugar del botón
+- Y mientras se consulta el viaje en curso no se muestra el botón; si al iniciar la API responde 409 (otro lo inició), se muestra ese viaje
+- Y si el conductor cambia de ruta, una respuesta tardía de la anterior no se mezcla con la nueva
 
 **CA-5. Subidas y bajadas**
 - Dado un viaje en curso
@@ -58,7 +60,12 @@ Pantalla **Mi ruta** (`/conductor`) en el menú del Driver, antes de Incidencias
 
 **CA-7. Menú y errores**
 - El menú del Driver muestra "Mi ruta" e "Incidencias"
+- Admin u Office que abren `/conductor` vuelven a su página de inicio
 - Si la API responde con error (por ejemplo 409), se muestra el mensaje sin perder la lista
+
+## Cambio en la spec 012
+
+El menú del Driver de la spec 012 (CA-11) mostraba solo "Incidencias"; con esta pantalla muestra también "Mi ruta". Se actualizan ese criterio y su test.
 
 ## Fuera de alcance
 

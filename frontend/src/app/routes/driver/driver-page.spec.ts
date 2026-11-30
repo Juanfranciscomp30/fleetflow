@@ -1,6 +1,6 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { of, throwError } from 'rxjs';
+import { of, Subject, throwError } from 'rxjs';
 import { RouteDetail } from '../live-map/tracking.models';
 import { emptyState } from '../../design/page.test-helpers';
 import { DriverPage } from './driver-page';
@@ -129,6 +129,45 @@ describe('DriverPage (spec 015)', () => {
     expect(api.finish).toHaveBeenCalledWith('t1');
     expect(button('Iniciar viaje')).toBeDefined();
     expect(page.querySelector('.passenger')).toBeNull();
+  });
+
+  it('CA4_mientras_carga_el_viaje_no_se_puede_iniciar_otro', async () => {
+    const pending = new Subject<Trip | null>();
+    api.currentTrip.mockReturnValue(pending);
+    await render();
+
+    expect(button('Iniciar viaje')).toBeUndefined();
+    pending.next(null);
+    pending.complete();
+    fixture.detectChanges();
+    expect(button('Iniciar viaje')).toBeDefined();
+  });
+
+  it('CA4_si_otro_ya_inicio_el_viaje_un_409_muestra_ese_viaje', async () => {
+    api.currentTrip.mockReturnValueOnce(of(null)).mockReturnValueOnce(of(trip({ p1: 'Boarded' })));
+    api.start.mockReturnValue(throwError(() => new HttpErrorResponse({ status: 409, error: { detail: 'La ruta ya tiene un viaje en curso.' } })));
+    await render();
+
+    await click(button('Iniciar viaje'));
+
+    expect(api.currentTrip).toHaveBeenCalledTimes(2);
+    expect(passenger('Lucía').textContent).toContain('A bordo');
+  });
+
+  it('CA4_una_respuesta_tardia_de_otra_ruta_no_pisa_la_ruta_elegida', async () => {
+    const other: RouteDetail = { ...route, id: 'r2', name: 'Trabajadores' };
+    const slow = new Subject<Trip | null>();
+    api.myRoutes.mockReturnValue(of([route, other]));
+    api.currentTrip.mockImplementation((id: string) => (id === 'r1' ? slow : of(null)));
+    await render();
+
+    await click(Array.from(page.querySelectorAll<HTMLButtonElement>('.route-option')).find((b) => b.textContent?.includes('Trabajadores')));
+    slow.next(trip());
+    slow.complete();
+    fixture.detectChanges();
+
+    expect(page.querySelector('.passenger')).toBeNull();
+    expect(button('Iniciar viaje')).toBeDefined();
   });
 
   it('CA7_un_error_se_muestra_sin_perder_la_lista', async () => {
