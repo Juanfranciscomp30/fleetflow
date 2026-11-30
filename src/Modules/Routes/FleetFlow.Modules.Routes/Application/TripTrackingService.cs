@@ -3,6 +3,7 @@ using FleetFlow.Modules.Routes.Contracts.Trips;
 using FleetFlow.Modules.Routes.Domain;
 using FleetFlow.Modules.Routes.Infrastructure.Persistence;
 using FleetFlow.SharedKernel.MultiTenancy;
+using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 
@@ -37,7 +38,10 @@ public sealed class TripTrackingService(
 
     private async Task<int> TickTenantAsync(Guid tenantId, DateTimeOffset now, CancellationToken ct)
     {
-        await using var tenantDb = new RoutesDbContext(dbOptions, new FixedTenantContext(tenantId));
+        // Fuera de una petición HTTP: el TenantContext del SharedKernel con la empresa fijada a mano.
+        var tenantContext = new TenantContext(new HttpContextAccessor());
+        tenantContext.UseTenant(tenantId);
+        await using var tenantDb = new RoutesDbContext(dbOptions, tenantContext);
         var trips = await tenantDb.Trips
             .Include(t => t.Events)
             .Where(t => t.Status == TripStatuses.InProgress)
@@ -80,10 +84,5 @@ public sealed class TripTrackingService(
         }
 
         return positions.Count;
-    }
-
-    private sealed class FixedTenantContext(Guid tenantId) : ITenantContext
-    {
-        public Guid? TenantId => tenantId;
     }
 }
