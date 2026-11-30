@@ -56,6 +56,10 @@ internal static class RouteEndpoints
             title: "Nombre de ruta repetido",
             detail: "Ya existe una ruta activa con ese nombre en la empresa.",
             statusCode: StatusCodes.Status409Conflict),
+        RouteFailure.ConcurrentUpdate => TypedResults.Problem(
+            title: "Ruta modificada a la vez",
+            detail: "Otra persona ha cambiado esta ruta mientras la editabas. Vuelve a cargarla y repite el cambio.",
+            statusCode: StatusCodes.Status409Conflict),
         _ => throw new InvalidOperationException($"Resultado sin error inesperado: {result.Failure}"),
     };
 }

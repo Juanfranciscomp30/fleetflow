@@ -51,7 +51,7 @@ Errores: 400 con `ValidationProblemDetails` (claves `Name`, `Stops`, `Stops[i].N
 
 **CA-2. Validación**
 - Dado un usuario de oficina
-- Cuando da de alta una ruta sin nombre o con menos de 2 paradas, o con una parada sin nombre o con coordenadas fuera de rango
+- Cuando da de alta una ruta sin nombre o con menos de 2 paradas, o con una parada sin nombre o sin coordenadas o con coordenadas fuera de rango
 - Entonces recibe 400 con un error por cada campo inválido y no se crea nada
 
 **CA-3. Listado de la empresa**
@@ -63,6 +63,7 @@ Errores: 400 con `ValidationProblemDetails` (claves `Name`, `Stops`, `Stops[i].N
 - Dada una ruta de A con paradas P1, P2, P3
 - Cuando se edita con nombre nuevo y paradas P3, P1 (P2 eliminada)
 - Entonces recibe 200, y el detalle devuelve el nombre nuevo y solo P3 (orden 1) y P1 (orden 2), que conservan su `Id`
+- Y si dos personas editan la misma ruta a la vez, una recibe 200 y la otra 409 (concurrencia optimista), nunca 500
 
 **CA-5. Baja**
 - Dada una ruta de A
@@ -91,7 +92,7 @@ Errores: 400 con `ValidationProblemDetails` (claves `Name`, `Stops`, `Stops[i].N
 
 **CA-10. Seguridad por rol**
 - Dado un usuario sin autenticar, entonces cualquier endpoint de rutas devuelve 401
-- Y un usuario con rol Driver, o sin claim `tenant_id`, recibe 403
+- Y un usuario con rol Driver, sin claim `tenant_id` o con un `tenant_id` que no es un Guid, recibe 403
 
 ## Fuera de alcance
 

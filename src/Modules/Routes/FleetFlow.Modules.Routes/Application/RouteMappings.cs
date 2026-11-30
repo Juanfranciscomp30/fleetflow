@@ -17,5 +17,5 @@ internal static class RouteMappings
         new(stop.Id, stop.Order, stop.Name, stop.Latitude, stop.Longitude, stop.ScheduledTime);
 
     public static IReadOnlyList<StopData> ToStopData(this SaveRouteRequest request) =>
-        request.Stops!.Select(s => new StopData(s.Name!, s.Latitude, s.Longitude, s.ScheduledTime, s.Id)).ToList();
+        request.Stops!.Select(s => new StopData(s.Name!, s.Latitude!.Value, s.Longitude!.Value, s.ScheduledTime, s.Id)).ToList();
 }

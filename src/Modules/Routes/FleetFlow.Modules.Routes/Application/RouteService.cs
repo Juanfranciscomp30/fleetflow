@@ -74,6 +74,9 @@ internal sealed class RouteService(RoutesDbContext db, ITenantContext tenantCont
             db.Entry(stop).State = EntityState.Added;
         }
 
+        // Aunque solo cambien las paradas, se actualiza la fila de la ruta para que xmin detecte ediciones simultáneas.
+        db.Entry(route).Property(r => r.Name).IsModified = true;
+
         return await SaveAsync(route, ct);
     }
 
@@ -86,8 +89,7 @@ internal sealed class RouteService(RoutesDbContext db, ITenantContext tenantCont
         }
 
         route.Assign(request.VehicleId, request.DriverId);
-        await db.SaveChangesAsync(ct);
-        return RouteResult.Ok(route.ToDto());
+        return await SaveAsync(route, ct);
     }
 
     public async Task<RouteResult> DeleteAsync(Guid id, CancellationToken ct)
@@ -109,13 +111,17 @@ internal sealed class RouteService(RoutesDbContext db, ITenantContext tenantCont
     private Task<bool> NameInUseAsync(string normalizedName, Guid? exceptId, CancellationToken ct) =>
         db.Routes.AnyAsync(r => r.NormalizedName == normalizedName && r.Id != exceptId, ct);
 
-    /// <summary>Guarda y traduce la violación del índice único (altas simultáneas con el mismo nombre) a 409.</summary>
+    /// <summary>Guarda y traduce a 409 la violación del índice único (mismo nombre a la vez) y la edición simultánea (xmin).</summary>
     private async Task<RouteResult> SaveAsync(Route route, CancellationToken ct)
     {
         try
         {
             await db.SaveChangesAsync(ct);
             return RouteResult.Ok(route.ToDto());
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            return RouteResult.ConcurrentUpdate;
         }
         catch (DbUpdateException ex) when (ex.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation })
         {
