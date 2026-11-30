@@ -18,6 +18,8 @@ export class StopsMap {
   private layer: L.LayerGroup | null = null;
   private pending: MapStop[] = [];
   private fitted = false;
+  /** Tras el primer pinchazo el mapa ya no se encuadra solo: no salta mientras la oficina trabaja. */
+  private clicked = false;
 
   init(element: HTMLElement, onClick: (latitude: number, longitude: number) => void): void {
     this.map = L.map(element).setView(DEFAULT_CENTER, 13);
@@ -26,7 +28,10 @@ export class StopsMap {
       attribution: '&copy; colaboradores de <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
     }).addTo(this.map);
     this.layer = L.layerGroup().addTo(this.map);
-    this.map.on('click', (event: L.LeafletMouseEvent) => onClick(round(event.latlng.lat), round(event.latlng.lng)));
+    this.map.on('click', (event: L.LeafletMouseEvent) => {
+      this.clicked = true;
+      onClick(round(event.latlng.lat), round(event.latlng.lng));
+    });
     this.setStops(this.pending);
   }
 
@@ -49,8 +54,8 @@ export class StopsMap {
         .addTo(this.layer!),
     );
 
-    // Al abrir una ruta existente se encuadran sus paradas una vez; después el mapa no salta al pinchar.
-    if (!this.fitted && points.length > 0) {
+    // Al abrir una ruta existente se encuadran sus paradas una vez; una ruta nueva no salta al pinchar.
+    if (!this.fitted && !this.clicked && points.length > 0) {
       this.fitted = true;
       this.map.fitBounds(L.latLngBounds(points), { padding: [32, 32], maxZoom: 15 });
     }
@@ -60,6 +65,8 @@ export class StopsMap {
     this.map?.remove();
     this.map = null;
     this.layer = null;
+    this.fitted = false;
+    this.clicked = false;
   }
 }
 

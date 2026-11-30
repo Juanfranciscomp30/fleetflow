@@ -1,5 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { AfterViewInit, Component, computed, DestroyRef, effect, ElementRef, inject, OnInit, signal, viewChild } from '@angular/core';
+import { Component, computed, DestroyRef, effect, ElementRef, inject, OnInit, signal, untracked, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { catchError, Observable, of } from 'rxjs';
@@ -31,13 +31,17 @@ const MAX_STOPS = 50;
   styleUrl: './route-editor-page.scss',
   providers: [StopsMap],
 })
-export class RouteEditorPage implements OnInit, AfterViewInit {
+export class RouteEditorPage implements OnInit {
   private readonly api = inject(RouteAdminService);
   private readonly router = inject(Router);
   private readonly map = inject(StopsMap);
   private readonly destroyRef = inject(DestroyRef);
-  private readonly mapElement = viewChild.required<ElementRef<HTMLElement>>('map');
+  /** El mapa solo existe mientras se muestra el editor (no si falla la carga). */
+  private readonly mapElement = viewChild<ElementRef<HTMLElement>>('map');
+  private mapReady = false;
   private nextKey = 1;
+  /** Número del siguiente nombre provisional ("Parada N"): no se repite aunque se quiten paradas. */
+  private nextStopNumber = 1;
 
   /** Id de la ruta; null mientras es nueva. */
   protected readonly routeId = signal<string | null>(inject(ActivatedRoute).snapshot.paramMap.get('id'));
@@ -64,11 +68,20 @@ export class RouteEditorPage implements OnInit, AfterViewInit {
   protected readonly passengerName = signal('');
   protected readonly passengerStop = signal('');
 
+  /** Hay versión con la que guardar: la ruta es nueva o ya se cargó. Sin ella la API no detecta ediciones simultáneas. */
+  protected readonly ready = computed(() => !this.loading() && (!this.routeId() || this.version() !== undefined));
+
+  protected readonly vehicleOptions = computed(() => withCurrent(this.vehicles(), this.vehicleId(), (id) => ({ id, plate: 'Vehículo asignado' })));
+  protected readonly driverOptions = computed(() =>
+    withCurrent(this.drivers(), this.driverId(), (id) => ({ id, email: '', fullName: 'Conductor asignado', role: 'Driver' })),
+  );
+
   protected readonly canSave = computed(() => {
     const name = this.name().trim();
     const stops = this.stops();
     return (
       !this.busy() &&
+      this.ready() &&
       name.length > 0 &&
       name.length <= MAX_NAME &&
       stops.length >= MIN_STOPS &&
@@ -102,7 +115,20 @@ export class RouteEditorPage implements OnInit, AfterViewInit {
   );
 
   constructor() {
+    effect(() => {
+      const element = this.mapElement();
+      untracked(() => {
+        if (element && !this.mapReady) {
+          this.map.init(element.nativeElement, (latitude, longitude) => this.addStop(latitude, longitude));
+          this.mapReady = true;
+        } else if (!element && this.mapReady) {
+          this.map.destroy();
+          this.mapReady = false;
+        }
+      });
+    });
     effect(() => this.map.setStops(this.stops().map(({ name, latitude, longitude }) => ({ name, latitude, longitude }))));
+    this.destroyRef.onDestroy(() => this.map.destroy());
   }
 
   ngOnInit(): void {
@@ -121,11 +147,6 @@ export class RouteEditorPage implements OnInit, AfterViewInit {
       .pipe(catchError(() => of([])), takeUntilDestroyed(this.destroyRef))
       .subscribe((d) => this.drivers.set(d));
     this.loadPassengers(id);
-  }
-
-  ngAfterViewInit(): void {
-    this.map.init(this.mapElement().nativeElement, (latitude, longitude) => this.addStop(latitude, longitude));
-    this.destroyRef.onDestroy(() => this.map.destroy());
   }
 
   protected reload(): void {
@@ -198,7 +219,7 @@ export class RouteEditorPage implements OnInit, AfterViewInit {
 
   protected assign(): void {
     const id = this.routeId();
-    if (!id) {
+    if (!id || !this.ready()) {
       return;
     }
 
@@ -244,9 +265,13 @@ export class RouteEditorPage implements OnInit, AfterViewInit {
   }
 
   private addStop(latitude: number, longitude: number): void {
+    // Mientras carga la ruta, la respuesta sustituiría la parada: se ignora el pinchazo.
+    if (this.loading()) {
+      return;
+    }
     this.stops.update((stops) => [
       ...stops,
-      { key: this.nextKey++, name: `Parada ${stops.length + 1}`, latitude, longitude, scheduledTime: null },
+      { key: this.nextKey++, name: `Parada ${this.nextStopNumber++}`, latitude, longitude, scheduledTime: null },
     ]);
   }
 
@@ -299,6 +324,7 @@ export class RouteEditorPage implements OnInit, AfterViewInit {
         scheduledTime: s.scheduledTime ? s.scheduledTime.slice(0, 5) : null,
       })),
     );
+    this.nextStopNumber = ordered.length + 1;
     this.savedStops.set(ordered.map((s) => ({ id: s.id, order: s.order, name: s.name })));
     if (!ordered.some((s) => s.id === this.passengerStop())) {
       this.passengerStop.set('');
@@ -321,6 +347,11 @@ export class RouteEditorPage implements OnInit, AfterViewInit {
       },
     });
   }
+}
+
+/** Añade la opción ya asignada si no está en la lista (no se cargó o ya no existe), para no enviar otra sin querer. */
+function withCurrent<T extends { id: string }>(options: T[], current: string, placeholder: (id: string) => T): T[] {
+  return current && !options.some((o) => o.id === current) ? [placeholder(current), ...options] : options;
 }
 
 /** Mensaje para la oficina: el `detail` del ProblemDetails, los errores de validación o uno genérico. */

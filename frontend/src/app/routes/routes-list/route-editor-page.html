@@ -26,52 +26,54 @@
     </div>
   }
 
-  <div class="editor" [hidden]="loadFailed()">
-    <div class="card card-body stops-card">
-      <label>
-        Nombre de la ruta
-        <input id="route-name" maxlength="100" [value]="name()" (input)="setName($any($event.target).value)" placeholder="Colegio – mañana" />
-      </label>
+  @if (!loadFailed()) {
+    <div class="editor">
+      <div class="card card-body stops-card">
+        <label>
+          Nombre de la ruta
+          <input id="route-name" maxlength="100" [value]="name()" (input)="setName($any($event.target).value)" placeholder="Colegio – mañana" />
+        </label>
 
-      <h2 class="card-title"><app-icon name="route" />Paradas ({{ stops().length }})</h2>
-      @if (hint(); as text) {
-        <p class="hint">{{ text }}</p>
-      }
-      <ol class="stops">
-        @for (stop of stops(); track stop.key; let i = $index, first = $first, last = $last) {
-          <li class="stop">
-            <span class="stop-number">{{ i + 1 }}</span>
-            <input
-              class="stop-name"
-              maxlength="100"
-              [attr.aria-label]="'Nombre de la parada ' + (i + 1)"
-              [value]="stop.name"
-              (input)="rename(stop.key, $any($event.target).value)"
-            />
-            <input
-              class="stop-time"
-              type="time"
-              [attr.aria-label]="'Hora de la parada ' + (i + 1)"
-              [value]="stop.scheduledTime ?? ''"
-              (input)="setTime(stop.key, $any($event.target).value)"
-            />
-            <span class="stop-actions">
-              <button type="button" class="ghost" [disabled]="first" (click)="move(i, -1)">Subir</button>
-              <button type="button" class="ghost" [disabled]="last" (click)="move(i, 1)">Bajar</button>
-              <button type="button" class="ghost" (click)="removeStop(stop.key)">Quitar</button>
-            </span>
-          </li>
+        <h2 class="card-title"><app-icon name="route" />Paradas ({{ stops().length }})</h2>
+        @if (hint(); as text) {
+          <p class="hint">{{ text }}</p>
         }
-      </ol>
+        <ol class="stops">
+          @for (stop of stops(); track stop.key; let i = $index, first = $first, last = $last) {
+            <li class="stop">
+              <span class="stop-number">{{ i + 1 }}</span>
+              <input
+                class="stop-name"
+                maxlength="100"
+                [attr.aria-label]="'Nombre de la parada ' + (i + 1)"
+                [value]="stop.name"
+                (input)="rename(stop.key, $any($event.target).value)"
+              />
+              <input
+                class="stop-time"
+                type="time"
+                [attr.aria-label]="'Hora de la parada ' + (i + 1)"
+                [value]="stop.scheduledTime ?? ''"
+                (input)="setTime(stop.key, $any($event.target).value)"
+              />
+              <span class="stop-actions">
+                <button type="button" class="ghost" [disabled]="first" (click)="move(i, -1)">Subir</button>
+                <button type="button" class="ghost" [disabled]="last" (click)="move(i, 1)">Bajar</button>
+                <button type="button" class="ghost" (click)="removeStop(stop.key)">Quitar</button>
+              </span>
+            </li>
+          }
+        </ol>
 
-      <div class="form-actions">
-        <button type="button" [disabled]="!canSave()" (click)="save()">Guardar</button>
-        <a class="button secondary" routerLink="/rutas">Volver</a>
+        <div class="form-actions">
+          <button type="button" [disabled]="!canSave()" (click)="save()">Guardar</button>
+          <a class="button secondary" routerLink="/rutas">Volver</a>
+        </div>
       </div>
-    </div>
 
-    <div #map class="map card" aria-label="Mapa de la ruta: pincha para añadir una parada"></div>
-  </div>
+      <div #map class="map card" aria-label="Mapa de la ruta: pincha para añadir una parada"></div>
+    </div>
+  }
 
   @if (routeId() && !loadFailed()) {
     <div class="panels">
@@ -82,7 +84,7 @@
             Vehículo
             <select id="vehicle" (change)="vehicleId.set($any($event.target).value)">
               <option value="" [selected]="vehicleId() === ''">Sin asignar</option>
-              @for (v of vehicles(); track v.id) {
+              @for (v of vehicleOptions(); track v.id) {
                 <option [value]="v.id" [selected]="vehicleId() === v.id">{{ v.plate }}</option>
               }
             </select>
@@ -91,14 +93,14 @@
             Conductor
             <select id="driver" (change)="driverId.set($any($event.target).value)">
               <option value="" [selected]="driverId() === ''">Sin asignar</option>
-              @for (d of drivers(); track d.id) {
+              @for (d of driverOptions(); track d.id) {
                 <option [value]="d.id" [selected]="driverId() === d.id">{{ d.fullName }}</option>
               }
             </select>
           </label>
         </div>
         <div class="form-actions">
-          <button type="button" [disabled]="busy()" (click)="assign()">Asignar</button>
+          <button type="button" [disabled]="busy() || !ready()" (click)="assign()">Asignar</button>
         </div>
       </div>
 
