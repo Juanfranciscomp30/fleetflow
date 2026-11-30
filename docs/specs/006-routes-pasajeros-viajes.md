@@ -55,11 +55,13 @@ o (para Driver) no es suyo; 409 si se rompe una regla de estado.
 - Dados tres pasajeros en distintas paradas
 - Cuando la oficina pide el listado, entonces salen ordenados por orden de parada y nombre
 - Y al editar uno (cambio de parada) o darlo de baja, el listado lo refleja
+- Y no se puede dar de baja a un pasajero que va a bordo de un viaje en curso (409)
 
 **CA-4. No se puede quitar una parada con pasajeros**
 - Dada una parada con pasajeros activos
 - Cuando la oficina edita la ruta sin esa parada
 - Entonces recibe 409 y la ruta no cambia
+- Y aunque se quite la parada y se dé de alta un pasajero en ella a la vez, nunca queda un pasajero en una parada que ya no existe
 
 **CA-5. Aislamiento y permisos de pasajeros**
 - Un usuario de la empresa B recibe 404 en los pasajeros de una ruta de A
@@ -76,6 +78,7 @@ o (para Driver) no es suyo; 409 si se rompe una regla de estado.
 - Entonces recibe 201 con el viaje `InProgress`, el vehículo y conductor de la ruta y los dos pasajeros `Pending`
 - Y si intenta iniciar otro viaje de la misma ruta recibe 409
 - Y un conductor que no es el asignado recibe 404
+- Y si la oficina reasigna la ruta a otro conductor con el viaje en curso, el nuevo conductor puede operar ese viaje
 
 **CA-8. Registrar subidas y bajadas**
 - Dado un viaje en curso
@@ -83,11 +86,13 @@ o (para Driver) no es suyo; 409 si se rompe una regla de estado.
 - Entonces el detalle muestra al pasajero `Boarded` y luego `Alighted`
 - Y subir dos veces, bajar sin haber subido o volver a subir tras bajar devuelve 409
 - Y un pasajero que no es de la ruta devuelve 404
+- Y si llegan a la vez varias subidas del mismo pasajero, solo se registra una (las demás, 409)
 
 **CA-9. Finalizar un viaje**
 - Dado un viaje en curso
 - Cuando el conductor lo finaliza
 - Entonces recibe 200 con `Finished` y `FinishedAt`, ya no admite subidas ni bajadas (409) y se puede iniciar otro viaje de la ruta
+- Y no se puede dar de baja una ruta con un viaje en curso (409)
 
 **CA-10. Viajes en curso de la empresa**
 - Dados un viaje en curso y otro finalizado en A, y uno en curso en B

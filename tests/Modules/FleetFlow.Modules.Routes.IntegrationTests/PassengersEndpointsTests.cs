@@ -87,6 +87,28 @@ public sealed class PassengersEndpointsTests(RoutesApiFactory factory)
     }
 
     [Fact]
+    public async Task CA4_quitar_una_parada_y_dar_de_alta_en_ella_a_la_vez_no_deja_pasajeros_huerfanos()
+    {
+        var office = factory.CreateClientFor(_tenantA);
+        for (var round = 0; round < 5; round++)
+        {
+            var route = await CreateRouteAsync(office, $"Carrera {round}");
+            var removed = route.Stops[1];
+
+            await Task.WhenAll(
+                office.PutAsJsonAsync($"/api/routes/{route.Id}", new SaveRouteRequest(
+                    route.Name,
+                    [Plaza with { Id = route.Stops[0].Id }, Colegio with { Id = route.Stops[2].Id }])),
+                office.PostAsJsonAsync(Url(route.Id), new SavePassengerRequest("Lucía", removed.Id)));
+
+            var list = await office.GetAsync(Url(route.Id));
+            Assert.Equal(HttpStatusCode.OK, list.StatusCode);
+            var stops = (await office.GetFromJsonAsync<RouteDto>($"/api/routes/{route.Id}"))!.Stops.Select(s => s.Id).ToHashSet();
+            Assert.All((await list.Content.ReadFromJsonAsync<List<PassengerDto>>())!, p => Assert.Contains(p.StopId, stops));
+        }
+    }
+
+    [Fact]
     public async Task CA5_otra_empresa_recibe_404_en_los_pasajeros_de_A()
     {
         var office = factory.CreateClientFor(_tenantA);

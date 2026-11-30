@@ -190,6 +190,62 @@ public sealed class TripsEndpointsTests(RoutesApiFactory factory)
         Assert.Equal(HttpStatusCode.OK, (await factory.CreateClientFor(_tenantA).PostAsync($"{TripsUrl}/{trip.Id}/finish", null)).StatusCode);
     }
 
+    [Fact]
+    public async Task CA3_no_se_puede_dar_de_baja_a_un_pasajero_que_va_a_bordo()
+    {
+        var (route, lucia, _) = await RouteWithPassengersAsync();
+        var trip = await StartAsync(Driver(), route.Id);
+        (await RecordAsync(Driver(), trip.Id, lucia, PassengerTripStates.Boarded)).EnsureSuccessStatusCode();
+        var office = factory.CreateClientFor(_tenantA);
+
+        var delete = await office.DeleteAsync($"/api/routes/{route.Id}/passengers/{lucia}");
+
+        Assert.Equal(HttpStatusCode.Conflict, delete.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await RecordAsync(Driver(), trip.Id, lucia, PassengerTripStates.Alighted)).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await office.DeleteAsync($"/api/routes/{route.Id}/passengers/{lucia}")).StatusCode);
+    }
+
+    [Fact]
+    public async Task CA7_tras_reasignar_la_ruta_el_nuevo_conductor_opera_el_viaje_en_curso()
+    {
+        var (route, lucia, _) = await RouteWithPassengersAsync();
+        var trip = await StartAsync(Driver(), route.Id);
+        var newDriverId = Guid.NewGuid();
+        await AssignAsync(factory.CreateClientFor(_tenantA), route.Id, _vehicleId, newDriverId);
+        var newDriver = factory.CreateClientFor(_tenantA, TestRoles.Driver, newDriverId);
+
+        Assert.Equal(HttpStatusCode.OK, (await newDriver.GetAsync($"{TripsUrl}/{trip.Id}")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await RecordAsync(newDriver, trip.Id, lucia, PassengerTripStates.Boarded)).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await newDriver.PostAsync($"{TripsUrl}/{trip.Id}/finish", null)).StatusCode);
+    }
+
+    [Fact]
+    public async Task CA8_subidas_simultaneas_del_mismo_pasajero_se_registran_una_vez()
+    {
+        var (route, lucia, _) = await RouteWithPassengersAsync();
+        var trip = await StartAsync(Driver(), route.Id);
+
+        var responses = await Task.WhenAll(Enumerable.Range(0, 8)
+            .Select(_ => RecordAsync(Driver(), trip.Id, lucia, PassengerTripStates.Boarded)));
+
+        Assert.Equal(1, responses.Count(r => r.StatusCode == HttpStatusCode.OK));
+        Assert.All(responses.Where(r => r.StatusCode != HttpStatusCode.OK), r => Assert.Equal(HttpStatusCode.Conflict, r.StatusCode));
+        var alighted = await RecordAsync(Driver(), trip.Id, lucia, PassengerTripStates.Alighted);
+        Assert.Equal(PassengerTripStates.Alighted, StateOf(await alighted.Content.ReadFromJsonAsync<TripDto>(), lucia));
+    }
+
+    [Fact]
+    public async Task CA9_no_se_puede_dar_de_baja_una_ruta_con_un_viaje_en_curso()
+    {
+        var (route, _, _) = await RouteWithPassengersAsync();
+        var trip = await StartAsync(Driver(), route.Id);
+        var office = factory.CreateClientFor(_tenantA);
+
+        Assert.Equal(HttpStatusCode.Conflict, (await office.DeleteAsync($"/api/routes/{route.Id}")).StatusCode);
+        (await office.PostAsync($"{TripsUrl}/{trip.Id}/finish", null)).EnsureSuccessStatusCode();
+        Assert.Equal(HttpStatusCode.NoContent, (await office.DeleteAsync($"/api/routes/{route.Id}")).StatusCode);
+    }
+
     private HttpClient Driver() => factory.CreateClientFor(_tenantA, TestRoles.Driver, _driverId);
 
     /// <summary>Ruta de A con vehículo, conductor y dos pasajeros (Lucía en la parada 1 y Mario en la 2).</summary>
