@@ -11,4 +11,4 @@ Copia `_plantilla.md` como `NNN-nombre.md`.
 | 004 | [Facturación mensual con PDF y envío por correo](004-billing-facturacion-mensual.md) | Billing, Notifications | Implementada |
 | 005 | [Incidencias con estados](005-incidencias.md) | Incidents | Implementada |
 | 010 | [Despliegue gratuito en Render](010-despliegue-render.md) | Host | Implementada |
-| 011 | [Datos de ejemplo para la demo](011-datos-demo.md) | Herramienta | Aprobada |
+| 011 | [Datos de ejemplo para la demo](011-datos-demo.md) | Herramienta | Implementada |
