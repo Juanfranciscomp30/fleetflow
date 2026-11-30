@@ -133,7 +133,7 @@ public sealed class IncidentsEndpointsTests(IncidentsApiFactory factory)
         var detail = await office.GetFromJsonAsync<IncidentDto>($"{Url}/{incident.Id}");
         Assert.NotNull(detail);
         Assert.Equal(IncidentStatus.Resolved, detail.Status);
-        Assert.Equal([IncidentStatus.Closed, IncidentStatus.InProgress], detail.AllowedTransitions.Order());
+        Assert.Equal([IncidentStatus.InProgress, IncidentStatus.Closed], detail.AllowedTransitions.Order());
         Assert.Collection(
             detail.History,
             first => Assert.Equal((IncidentStatus.Open, IncidentStatus.InProgress, "office-1"), (first.From, first.To, first.ChangedBy)),
