@@ -154,6 +154,12 @@ export class RouteEditorPage implements OnInit {
     }
 
     this.loadRoute(id);
+    this.loadLookups();
+    this.loadPassengers(id);
+  }
+
+  /** Vehículos y conductores para los selectores; si fallan, se vuelven a pedir al recargar. */
+  private loadLookups(): void {
     this.api
       .vehicles()
       .pipe(catchError(() => of([])), takeUntilDestroyed(this.destroyRef))
@@ -162,7 +168,6 @@ export class RouteEditorPage implements OnInit {
       .drivers()
       .pipe(catchError(() => of([])), takeUntilDestroyed(this.destroyRef))
       .subscribe((d) => this.drivers.set(d));
-    this.loadPassengers(id);
   }
 
   protected reload(): void {
@@ -172,6 +177,9 @@ export class RouteEditorPage implements OnInit {
       this.canReload.set(false);
       this.loadRoute(id);
       this.loadPassengers(id);
+      if (this.vehicles().length === 0 || this.drivers().length === 0) {
+        this.loadLookups();
+      }
     }
   }
 
@@ -181,7 +189,12 @@ export class RouteEditorPage implements OnInit {
 
   protected rename(key: number, value: string): void {
     this.patchStop(key, { name: value });
-    this.reserveStopNumber(value);
+  }
+
+  /** Siguiente "Parada N" libre: por encima de los ya dados y de los nombres actuales con ese patrón. */
+  private takeStopNumber(stops: EditableStop[]): number {
+    stops.forEach((s) => this.reserveStopNumber(s.name));
+    return this.nextStopNumber++;
   }
 
   /** Si un nombre sigue el patrón "Parada N", el siguiente provisional empieza después de N. */
@@ -309,7 +322,7 @@ export class RouteEditorPage implements OnInit {
     }
     this.stops.update((stops) => [
       ...stops,
-      { key: this.nextKey++, name: `Parada ${this.nextStopNumber++}`, latitude, longitude, scheduledTime: null },
+      { key: this.nextKey++, name: `Parada ${this.takeStopNumber(stops)}`, latitude, longitude, scheduledTime: null },
     ]);
     return true;
   }
@@ -356,7 +369,10 @@ export class RouteEditorPage implements OnInit {
           this.removedDuringLoad.clear();
         },
         // No se muestra "no hay pasajeros" (sería falso): el panel dice que falló y ofrece reintentar.
-        error: () => this.passengersFailed.set(true),
+        error: () => {
+          this.passengers.set([]);
+          this.passengersFailed.set(true);
+        },
       });
   }
 

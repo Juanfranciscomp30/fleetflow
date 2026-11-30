@@ -30,7 +30,7 @@ export class StopsMap {
     }).addTo(this.map);
     this.layer = L.layerGroup().addTo(this.map);
     this.map.on('click', (event: L.LeafletMouseEvent) => {
-      if (onClick(round(event.latlng.lat), round(event.latlng.lng))) {
+      if (onClick(...toStopCoords(event.latlng))) {
         this.clicked = true;
       }
     });
@@ -72,9 +72,10 @@ export class StopsMap {
   }
 }
 
-/** Coordenadas de un pinchazo (pendiente: sin normalizar). */
+/** Coordenadas de un pinchazo. Tras desplazar el mapa más allá del borde del mundo, Leaflet da longitudes fuera de −180..180. */
 export function toStopCoords(latlng: L.LatLng): [number, number] {
-  return [round(latlng.lat), round(latlng.lng)];
+  const wrapped = latlng.wrap();
+  return [round(wrapped.lat), round(wrapped.lng)];
 }
 
 /** Seis decimales (unos 10 cm): suficiente para una parada. */
