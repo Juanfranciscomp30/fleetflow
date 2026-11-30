@@ -1,11 +1,5 @@
-/* Estilos globales de FleetFlow. */
-* {
-  box-sizing: border-box;
-}
-
-body {
-  margin: 0;
-  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-  color: #111827;
-  background: #f9fafb;
-}
+/* Estilos globales de FleetFlow (spec 014): tokens, base y componentes compartidos. */
+@use '@fontsource-variable/inter';
+@use 'styles/tokens';
+@use 'styles/base';
+@use 'styles/components';
