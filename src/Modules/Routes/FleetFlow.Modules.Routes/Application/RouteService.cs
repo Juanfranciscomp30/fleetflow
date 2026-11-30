@@ -1,0 +1,162 @@
+using FleetFlow.Modules.Routes.Contracts.Routes;
+using FleetFlow.Modules.Routes.Domain;
+using FleetFlow.Modules.Routes.Infrastructure.Persistence;
+using FleetFlow.SharedKernel.MultiTenancy;
+using Microsoft.EntityFrameworkCore;
+using Npgsql;
+
+namespace FleetFlow.Modules.Routes.Application;
+
+/// <summary>
+/// Casos de uso de rutas (handlers propios, sin MediatR).
+/// El filtro global del <see cref="RoutesDbContext"/> ya limita las consultas a la empresa actual y oculta las bajas.
+/// </summary>
+internal sealed class RouteService(RoutesDbContext db, ITenantContext tenantContext, TimeProvider timeProvider)
+{
+    public async Task<IReadOnlyList<RouteSummaryDto>> ListAsync(CancellationToken ct) =>
+        await db.Routes
+            .AsNoTracking()
+            .OrderBy(r => r.NormalizedName)
+            .ThenBy(r => r.Name)
+            .Select(r => new RouteSummaryDto(r.Id, r.Name, r.Stops.Count, r.VehicleId, r.DriverId))
+            .ToListAsync(ct);
+
+    public async Task<RouteResult> GetAsync(Guid id, CancellationToken ct)
+    {
+        var route = await db.Routes.AsNoTracking().Include(r => r.Stops).FirstOrDefaultAsync(r => r.Id == id, ct);
+        return route is null ? RouteResult.NotFound : RouteResult.Ok(route.ToDto());
+    }
+
+    public async Task<RouteResult> CreateAsync(SaveRouteRequest request, CancellationToken ct)
+    {
+        var errors = RouteValidator.Validate(request);
+        if (errors.Count > 0)
+        {
+            return RouteResult.Invalid(errors);
+        }
+
+        var tenantId = tenantContext.TenantId
+            ?? throw new InvalidOperationException("No hay empresa en el contexto: el endpoint debe exigir el claim tenant_id.");
+
+        var route = Route.Create(tenantId, request.Name!, request.ToStopData());
+        if (await NameInUseAsync(route.NormalizedName, exceptId: null, ct))
+        {
+            return RouteResult.DuplicateName;
+        }
+
+        db.Routes.Add(route);
+        return await SaveAsync(route, ct);
+    }
+
+    public async Task<RouteResult> UpdateAsync(Guid id, SaveRouteRequest request, CancellationToken ct)
+    {
+        var route = await FindAsync(id, ct);
+        if (route is null)
+        {
+            return RouteResult.NotFound;
+        }
+
+        var errors = RouteValidator.Validate(request);
+        if (errors.Count > 0)
+        {
+            return RouteResult.Invalid(errors);
+        }
+
+        var before = route.Stops.ToList();
+        route.Update(request.Name!, request.ToStopData());
+        if (await NameInUseAsync(route.NormalizedName, exceptId: route.Id, ct))
+        {
+            return RouteResult.DuplicateName;
+        }
+
+        // Las paradas nuevas llevan Id generado en el dominio: se marcan como Added explícitamente.
+        foreach (var stop in route.Stops.Except(before))
+        {
+            db.Entry(stop).State = EntityState.Added;
+        }
+
+        ExpectVersion(route, request.Version);
+
+        return await SaveAsync(route, ct);
+    }
+
+    public async Task<RouteResult> AssignAsync(Guid id, AssignRouteRequest request, CancellationToken ct)
+    {
+        var route = await FindAsync(id, ct);
+        if (route is null)
+        {
+            return RouteResult.NotFound;
+        }
+
+        var errors = new Dictionary<string, string[]>();
+        if (request.VehicleId == Guid.Empty)
+        {
+            errors["VehicleId"] = ["El vehículo no puede ser un Id vacío."];
+        }
+
+        if (request.DriverId == Guid.Empty)
+        {
+            errors["DriverId"] = ["El conductor no puede ser un Id vacío."];
+        }
+
+        if (errors.Count > 0)
+        {
+            return RouteResult.Invalid(errors);
+        }
+
+        route.Assign(request.VehicleId, request.DriverId);
+        ExpectVersion(route, request.Version);
+        return await SaveAsync(route, ct);
+    }
+
+    public async Task<RouteResult> DeleteAsync(Guid id, CancellationToken ct)
+    {
+        var route = await FindAsync(id, ct);
+        if (route is null)
+        {
+            return RouteResult.NotFound;
+        }
+
+        route.Delete(timeProvider.GetUtcNow());
+        return await SaveAsync(route, ct);
+    }
+
+    /// <summary>
+    /// Concurrencia optimista: la fila de la ruta siempre se actualiza (aunque solo cambien paradas o asignación)
+    /// y se compara con la versión que vio el cliente, si la envía. Si no coincide, SaveChanges lanza
+    /// DbUpdateConcurrencyException y se responde 409.
+    /// </summary>
+    private void ExpectVersion(Route route, uint? clientVersion)
+    {
+        var entry = db.Entry(route);
+        entry.Property(r => r.Name).IsModified = true;
+        if (clientVersion is { } version)
+        {
+            entry.Property(r => r.Version).OriginalValue = version;
+        }
+    }
+
+    private Task<Route?> FindAsync(Guid id, CancellationToken ct) =>
+        db.Routes.Include(r => r.Stops).FirstOrDefaultAsync(r => r.Id == id, ct);
+
+    private Task<bool> NameInUseAsync(string normalizedName, Guid? exceptId, CancellationToken ct) =>
+        db.Routes.AnyAsync(r => r.NormalizedName == normalizedName && r.Id != exceptId, ct);
+
+    /// <summary>Guarda y traduce a 409 la violación del índice único (mismo nombre a la vez) y la edición simultánea (xmin).</summary>
+    private async Task<RouteResult> SaveAsync(Route route, CancellationToken ct)
+    {
+        try
+        {
+            await db.SaveChangesAsync(ct);
+            return RouteResult.Ok(route.ToDto());
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            return RouteResult.ConcurrentUpdate;
+        }
+        catch (DbUpdateException ex) when (ex.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation })
+        {
+            return RouteResult.DuplicateName;
+        }
+    }
+}

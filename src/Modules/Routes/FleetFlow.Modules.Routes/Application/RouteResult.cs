@@ -1,0 +1,26 @@
+using FleetFlow.Modules.Routes.Contracts.Routes;
+
+namespace FleetFlow.Modules.Routes.Application;
+
+internal enum RouteFailure
+{
+    None,
+    Invalid,
+    NotFound,
+    DuplicateName,
+    ConcurrentUpdate,
+}
+
+/// <summary>Resultado de un caso de uso de rutas. Los endpoints lo traducen a códigos HTTP.</summary>
+internal sealed record RouteResult(RouteFailure Failure, RouteDto? Route = null, Dictionary<string, string[]>? Errors = null)
+{
+    public static RouteResult Ok(RouteDto route) => new(RouteFailure.None, route);
+
+    public static RouteResult Invalid(Dictionary<string, string[]> errors) => new(RouteFailure.Invalid, Errors: errors);
+
+    public static readonly RouteResult NotFound = new(RouteFailure.NotFound);
+
+    public static readonly RouteResult DuplicateName = new(RouteFailure.DuplicateName);
+
+    public static readonly RouteResult ConcurrentUpdate = new(RouteFailure.ConcurrentUpdate);
+}

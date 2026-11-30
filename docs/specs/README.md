@@ -8,6 +8,7 @@ Copia `_plantilla.md` como `NNN-nombre.md`.
 | 000 | [Reglas de dependencia del monolito modular](000-arquitectura-modular.md) | Todos | Implementada |
 | 01 | [Tenants: empresas, usuarios y JWT](01-tenants.md) | Tenants | Implementada |
 | 002 | [CRUD de vehículos por empresa](002-fleet-vehiculos.md) | Fleet | Implementada |
+| 003 | [Rutas con paradas y asignación de vehículo y conductor](003-routes-rutas-paradas.md) | Routes | Implementada |
 | 004 | [Facturación mensual con PDF y envío por correo](004-billing-facturacion-mensual.md) | Billing, Notifications | Implementada |
 | 005 | [Incidencias con estados](005-incidencias.md) | Incidents | Implementada |
 | 010 | [Despliegue gratuito en Render](010-despliegue-render.md) | Host | Implementada |
