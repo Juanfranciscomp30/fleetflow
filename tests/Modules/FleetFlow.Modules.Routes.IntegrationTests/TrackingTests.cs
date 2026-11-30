@@ -167,6 +167,20 @@ public sealed class TrackingTests(RoutesApiFactory factory)
     }
 
     [Fact]
+    public async Task CA5_un_fallo_al_publicar_un_viaje_no_frena_los_demas_de_la_empresa()
+    {
+        var first = await StartTripAsync(_tenantB, South, North);
+        var second = await StartTripAsync(_tenantB, North, South);
+        var publisher = new FailingPublisher(failFor: _ => false, failTrip: first.Id);
+
+        await using var scope = factory.Services.CreateAsyncScope();
+        var tracking = ActivatorUtilities.CreateInstance<TripTrackingService>(scope.ServiceProvider, publisher);
+        await tracking.TickAsync(second.StartedAt.AddSeconds(5), CancellationToken.None);
+
+        Assert.Contains(publisher.Published, p => p.TripId == second.Id);
+    }
+
+    [Fact]
     public async Task CA5_con_varias_instancias_solo_una_mueve_los_viajes()
     {
         var dataSource = factory.Services.GetRequiredService<NpgsqlDataSource>();
@@ -241,13 +255,13 @@ public sealed class TrackingTests(RoutesApiFactory factory)
     }
 
     /// <summary>Publicador que falla para las empresas indicadas y guarda lo que sí publica.</summary>
-    private sealed class FailingPublisher(Func<Guid, bool> failFor) : ITripPositionPublisher
+    private sealed class FailingPublisher(Func<Guid, bool> failFor, Guid? failTrip = null) : ITripPositionPublisher
     {
         public ConcurrentQueue<TripPositionDto> Published { get; } = new();
 
         public Task PublishAsync(Guid tenantId, TripPositionDto position, CancellationToken ct)
         {
-            if (failFor(tenantId))
+            if (failFor(tenantId) || position.TripId == failTrip)
             {
                 throw new InvalidOperationException("Redis caído (simulado).");
             }
