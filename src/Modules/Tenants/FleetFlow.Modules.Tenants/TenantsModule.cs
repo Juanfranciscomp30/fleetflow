@@ -66,7 +66,7 @@ public sealed class TenantsModule : IModule
                     ValidIssuer = jwt.Issuer,
                     ValidAudience = jwt.Audience,
                     IssuerSigningKey = JwtTokenIssuer.CreateKey(jwt.SigningKey),
-                    ValidAlgorithms = [SecurityAlgorithms.HmacSha256],
+                    ValidAlgorithms = new[] { SecurityAlgorithms.HmacSha256 },
                     NameClaimType = FleetFlowClaims.UserId,
                     RoleClaimType = FleetFlowClaims.Role,
                     ClockSkew = TimeSpan.FromSeconds(30),

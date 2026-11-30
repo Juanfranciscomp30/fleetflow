@@ -2,6 +2,8 @@
   <!-- Gestión centralizada de versiones NuGet: los .csproj no llevan Version. -->
   <PropertyGroup>
     <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
+    <!-- Las versiones de aquí también fijan las dependencias transitivas (p. ej. Newtonsoft.Json de Hangfire). -->
+    <CentralPackageTransitivePinningEnabled>true</CentralPackageTransitivePinningEnabled>
     <AspireVersion>17.0.0</AspireVersion>
     <OpenTelemetryVersion>1.18.0</OpenTelemetryVersion>
   </PropertyGroup>
@@ -28,9 +30,20 @@
   <ItemGroup Label="Persistencia e identidad">
     <PackageVersion Include="Microsoft.EntityFrameworkCore" Version="10.0.15" />
     <PackageVersion Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.15" />
+    <PackageVersion Include="Microsoft.EntityFrameworkCore.Relational" Version="10.0.15" />
     <PackageVersion Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.0.4" />
     <PackageVersion Include="Microsoft.AspNetCore.Identity.EntityFrameworkCore" Version="10.0.15" />
     <PackageVersion Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.15" />
+  </ItemGroup>
+
+  <ItemGroup Label="Jobs, PDF y correo (Billing / Notifications)">
+    <!-- Hangfire: LGPL-3.0 (uso gratuito como librería). QuestPDF: licencia Community (gratuita para open source y empresas con menos de 1 M$ anuales). -->
+    <PackageVersion Include="Hangfire.Core" Version="1.8.25" />
+    <PackageVersion Include="Hangfire.AspNetCore" Version="1.8.25" />
+    <PackageVersion Include="Hangfire.PostgreSql" Version="1.21.1" />
+    <PackageVersion Include="QuestPDF" Version="2026.9.2" />
+    <!-- Hangfire.Core pide Newtonsoft.Json >= 11.0.1, que tiene una vulnerabilidad conocida: se fija una versión corregida. -->
+    <PackageVersion Include="Newtonsoft.Json" Version="13.0.4" />
   </ItemGroup>
 
   <ItemGroup Label="API">

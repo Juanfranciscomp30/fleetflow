@@ -1,0 +1,58 @@
+<section class="invoices">
+  <header>
+    <div>
+      <h1>Facturas</h1>
+      <p>
+        Facturas mensuales emitidas a tus clientes. Se envían por correo con el PDF al emitirse.
+      </p>
+    </div>
+    <button type="button" (click)="generate()" [disabled]="generating()">
+      {{ generating() ? 'Facturando…' : 'Facturar ' + previousMonthLabel() }}
+    </button>
+  </header>
+
+  @if (error(); as message) {
+    <p class="error" role="alert">{{ message }}</p>
+  }
+  @if (notice(); as message) {
+    <p class="notice" role="status">{{ message }}</p>
+  }
+
+  <label class="filter">
+    Periodo
+    <input type="month" name="period" #periodInput (change)="filter(periodInput.value)" />
+  </label>
+
+  @if (loading()) {
+    <p>Cargando…</p>
+  } @else if (invoices().length === 0) {
+    <p class="empty">Todavía no hay facturas{{ period() ? ' en ese periodo' : '' }}.</p>
+  } @else {
+    <table>
+      <thead>
+        <tr>
+          <th scope="col">Número</th>
+          <th scope="col">Periodo</th>
+          <th scope="col">Cliente</th>
+          <th scope="col" class="num">Total</th>
+          <th scope="col"><span class="visually-hidden">Acciones</span></th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (invoice of invoices(); track invoice.id) {
+          <tr>
+            <td class="number">{{ invoice.number }}</td>
+            <td>{{ periodOf(invoice) }}</td>
+            <td>{{ invoice.customerName }}</td>
+            <td class="num">{{ money(invoice.total) }}</td>
+            <td class="row-actions">
+              <button type="button" class="secondary" (click)="download(invoice)">
+                Descargar PDF
+              </button>
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  }
+</section>

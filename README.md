@@ -27,7 +27,7 @@ Cada empresa ve **solo sus datos** (multi-tenant con aislamiento por `TenantId` 
 | Día 1 | Estructura modular, Aspire (PostgreSQL + Redis), `/health`, CI, reglas de arquitectura con tests | ✅ |
 | Fase 1 | **Tenants**: empresas, usuarios, JWT con roles · **Fleet**: CRUD de vehículos y conductores por empresa | 🔨 |
 | Fase 2 | **Routes**: rutas, paradas, pasajeros, viajes, incidencias con estados · mapa en tiempo real (SignalR + GPS simulado) | ⏳ |
-| Fase 3 | **Billing**: facturas mensuales automáticas (Hangfire, PDF, correo) · **Notifications** por eventos | ⏳ |
+| Fase 3 | **Billing**: facturas mensuales automáticas (Hangfire, PDF, correo) · **Notifications** por eventos | 🔨 MVP de facturación hecho ([spec 004](docs/specs/004-billing-facturacion-mensual.md)) |
 
 ## Arquitectura
 
@@ -79,7 +79,7 @@ Requisitos: [SDK de .NET 10](https://dotnet.microsoft.com/download/dotnet/10.0) 
 dotnet run --project src/FleetFlow.AppHost
 ```
 
-Abre la URL del dashboard que aparece en consola. Aspire levanta PostgreSQL (con pgAdmin), Redis y la API.
+Abre la URL del dashboard que aparece en consola. Aspire levanta PostgreSQL (con pgAdmin), Redis, Mailpit (correo de pruebas) y la API.
 
 **Solo con Docker:**
 
@@ -87,7 +87,11 @@ Abre la URL del dashboard que aparece en consola. Aspire levanta PostgreSQL (con
 docker compose up --build
 ```
 
-API en http://localhost:8080 · salud en http://localhost:8080/health
+API en http://localhost:8080 · salud en http://localhost:8080/health · correos enviados en Mailpit, http://localhost:8025
+
+**Facturación (spec 004):** en Development, el panel de Hangfire está en `/hangfire` (job `billing:monthly-invoices`, día 1 a las 06:00).
+Para probarla a mano: `PUT /api/billing/profile` (datos fiscales, Admin), `POST /api/billing/customers` (cliente con tarifas),
+y en la pantalla **Facturas** el botón *Facturar &lt;mes anterior&gt;*. El correo con el PDF aparece en Mailpit a los pocos segundos.
 
 **Frontend (Angular):**
 
@@ -114,7 +118,9 @@ cd frontend; npm test -- --watch=false
 | **PostgreSQL con un esquema por módulo** | Aislamiento lógico entre módulos sin el coste de varias bases de datos. |
 | **Multi-tenant por columna `TenantId` + query filters de EF Core** | Una sola base de datos para todas las empresas, con filtrado automático; el tenant sale del JWT, nunca del cliente. |
 | **Outbox** para eventos entre módulos | Consistencia entre la escritura en BD y el evento, sin depender de un broker externo. |
-| **Hangfire** | Facturación mensual programada y reintentos, con panel de control. |
+| **Hangfire** | Facturación mensual programada y reintentos, con panel de control. Almacenamiento en el mismo PostgreSQL (esquema `hangfire`). Licencia LGPL: uso gratuito como librería. |
+| **QuestPDF** (licencia Community) | PDF de facturas con una API fluida en C#, sin plantillas HTML ni navegador headless. Gratuita para proyectos open source y empresas con menos de 1 M$ de facturación anual. |
+| **Correo por Outbox + SMTP** | La factura y su evento `InvoiceIssued` se guardan en la misma transacción; Notifications envía el correo después, con reintentos. Si el SMTP falla, la factura no se pierde. |
 | **SignalR** | Posición de los vehículos en tiempo real en el mapa. |
 | **.NET Aspire** | Un comando levanta toda la infraestructura local con observabilidad (OpenTelemetry) incluida. |
 | **Testcontainers** | Los tests de integración usan un PostgreSQL real, no una base en memoria que se comporta distinto. |

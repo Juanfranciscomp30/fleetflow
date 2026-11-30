@@ -1,6 +1,6 @@
 # Alternativa a Aspire para levantar FleetFlow solo con Docker:
 #   docker compose up --build
-# API en http://localhost:8080 (salud: http://localhost:8080/health)
+# API en http://localhost:8080 (salud: http://localhost:8080/health) · Mailpit en http://localhost:8025
 # Credenciales solo para desarrollo local.
 
 services:
@@ -30,12 +30,21 @@ services:
       timeout: 3s
       retries: 10
 
+  # Servidor SMTP de pruebas: los correos de facturas se ven en http://localhost:8025
+  mailpit:
+    image: axllent/mailpit:v1.27
+    ports:
+      - "1025:1025"
+      - "8025:8025"
+
   api:
     build: .
     environment:
       ASPNETCORE_ENVIRONMENT: Development
       ConnectionStrings__fleetflowdb: "Host=postgres;Port=5432;Database=fleetflowdb;Username=fleetflow;Password=fleetflow_dev"
       ConnectionStrings__redis: "redis:6379"
+      Smtp__Host: mailpit
+      Smtp__Port: "1025"
       # Clave JWT solo para desarrollo local; en un despliegue real va como secreto.
       Jwt__SigningKey: "solo-desarrollo-local-clave-jwt-fleetflow-0123456789"
     ports:
@@ -45,6 +54,8 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
+      mailpit:
+        condition: service_started
 
 volumes:
   postgres-data:

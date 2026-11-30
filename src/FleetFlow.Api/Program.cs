@@ -20,6 +20,9 @@ builder.Services.AddProblemDetails();
 // Empresa de la petición (claim tenant_id del JWT) e interceptor de TenantId para los DbContext.
 builder.Services.AddTenantContext();
 
+// Jobs en segundo plano (Hangfire sobre PostgreSQL). Los módulos registran sus jobs recurrentes.
+builder.Services.AddFleetFlowBackgroundJobs();
+
 // Cada módulo registra sus propios servicios (Tenants añade la autenticación JWT).
 builder.Services.AddFleetFlowModules(builder.Configuration);
 
@@ -42,6 +45,9 @@ if (app.Environment.IsDevelopment())
 
 // /health (readiness) y /alive (liveness).
 app.MapDefaultEndpoints();
+
+// Panel de Hangfire (solo Development).
+app.MapFleetFlowJobsDashboard();
 
 // Cada módulo expone sus endpoints bajo /api/{modulo}.
 app.MapFleetFlowModules();

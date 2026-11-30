@@ -1,3 +1,7 @@
+using FleetFlow.Modules.Billing.Contracts.Invoices;
+using FleetFlow.Modules.Notifications.Billing;
+using FleetFlow.Modules.Notifications.Email;
+using FleetFlow.SharedKernel.Messaging;
 using FleetFlow.SharedKernel.Modules;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
@@ -7,13 +11,18 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace FleetFlow.Modules.Notifications;
 
-/// <summary>Punto de entrada del módulo Notifications: registra sus servicios y expone sus endpoints.</summary>
+/// <summary>Punto de entrada del módulo Notifications: correos a partir de eventos de integración de otros módulos.</summary>
 public sealed class NotificationsModule : IModule
 {
     public string Name => "notifications";
 
     public void Register(IServiceCollection services, IConfiguration configuration)
     {
+        services.AddOptions<SmtpOptions>().Bind(configuration.GetSection(SmtpOptions.Section));
+        services.AddScoped<IEmailSender, SmtpEmailSender>();
+
+        // Manejadores de eventos que llegan por el Outbox de otros módulos.
+        services.AddScoped<IIntegrationEventHandler<InvoiceIssuedIntegrationEvent>, InvoiceIssuedEmailHandler>();
     }
 
     public void MapEndpoints(IEndpointRouteBuilder endpoints)
