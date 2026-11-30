@@ -202,6 +202,39 @@ namespace FleetFlow.Modules.Routes.Infrastructure.Persistence.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("FleetFlow.Modules.Routes.Domain.Trip", b =>
+                {
+                    b.OwnsMany("FleetFlow.Modules.Routes.Domain.TripPassenger", "Passengers", b1 =>
+                        {
+                            b1.Property<Guid>("TripId")
+                                .HasColumnType("uuid");
+
+                            b1.Property<Guid>("PassengerId")
+                                .ValueGeneratedOnAdd()
+                                .HasColumnType("uuid");
+
+                            b1.Property<string>("FullName")
+                                .IsRequired()
+                                .HasMaxLength(100)
+                                .HasColumnType("character varying(100)");
+
+                            b1.Property<Guid>("StopId")
+                                .HasColumnType("uuid");
+
+                            b1.Property<int>("StopOrder")
+                                .HasColumnType("integer");
+
+                            b1.HasKey("TripId", "PassengerId");
+
+                            b1.ToTable("trip_passengers", "routes");
+
+                            b1.WithOwner()
+                                .HasForeignKey("TripId");
+                        });
+
+                    b.Navigation("Passengers");
+                });
+
             modelBuilder.Entity("FleetFlow.Modules.Routes.Domain.TripEvent", b =>
                 {
                     b.HasOne("FleetFlow.Modules.Routes.Domain.Trip", null)

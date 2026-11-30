@@ -40,6 +40,15 @@ internal sealed class TripConfiguration : IEntityTypeConfiguration<Trip>
             .HasForeignKey(e => e.TripId)
             .OnDelete(DeleteBehavior.Cascade);
         builder.Navigation(t => t.Events).HasField("_events");
+
+        builder.OwnsMany(t => t.Passengers, passenger =>
+        {
+            passenger.ToTable("trip_passengers");
+            passenger.WithOwner().HasForeignKey("TripId");
+            passenger.HasKey("TripId", nameof(TripPassenger.PassengerId));
+            passenger.Property(p => p.FullName).HasMaxLength(PassengerService.MaxNameLength).IsRequired();
+        });
+        builder.Navigation(t => t.Passengers).HasField("_passengers");
     }
 }
 

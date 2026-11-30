@@ -42,7 +42,8 @@ internal sealed class TripService(RoutesDbContext db, CurrentUser currentUser, T
             return ServiceResult<TripDto>.Conflict(AlreadyInProgress);
         }
 
-        var trip = Trip.Start(route, timeProvider.GetUtcNow());
+        var passengers = await db.Passengers.AsNoTracking().Where(p => p.RouteId == routeId).ToListAsync(ct);
+        var trip = Trip.Start(route, passengers, timeProvider.GetUtcNow());
         db.Trips.Add(trip);
         try
         {
@@ -55,7 +56,7 @@ internal sealed class TripService(RoutesDbContext db, CurrentUser currentUser, T
             return ServiceResult<TripDto>.Conflict(AlreadyInProgress);
         }
 
-        return ServiceResult<TripDto>.Ok(await ToDtoAsync(trip, route, ct));
+        return ServiceResult<TripDto>.Ok(ToDto(trip, route));
     }
 
     public async Task<ServiceResult<TripDto>> GetAsync(Guid tripId, CancellationToken ct)
@@ -73,8 +74,7 @@ internal sealed class TripService(RoutesDbContext db, CurrentUser currentUser, T
 
         await using var transaction = await LockTripRouteAsync(tripId, ct);
         var trip = await FindAsync(tripId, ct);
-        if (trip is null
-            || !await db.Passengers.AnyAsync(p => p.Id == request.PassengerId && p.RouteId == trip.RouteId, ct))
+        if (trip is null || !trip.HasPassenger(request.PassengerId))
         {
             return ServiceResult<TripDto>.NotFound();
         }
@@ -159,24 +159,14 @@ internal sealed class TripService(RoutesDbContext db, CurrentUser currentUser, T
     private async Task<TripDto> ToDtoAsync(Trip trip, CancellationToken ct)
     {
         var route = await db.Routes.AsNoTracking().Include(r => r.Stops).FirstOrDefaultAsync(r => r.Id == trip.RouteId, ct);
-        return await ToDtoAsync(trip, route, ct);
+        return ToDto(trip, route);
     }
 
-    /// <summary>Pasajeros activos de la ruta con su estado en el viaje. <paramref name="route"/> es null si la ruta se dio de baja.</summary>
-    private async Task<TripDto> ToDtoAsync(Trip trip, Route? route, CancellationToken ct)
+    /// <summary>Pasajeros del viaje con su estado. <paramref name="route"/> es null si la ruta se dio de baja.</summary>
+    private static TripDto ToDto(Trip trip, Route? route)
     {
-        var passengers = await db.Passengers.AsNoTracking()
-            .Where(p => p.RouteId == trip.RouteId)
-            .ToListAsync(ct);
-        var stops = (route?.Stops ?? []).ToDictionary(s => s.Id);
-
-        var tripPassengers = passengers
-            .Select(p => new TripPassengerDto(
-                p.Id,
-                p.FullName,
-                p.StopId,
-                stops.TryGetValue(p.StopId, out var stop) ? stop.Order : 0,
-                trip.StateOf(p.Id)))
+        var tripPassengers = trip.Passengers
+            .Select(p => new TripPassengerDto(p.PassengerId, p.FullName, p.StopId, p.StopOrder, trip.StateOf(p.PassengerId)))
             .OrderBy(p => p.StopOrder)
             .ThenBy(p => p.FullName, StringComparer.CurrentCulture)
             .ToList();

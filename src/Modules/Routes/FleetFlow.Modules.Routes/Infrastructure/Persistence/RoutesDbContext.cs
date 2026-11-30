@@ -24,7 +24,9 @@ public sealed class RoutesDbContext(DbContextOptions<RoutesDbContext> options, I
     internal async Task<IDbContextTransaction> LockRouteAsync(Guid routeId, CancellationToken ct)
     {
         var transaction = await Database.BeginTransactionAsync(ct);
-        await Database.ExecuteSqlAsync($"SELECT 1 FROM routes.routes WHERE \"Id\" = {routeId} FOR UPDATE", ct);
+        // Solo rutas de la empresa actual: nadie puede bloquear rutas de otra empresa.
+        await Database.ExecuteSqlAsync(
+            $"SELECT 1 FROM routes.routes WHERE \"Id\" = {routeId} AND \"TenantId\" = {CurrentTenantId} FOR UPDATE", ct);
         return transaction;
     }
 

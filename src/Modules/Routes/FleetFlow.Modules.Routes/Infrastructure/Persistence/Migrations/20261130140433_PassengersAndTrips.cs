@@ -70,6 +70,29 @@ namespace FleetFlow.Modules.Routes.Infrastructure.Persistence.Migrations
                         onDelete: ReferentialAction.Cascade);
                 });
 
+            migrationBuilder.CreateTable(
+                name: "trip_passengers",
+                schema: "routes",
+                columns: table => new
+                {
+                    PassengerId = table.Column<Guid>(type: "uuid", nullable: false),
+                    TripId = table.Column<Guid>(type: "uuid", nullable: false),
+                    FullName = table.Column<string>(type: "character varying(100)", maxLength: 100, nullable: false),
+                    StopId = table.Column<Guid>(type: "uuid", nullable: false),
+                    StopOrder = table.Column<int>(type: "integer", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_trip_passengers", x => new { x.TripId, x.PassengerId });
+                    table.ForeignKey(
+                        name: "FK_trip_passengers_trips_TripId",
+                        column: x => x.TripId,
+                        principalSchema: "routes",
+                        principalTable: "trips",
+                        principalColumn: "Id",
+                        onDelete: ReferentialAction.Cascade);
+                });
+
             migrationBuilder.CreateIndex(
                 name: "IX_passengers_StopId",
                 schema: "routes",
@@ -112,6 +135,10 @@ namespace FleetFlow.Modules.Routes.Infrastructure.Persistence.Migrations
 
             migrationBuilder.DropTable(
                 name: "trip_events",
+                schema: "routes");
+
+            migrationBuilder.DropTable(
+                name: "trip_passengers",
                 schema: "routes");
 
             migrationBuilder.DropTable(
