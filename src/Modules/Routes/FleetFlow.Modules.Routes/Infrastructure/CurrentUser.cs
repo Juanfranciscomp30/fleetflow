@@ -1,3 +1,4 @@
+using FleetFlow.Modules.Tenants.Contracts;
 using Microsoft.AspNetCore.Http;
 
 namespace FleetFlow.Modules.Routes.Infrastructure;
@@ -15,9 +16,9 @@ internal sealed class CurrentUser(IHttpContextAccessor httpContextAccessor)
         {
             var user = httpContextAccessor.HttpContext?.User;
             return user is not null
-                && user.IsInRole(RoutesRoles.Driver)
-                && !user.IsInRole(RoutesRoles.Admin)
-                && !user.IsInRole(RoutesRoles.Office);
+                && user.IsInRole(Roles.Driver)
+                && !user.IsInRole(Roles.Admin)
+                && !user.IsInRole(Roles.Office);
         }
     }
 }

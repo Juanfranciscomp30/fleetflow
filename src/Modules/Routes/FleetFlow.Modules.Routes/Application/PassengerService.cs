@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace FleetFlow.Modules.Routes.Application;
 
-/// <summary>Casos de uso de pasajeros por parada (spec 004). El filtro global limita a la empresa actual.</summary>
+/// <summary>Casos de uso de pasajeros por parada (spec 006). El filtro global limita a la empresa actual.</summary>
 internal sealed class PassengerService(RoutesDbContext db, TimeProvider timeProvider)
 {
     public const int MaxNameLength = 100;

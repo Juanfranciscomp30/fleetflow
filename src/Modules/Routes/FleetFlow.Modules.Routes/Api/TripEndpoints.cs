@@ -7,7 +7,7 @@ using Microsoft.AspNetCore.Routing;
 
 namespace FleetFlow.Modules.Routes.Api;
 
-/// <summary>Endpoints de pasajeros y viajes bajo /api/routes (spec 004).</summary>
+/// <summary>Endpoints de pasajeros y viajes bajo /api/routes (spec 006).</summary>
 internal static class TripEndpoints
 {
     public static void MapPassengerEndpoints(this RouteGroupBuilder routes)

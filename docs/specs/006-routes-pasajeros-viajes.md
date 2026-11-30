@@ -9,7 +9,7 @@
 
 Con las rutas definidas (spec 003), la oficina apunta qué pasajeros (alumnos, trabajadores) suben en cada parada.
 Cada día el conductor inicia el viaje de su ruta, marca quién sube y quién baja, y lo finaliza. La oficina ve en todo
-momento qué viajes están en marcha (base del mapa en tiempo real, spec 005) y quién va a bordo.
+momento qué viajes están en marcha (base del mapa en tiempo real, spec 007) y quién va a bordo.
 
 Roles: **Admin** y **Office** gestionan pasajeros y ven todos los viajes de la empresa. **Driver** solo ve y opera los viajes
 de las rutas que tiene asignadas (`Route.DriverId` = su claim `sub`).
@@ -103,6 +103,6 @@ o (para Driver) no es suyo; 409 si se rompe una regla de estado.
 
 ## Fuera de alcance
 
-- Posición GPS y mapa (spec 007). Incidencias (spec propia).
+- Posición GPS y mapa (spec 007). Incidencias (spec 005).
 - Avisos a familias al subir/bajar (Fase 3, Notifications).
 - Pasajeros con varias paradas (ida y vuelta distintas) y calendario de ausencias.

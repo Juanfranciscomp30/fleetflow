@@ -7,7 +7,7 @@ using static FleetFlow.Modules.Routes.IntegrationTests.RoutesTestData;
 
 namespace FleetFlow.Modules.Routes.IntegrationTests;
 
-/// <summary>Spec 004 · Pasajeros por parada (CA-1 a CA-5).</summary>
+/// <summary>Spec 006 · Pasajeros por parada (CA-1 a CA-5).</summary>
 [Collection(RoutesApiCollection.Name)]
 public sealed class PassengersEndpointsTests(RoutesApiFactory factory)
 {

@@ -9,7 +9,7 @@ using Npgsql;
 namespace FleetFlow.Modules.Routes.Application;
 
 /// <summary>
-/// Casos de uso de viajes (spec 004). El filtro global limita a la empresa actual; además, un conductor
+/// Casos de uso de viajes (spec 006). El filtro global limita a la empresa actual; además, un conductor
 /// solo ve y opera las rutas y viajes que tiene asignados (para él, lo demás no existe: 404).
 /// </summary>
 internal sealed class TripService(RoutesDbContext db, CurrentUser currentUser, TimeProvider timeProvider)

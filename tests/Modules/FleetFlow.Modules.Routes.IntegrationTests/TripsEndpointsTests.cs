@@ -6,7 +6,7 @@ using static FleetFlow.Modules.Routes.IntegrationTests.RoutesTestData;
 
 namespace FleetFlow.Modules.Routes.IntegrationTests;
 
-/// <summary>Spec 004 · Viajes y registro de subida/bajada (CA-6 a CA-12).</summary>
+/// <summary>Spec 006 · Viajes y registro de subida/bajada (CA-6 a CA-12).</summary>
 [Collection(RoutesApiCollection.Name)]
 public sealed class TripsEndpointsTests(RoutesApiFactory factory)
 {
