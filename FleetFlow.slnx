@@ -45,4 +45,7 @@
     <Project Path="tests/Modules/FleetFlow.Modules.Incidents.UnitTests/FleetFlow.Modules.Incidents.UnitTests.csproj" />
     <Project Path="tests/Modules/FleetFlow.Modules.Tenants.UnitTests/FleetFlow.Modules.Tenants.UnitTests.csproj" />
   </Folder>
+  <Folder Name="/tools/">
+    <Project Path="tools/FleetFlow.DemoSeed/FleetFlow.DemoSeed.csproj" />
+  </Folder>
 </Solution>
