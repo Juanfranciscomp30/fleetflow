@@ -9,7 +9,7 @@ using Microsoft.Extensions.Options;
 namespace FleetFlow.Modules.Routes.Application;
 
 /// <summary>
-/// Un paso del simulador GPS (spec 005): mueve cada viaje en curso por las paradas de su ruta y publica su posición.
+/// Un paso del simulador GPS (spec 007): mueve cada viaje en curso por las paradas de su ruta y publica su posición.
 /// Es un proceso de sistema que recorre todas las empresas, pero nunca desactiva el filtro global:
 /// primero obtiene qué empresas tienen viajes en curso y después trabaja con un DbContext fijado a cada una.
 /// </summary>

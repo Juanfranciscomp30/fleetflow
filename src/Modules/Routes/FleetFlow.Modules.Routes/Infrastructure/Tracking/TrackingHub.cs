@@ -4,7 +4,7 @@ using Microsoft.AspNetCore.SignalR;
 namespace FleetFlow.Modules.Routes.Infrastructure.Tracking;
 
 /// <summary>
-/// Hub de posiciones en tiempo real (spec 005). Cada conexión entra en el grupo de su empresa,
+/// Hub de posiciones en tiempo real (spec 007). Cada conexión entra en el grupo de su empresa,
 /// así una posición solo llega a los usuarios de la empresa del viaje.
 /// </summary>
 public sealed class TrackingHub : Hub

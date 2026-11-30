@@ -50,8 +50,9 @@ public sealed class RoutesModule : IModule
         services.AddScoped<TripService>();
         services.AddScoped<CurrentUser>();
 
-        // GPS simulado + tiempo real (spec 005). El backplane de Redis lo configura el host.
+        // GPS simulado + tiempo real (spec 007). El backplane de Redis lo configura el host.
         services.AddSignalR();
+        services.AddHubAccessToken();
         services.AddOptions<RouteSimulationOptions>().Bind(configuration.GetSection(RouteSimulationOptions.Section));
         services.AddScoped<TripTrackingService>();
         services.AddSingleton<ITripPositionPublisher, SignalRTripPositionPublisher>();

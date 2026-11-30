@@ -1,6 +1,6 @@
 namespace FleetFlow.Modules.Routes.Contracts.Tracking;
 
-/// <summary>Hub SignalR de posiciones en tiempo real (spec 005).</summary>
+/// <summary>Hub SignalR de posiciones en tiempo real (spec 007).</summary>
 public static class TrackingHubContract
 {
     public const string Path = "/hubs/tracking";

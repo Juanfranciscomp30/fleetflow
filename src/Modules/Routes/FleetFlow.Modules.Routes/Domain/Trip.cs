@@ -32,7 +32,7 @@ public sealed class Trip : ITenantOwned
 
     public DateTimeOffset? FinishedAt { get; private set; }
 
-    /// <summary>Última posición conocida (GPS simulado, spec 005). Null hasta el primer paso del simulador.</summary>
+    /// <summary>Última posición conocida (GPS simulado, spec 007). Null hasta el primer paso del simulador.</summary>
     public double? LastLatitude { get; private set; }
 
     public double? LastLongitude { get; private set; }
