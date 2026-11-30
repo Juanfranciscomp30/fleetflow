@@ -404,4 +404,34 @@ describe('RouteEditorPage (spec 016, CA-2 a CA-6)', () => {
     const names = stops().map((s) => s.querySelector<HTMLInputElement>('.stop-name')!.value);
     expect(new Set(names).size).toBe(names.length);
   });
+
+  it('CA3_guardar_conserva_los_segundos_de_una_hora_que_no_se_toco', async () => {
+    api.get.mockReturnValue(of({ ...route, stops: route.stops.map((s, i) => (i === 0 ? { ...s, scheduledTime: '07:45:30' } : s)) }));
+    await render('r1');
+
+    button('Guardar')!.click();
+    await settle();
+
+    expect(api.update.mock.calls[0][1].stops[0].scheduledTime).toBe('07:45:30');
+  });
+
+  it('CA5_apuntar_mientras_se_recargan_los_pasajeros_no_deja_nombres_de_parada_antiguos', async () => {
+    const fresh = new Subject<Passenger[]>();
+    api.passengers.mockReturnValueOnce(of(passengers)).mockReturnValueOnce(fresh);
+    await render('r1');
+    button('Guardar')!.click();
+    await settle();
+
+    await type(page.querySelector<HTMLInputElement>('#passenger-name')!, 'Sara');
+    await type(page.querySelector<HTMLSelectElement>('#passenger-stop')!, 's2');
+    button('Apuntar')!.click();
+    await settle();
+    fresh.next(passengers.map((p) => (p.id === 'p1' ? { ...p, stopName: 'Plaza Mayor' } : p)));
+    fresh.complete();
+    await settle();
+
+    const text = Array.from(page.querySelectorAll('.passenger')).map((p) => p.textContent ?? '');
+    expect(text.find((t) => t.includes('Lucía'))).toContain('Plaza Mayor');
+    expect(text.some((t) => t.includes('Sara'))).toBe(true);
+  });
 });
