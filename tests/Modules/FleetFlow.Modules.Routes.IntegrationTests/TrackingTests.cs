@@ -170,7 +170,7 @@ public sealed class TrackingTests(RoutesApiFactory factory)
     public async Task CA5_un_fallo_al_publicar_un_viaje_no_frena_los_demas_de_la_empresa()
     {
         var first = await StartTripAsync(_tenantB, South, North);
-        var second = await StartTripAsync(_tenantB, North, South);
+        var second = await StartTripAsync(_tenantB, "Tracking vuelta", North, South);
         var publisher = new FailingPublisher(failFor: _ => false, failTrip: first.Id);
 
         await using var scope = factory.Services.CreateAsyncScope();
@@ -195,10 +195,13 @@ public sealed class TrackingTests(RoutesApiFactory factory)
         Assert.True(await second.TryAcquireAsync(CancellationToken.None));
     }
 
-    private async Task<TripDto> StartTripAsync(Guid tenantId, params SaveStopRequest[] stops)
+    private Task<TripDto> StartTripAsync(Guid tenantId, params SaveStopRequest[] stops) =>
+        StartTripAsync(tenantId, "Tracking", stops);
+
+    private async Task<TripDto> StartTripAsync(Guid tenantId, string routeName, params SaveStopRequest[] stops)
     {
         var office = factory.CreateClientFor(tenantId);
-        var route = await CreateRouteAsync(office, "Tracking", stops);
+        var route = await CreateRouteAsync(office, routeName, stops);
         await AddPassengerAsync(office, route.Id, "Lucía", route.Stops[0].Id);
         var response = await office.PostAsync($"/api/routes/{route.Id}/trips", null);
         response.EnsureSuccessStatusCode();
