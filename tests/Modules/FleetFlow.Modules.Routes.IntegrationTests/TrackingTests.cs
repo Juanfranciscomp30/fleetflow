@@ -11,6 +11,8 @@ using Microsoft.AspNetCore.Http.Connections;
 using Microsoft.AspNetCore.SignalR.Client;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
+using Npgsql;
+using FleetFlow.Modules.Routes.Infrastructure.Tracking;
 using static FleetFlow.Modules.Routes.IntegrationTests.RoutesTestData;
 
 namespace FleetFlow.Modules.Routes.IntegrationTests;
@@ -31,12 +33,14 @@ public sealed class TrackingTests(RoutesApiFactory factory)
     public async Task CA1_al_iniciar_el_vehiculo_esta_en_la_primera_parada()
     {
         var trip = await StartTripAsync(_tenantA, South, North);
+        await using var office = await ConnectAsync(_tenantA);
 
         await TickAsync(trip.StartedAt);
 
         var active = await ActiveTripAsync(_tenantA, trip.Id);
         Assert.Equal(40.4000, active.Latitude!.Value, 5);
         Assert.Equal(-3.7000, active.Longitude!.Value, 5);
+        Assert.Equal("Norte", (await office.WaitForAsync(trip.Id)).NextStopName);
     }
 
     [Fact]
@@ -148,6 +152,35 @@ public sealed class TrackingTests(RoutesApiFactory factory)
         Assert.Equal(expectedToken, context.Token);
     }
 
+    [Fact]
+    public async Task CA5_un_fallo_al_publicar_en_una_empresa_no_frena_a_las_demas()
+    {
+        await StartTripAsync(_tenantA, South, North);
+        var tripB = await StartTripAsync(_tenantB, South, North);
+        var publisher = new FailingPublisher(failFor: tenantId => tenantId != _tenantB);
+
+        await using var scope = factory.Services.CreateAsyncScope();
+        var tracking = ActivatorUtilities.CreateInstance<TripTrackingService>(scope.ServiceProvider, publisher);
+        await tracking.TickAsync(tripB.StartedAt.AddSeconds(5), CancellationToken.None);
+
+        Assert.Contains(publisher.Published, p => p.TripId == tripB.Id);
+    }
+
+    [Fact]
+    public async Task CA5_con_varias_instancias_solo_una_mueve_los_viajes()
+    {
+        var dataSource = factory.Services.GetRequiredService<NpgsqlDataSource>();
+        await using var first = new TrackingLeaderLock(dataSource);
+        await using var second = new TrackingLeaderLock(dataSource);
+
+        Assert.True(await first.TryAcquireAsync(CancellationToken.None));
+        Assert.True(await first.TryAcquireAsync(CancellationToken.None));
+        Assert.False(await second.TryAcquireAsync(CancellationToken.None));
+
+        await first.DisposeAsync();
+        Assert.True(await second.TryAcquireAsync(CancellationToken.None));
+    }
+
     private async Task<TripDto> StartTripAsync(Guid tenantId, params SaveStopRequest[] stops)
     {
         var office = factory.CreateClientFor(tenantId);
@@ -205,6 +238,23 @@ public sealed class TrackingTests(RoutesApiFactory factory)
         var a = Math.Pow(Math.Sin(dLat / 2), 2)
             + (Math.Cos(double.DegreesToRadians(lat1)) * Math.Cos(double.DegreesToRadians(lat2)) * Math.Pow(Math.Sin(dLon / 2), 2));
         return 2 * earthRadius * Math.Asin(Math.Sqrt(a));
+    }
+
+    /// <summary>Publicador que falla para las empresas indicadas y guarda lo que sí publica.</summary>
+    private sealed class FailingPublisher(Func<Guid, bool> failFor) : ITripPositionPublisher
+    {
+        public ConcurrentQueue<TripPositionDto> Published { get; } = new();
+
+        public Task PublishAsync(Guid tenantId, TripPositionDto position, CancellationToken ct)
+        {
+            if (failFor(tenantId))
+            {
+                throw new InvalidOperationException("Redis caído (simulado).");
+            }
+
+            Published.Enqueue(position);
+            return Task.CompletedTask;
+        }
     }
 
     /// <summary>Cliente SignalR que guarda los PositionUpdated recibidos.</summary>

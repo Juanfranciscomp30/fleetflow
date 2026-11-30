@@ -59,6 +59,8 @@ por defecto) desde `StartedAt`. Al llegar a la última parada se queda en ella. 
 - Dados un usuario de oficina de A y otro de B conectados a `/hubs/tracking`
 - Cuando el simulador mueve un viaje de A
 - Entonces el usuario de A recibe `PositionUpdated` con la posición y los pasajeros a bordo, y el de B no recibe nada
+- Y si falla la publicación de una empresa, las demás siguen recibiendo sus posiciones
+- Y con varias instancias de la API solo una ejecuta el simulador (bloqueo en PostgreSQL), para no duplicar posiciones
 
 **CA-6. Seguridad del hub**
 - Un usuario sin autenticar, un Driver o un usuario sin empresa no pueden conectarse a `/hubs/tracking`
