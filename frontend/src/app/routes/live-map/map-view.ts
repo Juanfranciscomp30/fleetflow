@@ -66,9 +66,7 @@ export class MapView {
     const layer = L.layerGroup([
       L.polyline(points, { color: '#2563eb', weight: 4, opacity: 0.6 }),
       ...stops.map((s) =>
-        L.circleMarker([s.latitude, s.longitude], { radius: 6, color: '#1e3a8a', fillColor: '#fff', fillOpacity: 1 }).bindTooltip(
-          `${s.order}. ${s.name}${s.scheduledTime ? ` (${s.scheduledTime.slice(0, 5)})` : ''}`,
-        ),
+        L.circleMarker([s.latitude, s.longitude], { radius: 6, color: '#1e3a8a', fillColor: '#fff', fillOpacity: 1 }).bindTooltip(stopLabel(s)),
       ),
     ]).addTo(this.map);
     this.routeLayers.set(routeId, layer);
@@ -87,9 +85,9 @@ export class MapView {
   }
 }
 
-/** Texto del tooltip de una parada (pendiente de escapar). */
+/** HTML del tooltip de una parada: Leaflet lo inserta como HTML, así que el nombre se escapa. */
 export function stopLabel(s: RouteStop): string {
-  return `${s.order}. ${s.name}${s.scheduledTime ? ` (${s.scheduledTime.slice(0, 5)})` : ''}`;
+  return `${s.order}. ${escapeHtml(s.name)}${s.scheduledTime ? ` (${s.scheduledTime.slice(0, 5)})` : ''}`;
 }
 
 function vehicleIcon(label: string): L.DivIcon {

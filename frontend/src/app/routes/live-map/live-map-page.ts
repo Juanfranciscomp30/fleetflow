@@ -40,9 +40,16 @@ export class LiveMapPage implements AfterViewInit {
   protected readonly routes = signal<RouteSummary[]>([]);
   /** Viajes en curso por id, con su última posición. */
   protected readonly active = signal<Record<string, ActiveMarker>>({});
-  protected readonly error = signal<string | null>(null);
+  /** Error de la última acción (iniciar o finalizar): lo borra la siguiente acción, no las recargas. */
+  private readonly actionError = signal<string | null>(null);
+  /** Error de la última recarga: lo borra la siguiente recarga correcta. */
+  private readonly loadError = signal<string | null>(null);
+  protected readonly error = computed(() => this.actionError() ?? this.loadError());
+  /** Rutas cuya acción ya respondió y que siguen ocupadas hasta que termine la recarga que trae su estado. */
+  private readonly releaseOnLoad = new Set<string>();
   protected readonly live = computed(() => this.tracking.state() === 'connected');
   protected readonly disconnected = computed(() => this.tracking.state() === 'disconnected');
+  protected readonly connecting = computed(() => this.tracking.state() === 'connecting' || this.tracking.state() === 'reconnecting');
   /** Rutas con una acción esperando respuesta. */
   protected readonly busy = signal<ReadonlySet<string>>(new Set());
 
@@ -83,14 +90,13 @@ export class LiveMapPage implements AfterViewInit {
     return this.busy().has(routeId);
   }
 
-  protected load(options: { clearError?: boolean } = {}): void {
-    if (options.clearError ?? true) {
-      this.error.set(null);
-    }
+  protected load(): void {
     this.loadSubscription?.unsubscribe();
     const requestedAt = this.tick;
     this.loadSubscription = forkJoin({ routes: this.trips.routes(), active: this.trips.activeTrips() }).subscribe({
       next: ({ routes, active }) => {
+        this.loadError.set(null);
+        this.releaseBusy();
         this.routes.set(routes);
         const previous = this.active();
         const next: Record<string, ActiveMarker> = {};
@@ -119,7 +125,10 @@ export class LiveMapPage implements AfterViewInit {
 
         this.active.set(next);
       },
-      error: (err: unknown) => this.error.set(describe(err)),
+      error: (err: unknown) => {
+        this.loadError.set(describe(err));
+        this.releaseBusy();
+      },
     });
   }
 
@@ -136,19 +145,28 @@ export class LiveMapPage implements AfterViewInit {
 
   private run(routeId: string, action: Observable<unknown>): void {
     this.setBusy(routeId, true);
-    this.error.set(null);
+    this.actionError.set(null);
     action.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: () => {
-        this.setBusy(routeId, false);
-        this.load();
-      },
+      next: () => this.reloadThenRelease(routeId),
       error: (err: unknown) => {
-        this.setBusy(routeId, false);
-        this.error.set(describe(err));
+        this.actionError.set(describe(err));
         // Otro usuario pudo iniciar o finalizar el viaje: se recarga el panel sin perder el mensaje.
-        this.load({ clearError: false });
+        this.reloadThenRelease(routeId);
       },
     });
+  }
+
+  /** El botón sigue desactivado hasta que la recarga trae el estado nuevo, para no repetir la acción (409). */
+  private reloadThenRelease(routeId: string): void {
+    this.releaseOnLoad.add(routeId);
+    this.load();
+  }
+
+  private releaseBusy(): void {
+    for (const routeId of this.releaseOnLoad) {
+      this.setBusy(routeId, false);
+    }
+    this.releaseOnLoad.clear();
   }
 
   private setBusy(routeId: string, busy: boolean): void {
