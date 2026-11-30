@@ -309,4 +309,37 @@ describe('LiveMapPage (spec 007, CA-7 y CA-8)', () => {
     expect(buttonOf('Trabajadores').textContent).toContain('Finalizar');
     expect(page.querySelector('[role="alert"]')?.textContent).toContain('ya tiene un viaje en curso');
   });
+
+  it('CA8_tras_iniciar_el_boton_sigue_desactivado_hasta_que_la_recarga_trae_el_viaje', () => {
+    const slow = new Subject<ActiveTrip[]>();
+    trips.activeTrips.mockReturnValueOnce(slow);
+
+    buttonOf('Trabajadores').click();
+    fixture.detectChanges();
+    expect(buttonOf('Trabajadores').disabled).toBe(true);
+
+    slow.next([activeTrip, { ...activeTrip, id: 't2', routeId: 'r2', routeName: 'Trabajadores' }]);
+    slow.complete();
+    fixture.detectChanges();
+    expect(buttonOf('Trabajadores').disabled).toBe(false);
+    expect(buttonOf('Trabajadores').textContent).toContain('Finalizar');
+  });
+
+  it('CA8_la_recarga_periodica_no_borra_el_mensaje_de_error_de_una_accion', () => {
+    trips.startTrip.mockReturnValue(throwError(() => new HttpErrorResponse({ status: 409 })));
+    buttonOf('Trabajadores').click();
+
+    refresh.next();
+    fixture.detectChanges();
+
+    expect(page.querySelector('[role="alert"]')?.textContent).toContain('ya tiene un viaje en curso');
+  });
+
+  it('CA7_mientras_conecta_o_se_reconecta_dice_conectando', () => {
+    tracking.state.set('reconnecting');
+    fixture.detectChanges();
+
+    expect(page.querySelector('.status')?.textContent).toContain('Conectando');
+    expect(Array.from(page.querySelectorAll('button')).some((b) => b.textContent?.includes('Reconectar'))).toBe(false);
+  });
 });

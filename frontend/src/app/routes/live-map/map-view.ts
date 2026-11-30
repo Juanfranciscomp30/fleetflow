@@ -87,6 +87,11 @@ export class MapView {
   }
 }
 
+/** Texto del tooltip de una parada (pendiente de escapar). */
+export function stopLabel(s: RouteStop): string {
+  return `${s.order}. ${s.name}${s.scheduledTime ? ` (${s.scheduledTime.slice(0, 5)})` : ''}`;
+}
+
 function vehicleIcon(label: string): L.DivIcon {
   return L.divIcon({
     className: 'ff-vehicle',
