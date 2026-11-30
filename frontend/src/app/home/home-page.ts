@@ -6,6 +6,7 @@ import {
   formatEuros,
   InvoiceSummary,
   label,
+  MONTHS,
   previousMonthInMadrid,
 } from '../billing/invoices/invoice';
 import { InvoicesService } from '../billing/invoices/invoices.service';
@@ -19,22 +20,6 @@ import { HomeService } from './home.service';
 
 /** undefined = cargando; null = la fuente falló (spec 017, CA-3). */
 type Source<T> = T[] | null | undefined;
-
-const WEEKDAYS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
-const MONTHS = [
-  'enero',
-  'febrero',
-  'marzo',
-  'abril',
-  'mayo',
-  'junio',
-  'julio',
-  'agosto',
-  'septiembre',
-  'octubre',
-  'noviembre',
-  'diciembre',
-];
 
 /** Panel de inicio de la oficina (spec 017): indicadores del día, viajes en curso e incidencias por atender. */
 @Component({
@@ -58,8 +43,10 @@ export class HomePage implements OnInit {
   private readonly now = new Date();
   protected readonly period = previousMonthInMadrid(this.now);
   protected readonly periodLabel = label(this.period);
-  protected readonly greeting = greetingFor(this.now);
-  protected readonly today = `${capitalize(WEEKDAYS[this.now.getDay()])}, ${this.now.getDate()} de ${MONTHS[this.now.getMonth()]}`;
+  /** Saludo y fecha en hora de Madrid, igual que el periodo de facturación. */
+  private readonly madrid = madridClock(this.now);
+  protected readonly greeting = greetingFor(this.madrid.hour);
+  protected readonly today = `${capitalize(this.madrid.weekday)}, ${this.madrid.day} de ${MONTHS[this.madrid.month - 1]}`;
 
   protected readonly seats = computed(() => sum(this.vehicles(), (v) => v.seats));
   protected readonly onBoard = computed(() => sum(this.trips(), (t) => t.passengersOnBoard));
@@ -111,8 +98,26 @@ function count<T>(items: Source<T>, test: (item: T) => boolean): number {
   return (items ?? []).filter(test).length;
 }
 
-function greetingFor(now: Date): string {
-  const hour = now.getHours();
+function madridClock(now: Date): { hour: number; weekday: string; day: number; month: number } {
+  const parts = new Intl.DateTimeFormat('es-ES', {
+    timeZone: 'Europe/Madrid',
+    hour: 'numeric',
+    hourCycle: 'h23',
+    weekday: 'long',
+    day: 'numeric',
+    month: 'numeric',
+  }).formatToParts(now);
+  const part = (type: Intl.DateTimeFormatPartTypes) =>
+    parts.find((p) => p.type === type)?.value ?? '';
+  return {
+    hour: Number(part('hour')),
+    weekday: part('weekday'),
+    day: Number(part('day')),
+    month: Number(part('month')),
+  };
+}
+
+function greetingFor(hour: number): string {
   return hour < 14 ? 'Buenos días' : hour < 21 ? 'Buenas tardes' : 'Buenas noches';
 }
 

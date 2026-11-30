@@ -73,7 +73,7 @@
             <li>
               <span class="trip-icon"><app-icon name="bus" [size]="18" /></span>
               <span class="trip-main">
-                <strong>{{ trip.routeName }}</strong>
+                <strong>{{ trip.routeName || 'Ruta dada de baja' }}</strong>
                 <small>Salió a las {{ trip.startedAt | date: 'HH:mm' }}</small>
               </span>
               <span class="badge" data-tone="success">En ruta</span>

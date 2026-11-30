@@ -125,6 +125,25 @@ describe('HomePage (spec 017)', () => {
     expect(rows[1]).toContain('Polígono Fuente del Jarro');
   });
 
+  it('CA4_un viaje cuya ruta se ha dado de baja se identifica igualmente', async () => {
+    sources.trips = () => of([{ ...trips[0], routeName: '' }]);
+
+    const page = await render();
+
+    expect(text(page.querySelector('.trips li'))).toContain('Ruta dada de baja');
+  });
+
+  it('CA2_saludo y fecha van en hora de Madrid, como el periodo facturado', async () => {
+    // 31/12/2026 23:30 UTC = 1/1/2027 00:30 en Madrid: el periodo ya es diciembre.
+    vi.setSystemTime(new Date(Date.UTC(2026, 11, 31, 23, 30)));
+    sources.invoices = () => of([]);
+
+    const page = await render();
+
+    expect(text(page)).toContain('Viernes, 1 de enero');
+    expect(invoicesList).toHaveBeenCalledWith({ year: 2026, month: 12 });
+  });
+
   it('CA4_sin viajes en curso lo dice', async () => {
     sources.trips = () => of([]);
 

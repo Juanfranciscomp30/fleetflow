@@ -97,7 +97,7 @@ export class VehiclesPage implements OnInit {
     call.subscribe({
       next: () => {
         this.toasts.success(
-          current ? `Cambios de ${current.plate} guardados.` : `Vehículo ${plate} dado de alta.`,
+          current ? `Cambios de ${plate} guardados.` : `Vehículo ${plate} dado de alta.`,
         );
         this.cancel();
         this.load();

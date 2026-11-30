@@ -22,7 +22,7 @@ export interface Period {
   month: number;
 }
 
-const MONTHS = [
+export const MONTHS = [
   'enero',
   'febrero',
   'marzo',
