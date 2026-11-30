@@ -8,6 +8,7 @@ import {
   Validators,
 } from '@angular/forms';
 import { Icon } from '../../design/icon';
+import { ToastService } from '../../design/toast.service';
 import { Vehicle } from './vehicle';
 import { VehiclesService } from './vehicles.service';
 
@@ -20,6 +21,7 @@ import { VehiclesService } from './vehicles.service';
 })
 export class VehiclesPage implements OnInit {
   private readonly service = inject(VehiclesService);
+  private readonly toasts = inject(ToastService);
 
   protected readonly vehicles = signal<Vehicle[]>([]);
   protected readonly totalSeats = computed(() =>
@@ -91,8 +93,12 @@ export class VehiclesPage implements OnInit {
     const request = this.form.getRawValue();
     const call = current ? this.service.update(current.id, request) : this.service.create(request);
 
+    const plate = request.plate.trim().toUpperCase();
     call.subscribe({
       next: () => {
+        this.toasts.success(
+          current ? `Cambios de ${plate} guardados.` : `Vehículo ${plate} dado de alta.`,
+        );
         this.cancel();
         this.load();
       },
@@ -107,6 +113,7 @@ export class VehiclesPage implements OnInit {
 
     this.service.delete(vehicle.id).subscribe({
       next: () => {
+        this.toasts.success(`Vehículo ${vehicle.plate} dado de baja.`);
         if (this.editing()?.id === vehicle.id) {
           this.cancel();
         }
