@@ -72,6 +72,11 @@
           <button type="button" class="danger" [disabled]="busy()" (click)="finish()">Finalizar viaje</button>
         </div>
       </div>
+    } @else if (tripLoadFailed()) {
+      <div class="card card-body start">
+        <p>No se ha podido saber si {{ route.name }} tiene un viaje en curso.</p>
+        <button type="button" class="secondary" (click)="retry()">Reintentar</button>
+      </div>
     } @else if (!loadingTrip()) {
       <div class="card card-body start">
         <p>{{ route.name }} · {{ route.stops.length }} paradas. No hay ningún viaje en curso.</p>

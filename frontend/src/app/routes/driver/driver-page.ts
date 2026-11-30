@@ -32,6 +32,8 @@ export class DriverPage implements OnInit {
   protected readonly loading = signal(true);
   /** Consultando el viaje en curso de la ruta elegida: sin botón de iniciar hasta saberlo. */
   protected readonly loadingTrip = signal(false);
+  /** Falló la consulta del viaje en curso: no se sabe si hay viaje, así que se ofrece reintentar. */
+  protected readonly tripLoadFailed = signal(false);
   protected readonly busy = signal(false);
   private tripRequest?: Subscription;
   protected readonly error = signal<string | null>(null);
@@ -82,22 +84,31 @@ export class DriverPage implements OnInit {
   protected start(): void {
     const route = this.selected();
     if (route) {
-      // 409: otro (la oficina u otro dispositivo) ya inició el viaje; se muestra ese.
-      this.run(this.api.start(route.id), (err) => err instanceof HttpErrorResponse && err.status === 409 && this.loadCurrent(route.id));
+      // 409: otro (la oficina u otro dispositivo) ya inició el viaje; se muestra ese sin dejar el aviso de error.
+      this.run(this.api.start(route.id), [409], { clearError: true });
     }
   }
 
   protected record(passenger: TripPassenger, kind: 'Boarded' | 'Alighted'): void {
     const trip = this.trip();
     if (trip) {
-      this.run(this.api.record(trip.id, passenger.passengerId, kind));
+      this.run(this.api.record(trip.id, passenger.passengerId, kind), [404, 409]);
     }
   }
 
   protected finish(): void {
     const trip = this.trip();
     if (trip) {
-      this.run(this.api.finish(trip.id));
+      // 404/409: la oficina lo finalizó o reasignó la ruta; se vuelve a consultar el viaje en curso.
+      this.run(this.api.finish(trip.id), [404, 409]);
+    }
+  }
+
+  protected retry(): void {
+    const routeId = this.selectedId();
+    if (routeId) {
+      this.error.set(null);
+      this.loadCurrent(routeId);
     }
   }
 
@@ -110,27 +121,33 @@ export class DriverPage implements OnInit {
   }
 
   /** Pide el viaje en curso; una respuesta de una ruta que ya no está elegida se descarta. */
-  private loadCurrent(routeId: string): true {
+  private loadCurrent(routeId: string, options: { clearError?: boolean } = {}): void {
     this.tripRequest?.unsubscribe();
     this.loadingTrip.set(true);
+    this.tripLoadFailed.set(false);
     this.tripRequest = this.api.currentTrip(routeId).subscribe({
       next: (trip) => {
         if (this.selectedId() === routeId) {
           this.trip.set(trip);
           this.loadingTrip.set(false);
+          if (options.clearError) {
+            this.error.set(null);
+          }
         }
       },
       error: (err: unknown) => {
         if (this.selectedId() === routeId) {
+          this.trip.set(null);
           this.error.set(describe(err));
+          this.tripLoadFailed.set(true);
           this.loadingTrip.set(false);
         }
       },
     });
-    return true;
   }
 
-  private run(call: Observable<Trip>, onError?: (err: unknown) => unknown): void {
+  /** Lanza una acción del viaje. Si falla con uno de <paramref name="reloadOn"/>, vuelve a consultar el viaje en curso. */
+  private run(call: Observable<Trip>, reloadOn: number[] = [], options: { clearError?: boolean } = {}): void {
     const routeId = this.selectedId();
     this.busy.set(true);
     this.error.set(null);
@@ -142,9 +159,14 @@ export class DriverPage implements OnInit {
         this.busy.set(false);
       },
       error: (err: unknown) => {
-        this.error.set(describe(err));
         this.busy.set(false);
-        onError?.(err);
+        if (this.selectedId() !== routeId || !routeId) {
+          return;
+        }
+        this.error.set(describe(err));
+        if (err instanceof HttpErrorResponse && reloadOn.includes(err.status)) {
+          this.loadCurrent(routeId, options);
+        }
       },
     });
   }
