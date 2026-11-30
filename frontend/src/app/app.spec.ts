@@ -31,14 +31,14 @@ describe('App (spec 012)', () => {
   const logoutButton = () =>
     Array.from(page.querySelectorAll('button')).find((b) => b.textContent?.trim() === 'Cerrar sesión');
 
-  it('CA11_Admin ve Flota, Incidencias y Facturas', async () => {
+  it('CA11_Admin ve Flota, Mapa en vivo, Incidencias y Facturas', async () => {
     await render('Admin');
-    expect(links()).toEqual(['Flota', 'Incidencias', 'Facturas']);
+    expect(links()).toEqual(['Flota', 'Mapa en vivo', 'Incidencias', 'Facturas']);
   });
 
-  it('CA11_Office ve Flota, Incidencias y Facturas', async () => {
+  it('CA11_Office ve Flota, Mapa en vivo, Incidencias y Facturas', async () => {
     await render('Office');
-    expect(links()).toEqual(['Flota', 'Incidencias', 'Facturas']);
+    expect(links()).toEqual(['Flota', 'Mapa en vivo', 'Incidencias', 'Facturas']);
   });
 
   it('CA11_Driver solo ve Incidencias, con su nombre, empresa y rol en español', async () => {

@@ -26,6 +26,7 @@ interface MenuLink {
 /** Menú de la barra lateral; los roles coinciden con los de app.routes.ts (spec 012, CA-11). */
 const MENU: MenuLink[] = [
   { path: '/flota', label: 'Flota', icon: 'bus', roles: ['Admin', 'Office'] },
+  { path: '/mapa', label: 'Mapa en vivo', icon: 'map', roles: ['Admin', 'Office'] },
   {
     path: '/incidencias',
     label: 'Incidencias',

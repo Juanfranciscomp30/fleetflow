@@ -1,6 +1,6 @@
 # Spec 007 · GPS simulado y mapa de viajes en tiempo real
 
-- **Estado:** En curso: API implementada (CA-1 a CA-6); el mapa Angular (CA-7, CA-8) va en la PR siguiente
+- **Estado:** Implementada
 - **Módulo:** Routes (+ host y frontend)
 - **Rama:** feature/routes-gps-tiempo-real (API) y feature/routes-mapa-vivo (Angular)
 - **Tests:** `tests/Modules/FleetFlow.Modules.Routes.IntegrationTests/TrackingTests.cs` (CA-1 a CA-6) y `frontend/src/app/routes/live-map/*.spec.ts` (CA-7, CA-8)
@@ -31,6 +31,9 @@ por defecto) desde `StartedAt`. Al llegar a la última parada se queda en ella. 
 **TripPositionDto**: `TripId`, `RouteId`, `RouteName`, `VehicleId`, `Latitude`, `Longitude`, `At`, `PassengersOnBoard`, `NextStopName` (null al final).
 
 **Redis**: si existe la cadena de conexión `redis`, SignalR usa `AddStackExchangeRedis` como backplane.
+
+**JWT en el hub**: el navegador no puede mandar la cabecera `Authorization` por WebSocket, así que el frontend envía el token en
+`?access_token=`. El JWT de Tenants debe leerlo en `OnMessageReceived` para las rutas que empiezan por `/hubs` (`HubAccessToken`).
 
 ## Criterios de aceptación
 
@@ -71,11 +74,20 @@ por defecto) desde `StartedAt`. Al llegar a la última parada se queda en ella. 
 - Dado un usuario de oficina en la pantalla **Mapa**
 - Cuando se carga, entonces pide los viajes en curso y pinta un marcador por viaje con nombre de ruta y pasajeros a bordo
 - Y cuando llega `PositionUpdated`, mueve el marcador de ese viaje (o lo crea si es nuevo) sin recargar
+- Y la ruta de cada viaje se pide a la API una sola vez, no en cada posición (si falla, se reintenta en la siguiente recarga); los nombres de las paradas se muestran como texto, nunca como HTML
+- Y si aún no se conoce la siguiente parada (viaje cargado por la API), el marcador no dice "Fin de ruta", y al recargar se conserva la que llegó por SignalR
+- Y cada 30 s se recargan los viajes en curso: los que finaliza otro usuario desaparecen, con su marcador y su ruta, y las posiciones tardías de un viaje finalizado se ignoran
+- Y si una recarga más antigua responde tarde, no pisa a la más reciente ni quita un viaje que llegó por SignalR después de pedirla, ni retrasa su posición o sus pasajeros
+- Y "En directo" refleja el estado real de la conexión; mientras conecta o se reconecta dice "Conectando…", y si se cierra, se muestra "Sin conexión" con un botón "Reconectar". Al reconectarse (sola o con el botón) se recargan los viajes en curso
 
 **CA-8. Iniciar y finalizar viajes desde el mapa**
 - Dado el listado de rutas de la empresa en el panel lateral
 - Cuando la oficina pulsa "Iniciar viaje" o "Finalizar"
 - Entonces se llama a `POST /api/routes/{id}/trips` o `POST /api/routes/trips/{id}/finish` y el panel se actualiza
+- Y mientras una ruta espera respuesta solo se desactiva su botón; terminar otra acción no lo reactiva
+- Y tras una acción correcta el botón sigue desactivado hasta que la recarga trae el estado nuevo; un viaje finalizado desaparece aunque llegue otra posición suya antes de recargar
+- Y un 401/403 al operar dice que no tienes permiso para iniciar o finalizar viajes (no "para ver el mapa")
+- Y si la API responde con error (por ejemplo 409), se muestra el mensaje y se recarga el panel; las recargas periódicas no lo borran
 
 ## Fuera de alcance
 
