@@ -1,15 +1,73 @@
-import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter, Router } from '@angular/router';
 import { App } from './app';
+import { SESSION_KEY } from './core/session';
+import { fakeSession, storeSession } from './core/session.fixtures';
+import { Role } from './core/session';
 
-describe('App', () => {
-  it('muestra la navegación con el enlace a Flota', async () => {
-    await TestBed.configureTestingModule({ imports: [App], providers: [provideRouter([])] }).compileComponents();
+describe('App (spec 012)', () => {
+  let fixture: ComponentFixture<App>;
+  let page: HTMLElement;
 
-    const fixture = TestBed.createComponent(App);
+  async function render(role?: Role): Promise<void> {
+    localStorage.clear();
+    if (role) {
+      storeSession(fakeSession(role));
+    }
+
+    await TestBed.configureTestingModule({
+      imports: [App],
+      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
+    }).compileComponents();
+
+    fixture = TestBed.createComponent(App);
+    page = fixture.nativeElement as HTMLElement;
+    await fixture.whenStable();
+  }
+
+  const links = () => Array.from(page.querySelectorAll('nav a[href]')).map((a) => a.textContent?.trim());
+  const logoutButton = () =>
+    Array.from(page.querySelectorAll('button')).find((b) => b.textContent?.trim() === 'Cerrar sesión');
+
+  it('CA11_Admin ve Flota, Incidencias y Facturas', async () => {
+    await render('Admin');
+    expect(links()).toEqual(['Flota', 'Incidencias', 'Facturas']);
+  });
+
+  it('CA11_Office ve Flota, Incidencias y Facturas', async () => {
+    await render('Office');
+    expect(links()).toEqual(['Flota', 'Incidencias', 'Facturas']);
+  });
+
+  it('CA11_Driver solo ve Incidencias, con su nombre, empresa y rol en español', async () => {
+    await render('Driver');
+
+    expect(links()).toEqual(['Incidencias']);
+    const text = page.querySelector('nav')?.textContent ?? '';
+    expect(text).toContain('Ana Pérez');
+    expect(text).toContain('Autocares Acme');
+    expect(text).toContain('Conductor');
+  });
+
+  it('CA13_sin sesión no hay enlaces ni botón de cerrar sesión', async () => {
+    await render();
+
+    expect(links()).toEqual([]);
+    expect(logoutButton()).toBeUndefined();
+  });
+
+  it('CA10_"Cerrar sesión" borra la sesión y lleva a /login', async () => {
+    await render('Office');
+    const navigate = vi.fn((_url: unknown) => Promise.resolve(true));
+    TestBed.inject(Router).navigateByUrl = navigate as unknown as Router['navigateByUrl'];
+
+    logoutButton()!.click();
     await fixture.whenStable();
 
-    const link = (fixture.nativeElement as HTMLElement).querySelector('a[href="/flota"]');
-    expect(link?.textContent).toContain('Flota');
+    expect(localStorage.getItem(SESSION_KEY)).toBeNull();
+    expect(String(navigate.mock.calls.at(-1)?.[0])).toBe('/login');
+    expect(links()).toEqual([]);
   });
 });
