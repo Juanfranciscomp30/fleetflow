@@ -6,6 +6,7 @@ using FleetFlow.IntegrationTests.Infrastructure;
 using FleetFlow.Modules.Billing.Contracts.Customers;
 using FleetFlow.Modules.Fleet.Contracts.Vehicles;
 using FleetFlow.Modules.Incidents.Contracts;
+using FleetFlow.Modules.Routes.Contracts.Routes;
 
 namespace FleetFlow.IntegrationTests.DemoSeed;
 
@@ -81,6 +82,26 @@ public sealed class DemoSeedTests(FleetFlowApiFactory factory) : IClassFixture<F
         Assert.Equal(4, (await client.GetFromJsonAsync<List<VehicleDto>>("/api/fleet/vehicles"))!.Count);
         Assert.Equal(3, (await client.GetFromJsonAsync<List<IncidentSummaryDto>>("/api/incidents"))!.Count);
         Assert.Equal(2, (await client.GetFromJsonAsync<List<CustomerDto>>("/api/billing/customers"))!.Count);
+        Assert.Equal(2, (await client.GetFromJsonAsync<List<RouteSummaryDto>>("/api/routes"))!.Count);
+    }
+
+    [Fact]
+    public async Task CA7_Crea_2_rutas_con_paradas_y_la_escolar_asignada()
+    {
+        var client = await SeedAndLoginAsync();
+
+        var routes = await client.GetFromJsonAsync<List<RouteSummaryDto>>("/api/routes");
+        var vehicles = await client.GetFromJsonAsync<List<VehicleDto>>("/api/fleet/vehicles");
+        var users = await client.GetFromJsonAsync<List<JsonElement>>("/api/users");
+
+        Assert.Equal(2, routes!.Count);
+        var school = Assert.Single(routes, r => r.Name == "Colegio San José – mañana");
+        var workers = Assert.Single(routes, r => r.Name == "Polígono Las Torres – turno de mañana");
+        Assert.Equal(4, school.StopCount);
+        Assert.Equal(3, workers.StopCount);
+        Assert.Equal(vehicles!.Single(v => v.Plate == "1234KLM").Id, school.VehicleId);
+        Assert.Equal(users!.Single(u => u.GetProperty("role").GetString() == "Driver").GetProperty("id").GetGuid(), school.DriverId);
+        Assert.Equal(vehicles!.Single(v => v.Plate == "5678LMN").Id, workers.VehicleId);
     }
 
     /// <summary>Ejecuta el cargador (idempotente) y devuelve un cliente autenticado como el admin de demo.</summary>

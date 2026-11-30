@@ -1,6 +1,6 @@
 # Spec 011 · Datos de ejemplo para la demo
 
-- **Estado:** Implementada
+- **Estado:** Aprobada (ampliación con rutas)
 - **Módulo:** Herramienta `tools/FleetFlow.DemoSeed` (usa la API pública de Tenants, Fleet, Incidents y Billing)
 - **Rama:** feature/demo-datos-ejemplo
 - **Tests:** `tests/FleetFlow.IntegrationTests/DemoSeed`
@@ -27,6 +27,7 @@ La contraseña de los usuarios de demo sale de la variable `DEMO_PASSWORD` y, si
 | Perfil de facturación | Autocares Demo S.L., Av. del Puerto 12, 46024 Valencia |
 | Autocares | `1234KLM` Mercedes-Benz Tourismo (55 plazas), `5678LMN` Irizar i6 (59), `9012MNP` Setra S 515 HD (50), `3456NPR` Iveco Crossway (39) |
 | Incidencias | Avería del aire acondicionado en `1234KLM` (abierta), retraso por obras en `5678LMN` (en curso), mochila olvidada en `9012MNP` (resuelta) |
+| Rutas | "Colegio San José – mañana": 4 paradas en Valencia de 07:45 a 08:30, con `1234KLM` y la conductora Marta Ruiz. "Polígono Las Torres – turno de mañana": 3 paradas de Burjassot a Paterna de 06:30 a 07:00, con `5678LMN` |
 | Clientes con tarifa | Colegio San José (cuota mensual 1.850 €), Polígono Las Torres (cuota 1.200 € + 15 € por trabajador, 40 trabajadores) |
 
 Los clientes usan correos `@example.com`, que nunca reciben nada, para que generar facturas en la demo no envíe correos reales.
@@ -57,10 +58,14 @@ Los clientes usan correos `@example.com`, que nunca reciben nada, para que gener
 **CA-6. Se puede ejecutar varias veces sin duplicar**
 - Dado que el cargador ya se ejecutó
 - Cuando lo ejecuto otra vez
-- Entonces termina sin error y sigue habiendo exactamente 3 usuarios, 4 autocares, 3 incidencias y 2 clientes.
+- Entonces termina sin error y sigue habiendo exactamente 3 usuarios, 4 autocares, 3 incidencias, 2 clientes y 2 rutas.
+
+**CA-7. Crea 2 rutas con paradas y asignación**
+- Cuando ejecuto el cargador
+- Entonces `GET /api/routes` devuelve "Colegio San José – mañana" con 4 paradas, el autocar `1234KLM` y la conductora asignados, y "Polígono Las Torres – turno de mañana" con 3 paradas y el autocar `5678LMN`.
 
 ## Fuera de alcance
 
-- Rutas, paradas y pasajeros: se añadirán cuando el módulo Routes esté en `main`.
+- Pasajeros por parada y viajes: se añadirán cuando la PR #8 (pasajeros y viajes) esté en `main`.
 - Facturas ya generadas: en la demo se generan en directo desde la pantalla de facturación.
 - Borrar o reiniciar los datos de demo.

@@ -11,6 +11,7 @@
     <ProjectReference Include="..\..\src\Modules\Fleet\FleetFlow.Modules.Fleet.Contracts\FleetFlow.Modules.Fleet.Contracts.csproj" />
     <ProjectReference Include="..\..\src\Modules\Incidents\FleetFlow.Modules.Incidents.Contracts\FleetFlow.Modules.Incidents.Contracts.csproj" />
     <ProjectReference Include="..\..\src\Modules\Billing\FleetFlow.Modules.Billing.Contracts\FleetFlow.Modules.Billing.Contracts.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Routes\FleetFlow.Modules.Routes.Contracts\FleetFlow.Modules.Routes.Contracts.csproj" />
   </ItemGroup>
 
 </Project>
