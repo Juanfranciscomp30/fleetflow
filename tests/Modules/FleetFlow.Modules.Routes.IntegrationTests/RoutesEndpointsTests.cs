@@ -73,6 +73,22 @@ public sealed class RoutesEndpointsTests(RoutesApiFactory factory)
     }
 
     [Fact]
+    public async Task CA2_paradas_sin_coordenadas_devuelven_400_y_no_se_guardan_en_0_0()
+    {
+        var client = factory.CreateClientFor(_tenantA);
+        var body = new { name = "Ruta", stops = new object[] { new { name = "A" }, new { name = "B", latitude = 40.4 } } };
+
+        var response = await client.PostAsJsonAsync(Url, body);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        var problem = await response.Content.ReadFromJsonAsync<ValidationProblemDetails>();
+        Assert.Equivalent(
+            new[] { "Stops[0].Latitude", "Stops[0].Longitude", "Stops[1].Longitude" },
+            problem!.Errors.Keys,
+            strict: true);
+    }
+
+    [Fact]
     public async Task CA2_ruta_sin_lista_de_paradas_devuelve_400()
     {
         var client = factory.CreateClientFor(_tenantA);
@@ -247,6 +263,19 @@ public sealed class RoutesEndpointsTests(RoutesApiFactory factory)
 
         Assert.Equal(HttpStatusCode.Forbidden, driver.StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, noTenant.StatusCode);
+    }
+
+    [Theory]
+    [MemberData(nameof(Endpoints))]
+    public async Task CA10_un_tenant_id_que_no_es_un_guid_recibe_403(string method, string url)
+    {
+        var client = factory.CreateClient();
+        client.DefaultRequestHeaders.Add(TestAuthHandler.RoleHeader, TestRoles.Office);
+        client.DefaultRequestHeaders.Add(TestAuthHandler.TenantHeader, "no-es-un-guid");
+
+        var response = await client.SendAsync(BuildRequest(method, url));
+
+        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
     }
 
     [Fact]
