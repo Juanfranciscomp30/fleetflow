@@ -44,6 +44,8 @@ public sealed class TenantsModule : IModule
                 // La unicidad del email es global y la garantiza un índice único: la comprobación de Identity
                 // pasaría por el filtro de empresa y no vería a las demás.
                 options.User.RequireUniqueEmail = false;
+                // El nombre de usuario es el email, ya validado: se admiten ñ, tildes, apóstrofos...
+                options.User.AllowedUserNameCharacters = string.Empty;
             })
             .AddEntityFrameworkStores<TenantsDbContext>();
 

@@ -29,6 +29,13 @@ internal static class TenantEndpoints
         TimeProvider timeProvider,
         CancellationToken cancellationToken)
     {
+        // Registrar otra empresa con una sesión abierta mezclaría dos tenants en la misma petición.
+        if (tenantContext.TenantId is not null)
+        {
+            return TypedResults.Problem(statusCode: StatusCodes.Status400BadRequest, title: "Sesión iniciada",
+                detail: "Para registrar una empresa nueva, hazlo sin haber iniciado sesión.");
+        }
+
         var errors = new ValidationErrors()
             .Required("companyName", request.CompanyName)
             .Required("adminFullName", request.AdminFullName)
@@ -73,12 +80,9 @@ internal static class TenantEndpoints
 
         if (!result.Succeeded)
         {
-            return result.Errors.Any(e => e.Code is "DuplicateUserName" or "DuplicateEmail")
+            return result.IsDuplicate()
                 ? EmailConflict()
-                : TypedResults.ValidationProblem(new Dictionary<string, string[]>
-                {
-                    ["adminPassword"] = result.Errors.Select(e => e.Description).ToArray(),
-                });
+                : TypedResults.ValidationProblem(result.ToFieldErrors("adminEmail", "adminPassword"));
         }
 
         await transaction.CommitAsync(cancellationToken);

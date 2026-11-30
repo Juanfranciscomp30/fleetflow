@@ -13,11 +13,18 @@ internal sealed class ValidationErrors
 
     public bool HasErrors => _errors.Count > 0;
 
-    public ValidationErrors Required(string field, string? value)
+    public const int MaxNameLength = 200;
+    public const int MaxEmailLength = 256;
+
+    public ValidationErrors Required(string field, string? value, int maxLength = MaxNameLength)
     {
         if (string.IsNullOrWhiteSpace(value))
         {
             Add(field, "Es obligatorio.");
+        }
+        else if (value.Trim().Length > maxLength)
+        {
+            Add(field, $"No puede superar {maxLength} caracteres.");
         }
 
         return this;
@@ -28,6 +35,10 @@ internal sealed class ValidationErrors
         if (string.IsNullOrWhiteSpace(value))
         {
             Add(field, "Es obligatorio.");
+        }
+        else if (value.Trim().Length > MaxEmailLength)
+        {
+            Add(field, $"No puede superar {MaxEmailLength} caracteres.");
         }
         else if (!EmailAttribute.IsValid(value.Trim()))
         {
@@ -69,6 +80,18 @@ internal sealed class ValidationErrors
     }
 
     public Dictionary<string, string[]> ToDictionary() => _errors.ToDictionary(e => e.Key, e => e.Value.ToArray());
+}
+
+internal static class IdentityErrors
+{
+    public static bool IsDuplicate(this IdentityResult result) =>
+        result.Errors.Any(e => e.Code is "DuplicateUserName" or "DuplicateEmail");
+
+    /// <summary>Reparte los errores de Identity por campo: los de contraseña a su campo y el resto al email.</summary>
+    public static Dictionary<string, string[]> ToFieldErrors(this IdentityResult result, string emailField, string passwordField) =>
+        result.Errors
+            .GroupBy(e => e.Code.StartsWith("Password", StringComparison.Ordinal) ? passwordField : emailField)
+            .ToDictionary(g => g.Key, g => g.Select(e => e.Description).ToArray());
 }
 
 internal static class PostgresErrors

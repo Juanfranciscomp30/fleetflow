@@ -54,12 +54,9 @@ internal static class UserEndpoints
 
         if (!result.Succeeded)
         {
-            return result.Errors.Any(e => e.Code is "DuplicateUserName" or "DuplicateEmail")
+            return result.IsDuplicate()
                 ? TenantEndpoints.EmailConflict()
-                : TypedResults.ValidationProblem(new Dictionary<string, string[]>
-                {
-                    ["password"] = result.Errors.Select(e => e.Description).ToArray(),
-                });
+                : TypedResults.ValidationProblem(result.ToFieldErrors("email", "password"));
         }
 
         return TypedResults.Created($"/api/users/{user.Id}", new CreateUserResponse(user.Id));
