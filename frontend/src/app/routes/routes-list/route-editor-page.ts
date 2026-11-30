@@ -17,6 +17,8 @@ interface EditableStop {
   longitude: number;
   /** "HH:mm" o null. */
   scheduledTime: string | null;
+  /** Hora tal como vino de la API ("HH:mm:ss"): si no se toca, se devuelve igual para no perder los segundos. */
+  originalTime?: string | null;
 }
 
 const MAX_NAME = 100;
@@ -44,6 +46,9 @@ export class RouteEditorPage implements OnInit {
   private nextStopNumber = 1;
   private routeRequest?: Subscription;
   private passengersRequest?: Subscription;
+  /** Pasajeros apuntados o quitados mientras se recargaba la lista: se aplican sobre la lista nueva. */
+  private readonly addedDuringLoad = new Map<string, Passenger>();
+  private readonly removedDuringLoad = new Set<string>();
 
   /** Id de la ruta; null mientras es nueva. */
   protected readonly routeId = signal<string | null>(inject(ActivatedRoute).snapshot.paramMap.get('id'));
@@ -212,7 +217,7 @@ export class RouteEditorPage implements OnInit {
         name: s.name.trim(),
         latitude: s.latitude,
         longitude: s.longitude,
-        scheduledTime: s.scheduledTime,
+        scheduledTime: sameMinute(s.originalTime, s.scheduledTime) ? s.originalTime! : s.scheduledTime,
       })),
     };
     if (id) {
@@ -247,9 +252,9 @@ export class RouteEditorPage implements OnInit {
       return;
     }
 
-    // Una lista pedida antes no debe pisar el pasajero recién apuntado.
-    this.passengersRequest?.unsubscribe();
     this.run(this.api.addPassenger(id, { fullName: this.passengerName().trim(), stopId: this.passengerStop() }), (p) => {
+      // Si hay una recarga en marcha, su lista aún no lo trae: se añade al llegar.
+      this.addedDuringLoad.set(p.id, p);
       this.passengers.update((list) => [...list, p]);
       this.passengerName.set('');
     });
@@ -258,10 +263,10 @@ export class RouteEditorPage implements OnInit {
   protected removePassenger(passenger: Passenger): void {
     const id = this.routeId();
     if (id) {
-      this.passengersRequest?.unsubscribe();
-      this.run(this.api.removePassenger(id, passenger.id), () =>
-        this.passengers.update((list) => list.filter((p) => p.id !== passenger.id)),
-      );
+      this.run(this.api.removePassenger(id, passenger.id), () => {
+        this.removedDuringLoad.add(passenger.id);
+        this.passengers.update((list) => list.filter((p) => p.id !== passenger.id));
+      });
     }
   }
 
@@ -319,11 +324,20 @@ export class RouteEditorPage implements OnInit {
 
   private loadPassengers(id: string): void {
     this.passengersRequest?.unsubscribe();
+    this.addedDuringLoad.clear();
+    this.removedDuringLoad.clear();
     this.passengersRequest = this.api
       .passengers(id)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: (list) => this.passengers.set(list),
+        next: (list) => {
+          // La lista del servidor manda (nombres de parada al día), más lo apuntado o quitado mientras llegaba.
+          const fresh = list.filter((p) => !this.removedDuringLoad.has(p.id));
+          const missing = [...this.addedDuringLoad.values()].filter((p) => !fresh.some((f) => f.id === p.id));
+          this.passengers.set([...fresh, ...missing]);
+          this.addedDuringLoad.clear();
+          this.removedDuringLoad.clear();
+        },
         error: (err: unknown) => this.error.set(describe(err)),
       });
   }
@@ -344,6 +358,7 @@ export class RouteEditorPage implements OnInit {
         latitude: s.latitude,
         longitude: s.longitude,
         scheduledTime: s.scheduledTime ? s.scheduledTime.slice(0, 5) : null,
+        originalTime: s.scheduledTime,
       })),
     );
     // El siguiente "Parada N" no repite ninguno de los que ya tiene la ruta.
@@ -371,6 +386,11 @@ export class RouteEditorPage implements OnInit {
       },
     });
   }
+}
+
+/** La hora no se ha tocado y la original lleva segundos que el campo "HH:mm" perdería. */
+function sameMinute(original: string | null | undefined, edited: string | null): boolean {
+  return !!original && !!edited && original.slice(0, 5) === edited && original.length > 5 && !original.endsWith(':00');
 }
 
 /** Añade la opción ya asignada si no está en la lista (no se cargó o ya no existe), para no enviar otra sin querer. */
