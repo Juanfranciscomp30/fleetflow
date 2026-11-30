@@ -45,6 +45,10 @@ Además, las acciones (dar de alta un vehículo, reportar una incidencia...) no 
 **CA-7. Confirmaciones**
 - Cuando se da de alta, edita o da de baja un vehículo, o se reporta una incidencia o cambia su estado, entonces se muestra un aviso de éxito
 
+## Capturas
+
+En [`docs/design/capturas-017/`](../design/capturas-017/).
+
 ## Fuera de alcance
 
 - Gráficas históricas y endpoint agregado de estadísticas.
