@@ -33,6 +33,7 @@
     <Project Path="src/Modules/Tenants/FleetFlow.Modules.Tenants/FleetFlow.Modules.Tenants.csproj" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/FleetFlow.Api.Tests/FleetFlow.Api.Tests.csproj" />
     <Project Path="tests/FleetFlow.ArchitectureTests/FleetFlow.ArchitectureTests.csproj" />
   </Folder>
   <Folder Name="/tests/Modules/">

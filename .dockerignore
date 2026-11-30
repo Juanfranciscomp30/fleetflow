@@ -8,5 +8,6 @@
 .idea/
 docs/
 tests/
-frontend/
+frontend/dist/
+frontend/.angular/
 *.md

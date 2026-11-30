@@ -1,9 +1,13 @@
 using FleetFlow.Api;
+using FleetFlow.Api.Hosting;
 
 var builder = WebApplication.CreateBuilder(args);
 
 // Telemetría (OpenTelemetry), service discovery, resiliencia y health checks comunes.
 builder.AddServiceDefaults();
+
+// En Render las conexiones llegan como DATABASE_URL y REDIS_URL (spec 010).
+builder.Configuration.AddRenderConnectionStrings();
 
 // Infraestructura compartida. Los clientes de Aspire registran también sus health checks.
 builder.AddNpgsqlDataSource(connectionName: "fleetflowdb");
@@ -19,6 +23,9 @@ var app = builder.Build();
 
 app.UseExceptionHandler();
 
+// Frontend Angular (wwwroot) servido por la propia API (spec 010).
+app.UseFrontendStaticFiles();
+
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
@@ -29,6 +36,9 @@ app.MapDefaultEndpoints();
 
 // Cada módulo expone sus endpoints bajo /api/{modulo}.
 app.MapFleetFlowModules();
+
+// Rutas de Angular → index.html; /api inexistente → 404.
+app.MapFrontendFallback();
 
 app.Run();
 
