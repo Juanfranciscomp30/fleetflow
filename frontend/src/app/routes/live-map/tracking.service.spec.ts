@@ -27,4 +27,56 @@ describe('TrackingService (spec 007, CA-7)', () => {
     await service.disconnect();
     expect(connection.stop).toHaveBeenCalledOnce();
   });
+
+  function fakeConnection(start: () => Promise<void> = () => Promise.resolve()) {
+    const callbacks: Record<string, (error?: Error) => void> = {};
+    return {
+      callbacks,
+      on: vi.fn(),
+      start: vi.fn(start),
+      stop: vi.fn(() => Promise.resolve()),
+      onreconnecting: vi.fn((cb: (error?: Error) => void) => (callbacks['reconnecting'] = cb)),
+      onreconnected: vi.fn((cb: () => void) => (callbacks['reconnected'] = cb)),
+      onclose: vi.fn((cb: (error?: Error) => void) => (callbacks['close'] = cb)),
+    };
+  }
+
+  it('CA7_el_estado_sigue_a_la_conexion_y_tras_cerrarse_se_puede_reconectar', async () => {
+    const connections = [fakeConnection(), fakeConnection()];
+    let created = 0;
+    TestBed.configureTestingModule({
+      providers: [{ provide: HUB_CONNECTION_FACTORY, useValue: () => connections[created++] as unknown as HubConnection }],
+    });
+    const service = TestBed.inject(TrackingService);
+
+    await service.connect();
+    expect(service.state()).toBe('connected');
+    connections[0].callbacks['reconnecting']();
+    expect(service.state()).toBe('reconnecting');
+    connections[0].callbacks['reconnected']();
+    expect(service.state()).toBe('connected');
+    connections[0].callbacks['close']();
+    expect(service.state()).toBe('disconnected');
+
+    await service.connect();
+    expect(created).toBe(2);
+    expect(service.state()).toBe('connected');
+  });
+
+  it('CA7_si_falla_el_arranque_un_nuevo_connect_lo_reintenta', async () => {
+    const connections = [fakeConnection(() => Promise.reject(new Error('401'))), fakeConnection()];
+    let created = 0;
+    TestBed.configureTestingModule({
+      providers: [{ provide: HUB_CONNECTION_FACTORY, useValue: () => connections[created++] as unknown as HubConnection }],
+    });
+    const service = TestBed.inject(TrackingService);
+
+    await expect(service.connect()).rejects.toThrow('401');
+    expect(service.state()).toBe('disconnected');
+
+    await service.connect();
+    expect(created).toBe(2);
+    expect(connections[1].start).toHaveBeenCalledOnce();
+    expect(service.state()).toBe('connected');
+  });
 });

@@ -1,11 +1,17 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { AfterViewInit, Component, computed, DestroyRef, ElementRef, inject, signal, viewChild } from '@angular/core';
+import { AfterViewInit, Component, computed, DestroyRef, ElementRef, inject, InjectionToken, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { forkJoin } from 'rxjs';
+import { forkJoin, NEVER, Observable } from 'rxjs';
 import { MapView } from './map-view';
 import { ActiveTrip, RouteSummary, TripPosition, VehicleMarker } from './tracking.models';
 import { TrackingService } from './tracking.service';
 import { TripsService } from './trips.service';
+
+/** Cada cuánto se recargan los viajes en curso. Se sustituye en los tests. */
+export const LIVE_MAP_REFRESH = new InjectionToken<Observable<unknown>>('LIVE_MAP_REFRESH', {
+  providedIn: 'root',
+  factory: () => NEVER,
+});
 
 /** Pantalla Mapa: viajes en curso en tiempo real y panel para iniciarlos o finalizarlos (spec 007, CA-7 y CA-8). */
 @Component({

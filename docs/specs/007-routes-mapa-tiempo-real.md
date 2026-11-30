@@ -33,7 +33,7 @@ por defecto) desde `StartedAt`. Al llegar a la última parada se queda en ella. 
 **Redis**: si existe la cadena de conexión `redis`, SignalR usa `AddStackExchangeRedis` como backplane.
 
 **JWT en el hub**: el navegador no puede mandar la cabecera `Authorization` por WebSocket, así que el frontend envía el token en
-`?access_token=`. El JWT de Tenants debe leerlo en `OnMessageReceived` para las rutas que empiezan por `/hubs` (pendiente al integrar Tenants).
+`?access_token=`. El JWT de Tenants debe leerlo en `OnMessageReceived` para las rutas que empiezan por `/hubs` (`HubAccessToken`).
 
 ## Criterios de aceptación
 
@@ -74,11 +74,17 @@ por defecto) desde `StartedAt`. Al llegar a la última parada se queda en ella. 
 - Dado un usuario de oficina en la pantalla **Mapa**
 - Cuando se carga, entonces pide los viajes en curso y pinta un marcador por viaje con nombre de ruta y pasajeros a bordo
 - Y cuando llega `PositionUpdated`, mueve el marcador de ese viaje (o lo crea si es nuevo) sin recargar
+- Y la ruta de cada viaje se pide a la API una sola vez, no en cada posición
+- Y si aún no se conoce la siguiente parada (viaje cargado por la API), el marcador no dice "Fin de ruta", y al recargar se conserva la que llegó por SignalR
+- Y cada 30 s se recargan los viajes en curso: los que finaliza otro usuario desaparecen, con su marcador y su ruta, y las posiciones tardías de un viaje finalizado se ignoran
+- Y si una recarga más antigua responde tarde, no pisa a la más reciente
+- Y "En directo" refleja el estado real de la conexión; si se cierra, se muestra "Sin conexión" con un botón "Reconectar"
 
 **CA-8. Iniciar y finalizar viajes desde el mapa**
 - Dado el listado de rutas de la empresa en el panel lateral
 - Cuando la oficina pulsa "Iniciar viaje" o "Finalizar"
 - Entonces se llama a `POST /api/routes/{id}/trips` o `POST /api/routes/trips/{id}/finish` y el panel se actualiza
+- Y mientras una ruta espera respuesta solo se desactiva su botón; terminar otra acción no lo reactiva
 
 ## Fuera de alcance
 

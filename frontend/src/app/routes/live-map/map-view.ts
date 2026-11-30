@@ -69,6 +69,10 @@ export class MapView {
     this.routeLayers.set(routeId, layer);
   }
 
+  removeRoute(_routeId: string): void {
+    // pendiente
+  }
+
   destroy(): void {
     this.map?.remove();
     this.map = null;

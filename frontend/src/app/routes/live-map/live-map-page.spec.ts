@@ -1,9 +1,10 @@
+import { signal, WritableSignal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { of, Subject } from 'rxjs';
-import { LiveMapPage } from './live-map-page';
+import { LIVE_MAP_REFRESH, LiveMapPage } from './live-map-page';
 import { MapView } from './map-view';
 import { ActiveTrip, RouteDetail, RouteSummary, TripPosition } from './tracking.models';
-import { TrackingService } from './tracking.service';
+import { TrackingService, TrackingState } from './tracking.service';
 import { TripsService } from './trips.service';
 
 describe('LiveMapPage (spec 007, CA-7 y CA-8)', () => {
@@ -37,7 +38,13 @@ describe('LiveMapPage (spec 007, CA-7 y CA-8)', () => {
 
   let trips: Record<keyof TripsService, ReturnType<typeof vi.fn>>;
   let positions: Subject<TripPosition>;
-  let tracking: { positions$: Subject<TripPosition>; connect: ReturnType<typeof vi.fn>; disconnect: ReturnType<typeof vi.fn> };
+  let tracking: {
+    positions$: Subject<TripPosition>;
+    state: WritableSignal<TrackingState>;
+    connect: ReturnType<typeof vi.fn>;
+    disconnect: ReturnType<typeof vi.fn>;
+  };
+  let refresh: Subject<void>;
   let map: Record<keyof MapView, ReturnType<typeof vi.fn>>;
   let fixture: ComponentFixture<LiveMapPage>;
   let page: HTMLElement;
@@ -51,12 +58,22 @@ describe('LiveMapPage (spec 007, CA-7 y CA-8)', () => {
       finishTrip: vi.fn(() => of({})),
     };
     positions = new Subject<TripPosition>();
-    tracking = { positions$: positions, connect: vi.fn(() => Promise.resolve()), disconnect: vi.fn(() => Promise.resolve()) };
+    refresh = new Subject<void>();
+    tracking = {
+      positions$: positions,
+      state: signal<TrackingState>('disconnected'),
+      connect: vi.fn(() => {
+        tracking.state.set('connected');
+        return Promise.resolve();
+      }),
+      disconnect: vi.fn(() => Promise.resolve()),
+    };
     map = {
       init: vi.fn(),
       upsertVehicle: vi.fn(),
       removeVehicle: vi.fn(),
       drawRoute: vi.fn(),
+      removeRoute: vi.fn(),
       destroy: vi.fn(),
     };
 
@@ -65,6 +82,7 @@ describe('LiveMapPage (spec 007, CA-7 y CA-8)', () => {
       providers: [
         { provide: TripsService, useValue: trips },
         { provide: TrackingService, useValue: tracking },
+        { provide: LIVE_MAP_REFRESH, useValue: refresh },
       ],
     });
     TestBed.overrideComponent(LiveMapPage, { set: { providers: [{ provide: MapView, useValue: map }] } });
@@ -156,5 +174,100 @@ describe('LiveMapPage (spec 007, CA-7 y CA-8)', () => {
     expect(trips.finishTrip).toHaveBeenCalledWith('t1');
     expect(map.removeVehicle).toHaveBeenCalledWith('t1');
     expect(buttonOf('Colegio – mañana').textContent).toContain('Iniciar viaje');
+  });
+
+  const positionOf = (tripId: string, routeId = 'r1', extra: Partial<TripPosition> = {}): TripPosition => ({
+    tripId,
+    routeId,
+    routeName: 'Colegio – mañana',
+    vehicleId: 'v1',
+    latitude: 40.42,
+    longitude: -3.69,
+    at: '2026-12-01T07:47:00Z',
+    passengersOnBoard: 3,
+    nextStopName: 'Colegio',
+    ...extra,
+  });
+
+  it('CA7_pide_la_ruta_una_sola_vez_aunque_lleguen_muchas_posiciones', () => {
+    positions.next(positionOf('t1'));
+    positions.next(positionOf('t1'));
+    refresh.next();
+
+    expect(trips.route).toHaveBeenCalledOnce();
+  });
+
+  it('CA7_sin_siguiente_parada_conocida_no_dice_fin_de_ruta_y_al_recargar_conserva_la_de_SignalR', () => {
+    expect(map.upsertVehicle).toHaveBeenCalledWith(expect.objectContaining({ tripId: 't1', nextStopName: undefined }));
+
+    positions.next(positionOf('t1', 'r1', { nextStopName: 'Colegio' }));
+    map.upsertVehicle.mockClear();
+    refresh.next();
+
+    expect(map.upsertVehicle).toHaveBeenCalledWith(expect.objectContaining({ tripId: 't1', nextStopName: 'Colegio' }));
+  });
+
+  it('CA7_la_recarga_periodica_quita_el_viaje_que_finaliza_otro_usuario_y_su_ruta', () => {
+    trips.activeTrips.mockReturnValue(of([]));
+
+    refresh.next();
+    fixture.detectChanges();
+
+    expect(map.removeVehicle).toHaveBeenCalledWith('t1');
+    expect(map.removeRoute).toHaveBeenCalledWith('r1');
+    expect(page.querySelector('.status')?.textContent).toContain('0 en curso');
+  });
+
+  it('CA7_ignora_posiciones_tardias_de_un_viaje_finalizado', () => {
+    trips.activeTrips.mockReturnValue(of([]));
+    buttonOf('Colegio – mañana').click();
+    map.upsertVehicle.mockClear();
+
+    positions.next(positionOf('t1'));
+    fixture.detectChanges();
+
+    expect(map.upsertVehicle).not.toHaveBeenCalled();
+    expect(page.querySelector('.status')?.textContent).toContain('0 en curso');
+    expect(buttonOf('Colegio – mañana').textContent).toContain('Iniciar viaje');
+  });
+
+  it('CA7_una_recarga_antigua_que_responde_tarde_no_pisa_a_la_nueva', () => {
+    const slow = new Subject<ActiveTrip[]>();
+    trips.activeTrips.mockReturnValueOnce(slow).mockReturnValueOnce(of([]));
+
+    refresh.next();
+    refresh.next();
+    slow.next([activeTrip]);
+    slow.complete();
+    fixture.detectChanges();
+
+    expect(page.querySelector('.status')?.textContent).toContain('0 en curso');
+  });
+
+  it('CA7_el_estado_en_directo_sigue_a_la_conexion_y_permite_reconectar', () => {
+    expect(page.querySelector('.status')?.textContent).toContain('En directo');
+
+    tracking.state.set('disconnected');
+    fixture.detectChanges();
+    expect(page.querySelector('.status')?.textContent).toContain('Sin conexión');
+
+    const reconnect = Array.from(page.querySelectorAll('button')).find((b) => b.textContent?.includes('Reconectar'));
+    expect(reconnect).toBeTruthy();
+    tracking.connect.mockClear();
+    reconnect!.click();
+    expect(tracking.connect).toHaveBeenCalledOnce();
+  });
+
+  it('CA8_terminar_una_accion_no_reactiva_el_boton_de_otra_ruta_en_curso', () => {
+    trips.startTrip.mockReturnValue(new Subject());
+    buttonOf('Trabajadores').click();
+    fixture.detectChanges();
+    expect(buttonOf('Trabajadores').disabled).toBe(true);
+
+    buttonOf('Colegio – mañana').click();
+    fixture.detectChanges();
+
+    expect(trips.finishTrip).toHaveBeenCalledWith('t1');
+    expect(buttonOf('Trabajadores').disabled).toBe(true);
   });
 });

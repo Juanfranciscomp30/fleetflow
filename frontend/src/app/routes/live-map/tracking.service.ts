@@ -1,4 +1,4 @@
-import { inject, Injectable, InjectionToken, OnDestroy } from '@angular/core';
+import { inject, Injectable, InjectionToken, OnDestroy, signal } from '@angular/core';
 import { HubConnection, HubConnectionBuilder, LogLevel } from '@microsoft/signalr';
 import { Observable, Subject } from 'rxjs';
 import { AuthService } from '../../core/auth.service';
@@ -22,6 +22,8 @@ export const HUB_CONNECTION_FACTORY = new InjectionToken<() => HubConnection>('H
   },
 });
 
+export type TrackingState = 'connected' | 'reconnecting' | 'disconnected';
+
 /** Posiciones en tiempo real del hub /hubs/tracking (spec 007). */
 @Injectable({ providedIn: 'root' })
 export class TrackingService implements OnDestroy {
@@ -30,6 +32,7 @@ export class TrackingService implements OnDestroy {
   private connection: HubConnection | null = null;
 
   readonly positions$: Observable<TripPosition> = this.positionsSubject.asObservable();
+  readonly state = signal<TrackingState>('disconnected');
 
   async connect(): Promise<void> {
     if (this.connection) {
