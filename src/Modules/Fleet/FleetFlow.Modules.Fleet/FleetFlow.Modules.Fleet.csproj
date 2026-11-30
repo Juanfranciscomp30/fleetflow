@@ -1,12 +1,13 @@
-<Project Sdk="Microsoft.NET.Sdk">
+﻿<Project Sdk="Microsoft.NET.Sdk">
 
-  <!-- Implementación del módulo Fleet. Regla: de otros módulos solo se puede referenciar su proyecto .Contracts. -->
+  <!-- ImplementaciÃ³n del mÃ³dulo Fleet. Regla: de otros mÃ³dulos solo se puede referenciar su proyecto .Contracts. -->
   <ItemGroup>
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
   </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\FleetFlow.Modules.Fleet.Contracts\FleetFlow.Modules.Fleet.Contracts.csproj" />
+    <ProjectReference Include="..\..\Tenants\FleetFlow.Modules.Tenants\FleetFlow.Modules.Tenants.csproj" />
   </ItemGroup>
 
 </Project>
