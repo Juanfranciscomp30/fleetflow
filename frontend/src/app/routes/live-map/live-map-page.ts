@@ -28,13 +28,14 @@ export class LiveMapPage implements AfterViewInit {
   private readonly destroyRef = inject(DestroyRef);
   private readonly mapElement = viewChild.required<ElementRef<HTMLElement>>('map');
 
-  /** Rutas ya pedidas (o pintadas) en el mapa: se piden una sola vez. */
-  private readonly requestedRoutes = new Set<string>();
+  /** Rutas pedidas para el mapa: se piden una vez; si fallan, se reintentan en la siguiente recarga. */
+  private readonly routeRequests = new Map<string, { token: number; failed: boolean }>();
+  private routeToken = 0;
   /** Viajes que esta página sabe finalizados: sus posiciones tardías se ignoran. */
   private readonly finishedTrips = new Set<string>();
   private loadSubscription: Subscription | null = null;
-  /** Orden en que se vio cada viaje por SignalR, para no quitarlo con una recarga pedida antes. */
-  private readonly seenAt = new Map<string, number>();
+  /** Orden de la última posición de cada viaje por SignalR: una recarga pedida antes no la pisa ni quita el viaje. */
+  private readonly lastPositionAt = new Map<string, number>();
   private tick = 0;
 
   protected readonly routes = signal<RouteSummary[]>([]);
@@ -102,13 +103,13 @@ export class LiveMapPage implements AfterViewInit {
         const next: Record<string, ActiveMarker> = {};
         for (const trip of active) {
           this.finishedTrips.delete(trip.id);
-          this.seenAt.delete(trip.id);
-          next[trip.id] = { ...toMarker(trip), ...keptFrom(previous[trip.id], trip) };
-          this.showTrip(next[trip.id]);
+          const newerBySignalR = previous[trip.id] && (this.lastPositionAt.get(trip.id) ?? 0) > requestedAt;
+          next[trip.id] = newerBySignalR ? previous[trip.id] : { ...toMarker(trip), ...keptFrom(previous[trip.id], trip) };
+          this.showTrip(next[trip.id], { retryRoute: true });
         }
 
         for (const old of Object.values(previous).filter((trip) => !next[trip.tripId])) {
-          if ((this.seenAt.get(old.tripId) ?? 0) > requestedAt) {
+          if ((this.lastPositionAt.get(old.tripId) ?? 0) > requestedAt) {
             // Llegó por SignalR después de pedir la recarga: la respuesta aún no lo conocía.
             next[old.tripId] = old;
             continue;
@@ -118,8 +119,8 @@ export class LiveMapPage implements AfterViewInit {
         }
 
         const routesInUse = new Set(Object.values(next).map((trip) => trip.routeId));
-        for (const routeId of [...this.requestedRoutes].filter((id) => !routesInUse.has(id))) {
-          this.requestedRoutes.delete(routeId);
+        for (const routeId of [...this.routeRequests.keys()].filter((id) => !routesInUse.has(id))) {
+          this.routeRequests.delete(routeId);
           this.map.removeRoute(routeId);
         }
 
@@ -182,7 +183,7 @@ export class LiveMapPage implements AfterViewInit {
   }
 
   private markFinished(tripId: string): void {
-    this.seenAt.delete(tripId);
+    this.lastPositionAt.delete(tripId);
     this.finishedTrips.add(tripId);
     if (this.finishedTrips.size > MAX_FINISHED) {
       this.finishedTrips.delete(this.finishedTrips.values().next().value!);
@@ -194,9 +195,7 @@ export class LiveMapPage implements AfterViewInit {
       return;
     }
 
-    if (!this.active()[position.tripId]) {
-      this.seenAt.set(position.tripId, ++this.tick);
-    }
+    this.lastPositionAt.set(position.tripId, ++this.tick);
 
     const marker: ActiveMarker = {
       tripId: position.tripId,
@@ -211,25 +210,35 @@ export class LiveMapPage implements AfterViewInit {
     this.showTrip(marker);
   }
 
-  private showTrip(trip: ActiveMarker): void {
+  private showTrip(trip: ActiveMarker, options: { retryRoute?: boolean } = {}): void {
     if (Number.isFinite(trip.latitude) && Number.isFinite(trip.longitude)) {
       this.map.upsertVehicle(trip);
     }
 
-    if (this.requestedRoutes.has(trip.routeId)) {
+    const request = this.routeRequests.get(trip.routeId);
+    if (request && !(request.failed && options.retryRoute)) {
       return;
     }
 
-    this.requestedRoutes.add(trip.routeId);
-    this.trips.route(trip.routeId).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: (route) => {
-        if (this.requestedRoutes.has(route.id)) {
-          this.map.drawRoute(route.id, route.stops);
-        }
-      },
-      // Si falla, se vuelve a pedir con la siguiente posición o recarga.
-      error: () => this.requestedRoutes.delete(trip.routeId),
-    });
+    const token = ++this.routeToken;
+    this.routeRequests.set(trip.routeId, { token, failed: false });
+    const isCurrent = () => this.routeRequests.get(trip.routeId)?.token === token;
+    this.trips
+      .route(trip.routeId)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (route) => {
+          if (isCurrent()) {
+            this.map.drawRoute(route.id, route.stops);
+          }
+        },
+        // Si falla, no se pide en cada posición: se reintenta en la siguiente recarga.
+        error: () => {
+          if (isCurrent()) {
+            this.routeRequests.set(trip.routeId, { token, failed: true });
+          }
+        },
+      });
   }
 }
 
