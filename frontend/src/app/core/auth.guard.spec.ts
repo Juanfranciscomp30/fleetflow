@@ -44,20 +44,20 @@ describe('Guards de sesión (spec 012)', () => {
     expect(await open('/flota')).toBe('/login?returnUrl=%2Fflota');
   });
 
-  it('CA12_un Driver que abre /flota o /facturas acaba en /incidencias', async () => {
+  it('CA12_un Driver que abre /flota o /facturas acaba en /conductor', async () => {
     storeSession(fakeSession('Driver'));
-    expect(await open('/flota')).toBe('/incidencias');
+    expect(await open('/flota')).toBe('/conductor');
   });
 
   it('CA12_un Driver no puede abrir /facturas', async () => {
     storeSession(fakeSession('Driver'));
-    expect(await open('/facturas')).toBe('/incidencias');
+    expect(await open('/facturas')).toBe('/conductor');
   });
 
   // Spec 015, CA-7: la pantalla Mi ruta es solo del conductor.
-  it('CA7_Mi ruta es solo del Driver: Office que abre /conductor acaba en /flota', async () => {
+  it('CA7_Mi ruta es solo del Driver: Office que abre /conductor acaba en /inicio', async () => {
     storeSession(fakeSession('Office'));
-    expect(await open('/conductor')).toBe('/flota');
+    expect(await open('/conductor')).toBe('/inicio');
   });
 
   // Spec 016, CA-7: la pantalla Rutas es de Admin y Office.
@@ -73,16 +73,16 @@ describe('Guards de sesión (spec 012)', () => {
 
   it('CA16_con sesión, /login y /registro llevan a la página de inicio', async () => {
     storeSession(fakeSession('Admin'));
-    expect(await open('/login')).toBe('/flota');
+    expect(await open('/login')).toBe('/inicio');
   });
 
-  it('CA16_con sesión de Driver, /registro lleva a /incidencias', async () => {
+  it('CA16_con sesión de Driver, /registro lleva a /conductor', async () => {
     storeSession(fakeSession('Driver'));
-    expect(await open('/registro')).toBe('/incidencias');
+    expect(await open('/registro')).toBe('/conductor');
   });
 
   it('con sesión, la raíz lleva a la página de inicio del rol', async () => {
     storeSession(fakeSession('Driver'));
-    expect(await open('/')).toBe('/incidencias');
+    expect(await open('/')).toBe('/conductor');
   });
 });
