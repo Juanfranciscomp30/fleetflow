@@ -1,16 +1,19 @@
 namespace FleetFlow.SharedKernel.Messaging;
 
-/// <summary>Evento que un módulo publica para otros módulos. Viaja por el Outbox del módulo que lo emite.</summary>
+/// <summary>
+/// Evento de integración entre módulos. Se publica por Outbox (en la misma transacción que el cambio)
+/// y se entrega a los <see cref="IIntegrationEventHandler{TEvent}"/> registrados. Vive en el .Contracts del módulo que lo publica.
+/// </summary>
 public interface IIntegrationEvent
 {
-    Guid Id { get; }
+    Guid EventId { get; }
 
     DateTimeOffset OccurredAt { get; }
 }
 
-/// <summary>Manejador de un evento de integración. Se registra en DI en el módulo que lo consume.</summary>
+/// <summary>Consumidor de un evento de integración. Debe ser idempotente: la entrega es "al menos una vez".</summary>
 public interface IIntegrationEventHandler<in TEvent>
     where TEvent : IIntegrationEvent
 {
-    Task HandleAsync(TEvent integrationEvent, CancellationToken cancellationToken);
+    Task HandleAsync(TEvent integrationEvent, CancellationToken ct);
 }

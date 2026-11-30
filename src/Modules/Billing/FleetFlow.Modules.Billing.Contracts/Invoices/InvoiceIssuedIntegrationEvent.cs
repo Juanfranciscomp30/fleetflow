@@ -6,7 +6,7 @@ namespace FleetFlow.Modules.Billing.Contracts.Invoices;
 /// Se publica (por el Outbox de Billing) cuando se emite una factura. Notifications lo usa para enviar el correo.
 /// </summary>
 public sealed record InvoiceIssuedIntegrationEvent(
-    Guid Id,
+    Guid EventId,
     DateTimeOffset OccurredAt,
     Guid TenantId,
     Guid InvoiceId,

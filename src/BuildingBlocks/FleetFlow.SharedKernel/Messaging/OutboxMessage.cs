@@ -35,7 +35,7 @@ public sealed class OutboxMessage
         var type = integrationEvent.GetType();
         return new OutboxMessage
         {
-            Id = integrationEvent.Id,
+            Id = integrationEvent.EventId,
             Type = $"{type.FullName}, {type.Assembly.GetName().Name}",
             Content = JsonSerializer.Serialize(integrationEvent, type, JsonOptions),
             OccurredAt = integrationEvent.OccurredAt,
