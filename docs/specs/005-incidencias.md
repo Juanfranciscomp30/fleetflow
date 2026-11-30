@@ -1,6 +1,6 @@
 # Spec 005 · Incidencias con estados
 
-- **Estado:** Borrador
+- **Estado:** Implementada
 - **Módulo:** Incidents (módulo nuevo)
 - **Rama:** feature/incidents
 - **Tests:** `tests/Modules/FleetFlow.Modules.Incidents.UnitTests` (CA-5, máquina de estados), `tests/Modules/FleetFlow.Modules.Incidents.IntegrationTests` (CA-1 a CA-4 y CA-6 a CA-12) y `frontend/src/app/incidents/*.spec.ts` (CA-13)
