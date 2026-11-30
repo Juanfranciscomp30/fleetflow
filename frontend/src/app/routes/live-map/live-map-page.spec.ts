@@ -372,4 +372,28 @@ describe('LiveMapPage (spec 007, CA-7 y CA-8)', () => {
     refresh.next();
     expect(r2Requests()).toBe(2);
   });
+
+  it('CA8_al_finalizar_con_exito_quita_el_viaje_aunque_llegue_una_posicion_antes_de_recargar', () => {
+    const slow = new Subject<ActiveTrip[]>();
+    trips.activeTrips.mockReturnValueOnce(slow);
+
+    buttonOf('Colegio – mañana').click();
+    positions.next(positionOf('t1'));
+    slow.next([]);
+    slow.complete();
+    fixture.detectChanges();
+
+    expect(map.removeVehicle).toHaveBeenCalledWith('t1');
+    expect(page.querySelector('.status')?.textContent).toContain('0 en curso');
+    expect(buttonOf('Colegio – mañana').textContent).toContain('Iniciar viaje');
+  });
+
+  it('CA8_un_403_al_operar_no_dice_que_no_puedes_ver_el_mapa', () => {
+    trips.startTrip.mockReturnValue(throwError(() => new HttpErrorResponse({ status: 403 })));
+
+    buttonOf('Trabajadores').click();
+    fixture.detectChanges();
+
+    expect(page.querySelector('[role="alert"]')?.textContent).toContain('No tienes permiso para iniciar o finalizar viajes');
+  });
 });

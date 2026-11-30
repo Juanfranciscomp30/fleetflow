@@ -85,7 +85,8 @@ por defecto) desde `StartedAt`. Al llegar a la última parada se queda en ella. 
 - Cuando la oficina pulsa "Iniciar viaje" o "Finalizar"
 - Entonces se llama a `POST /api/routes/{id}/trips` o `POST /api/routes/trips/{id}/finish` y el panel se actualiza
 - Y mientras una ruta espera respuesta solo se desactiva su botón; terminar otra acción no lo reactiva
-- Y tras una acción correcta el botón sigue desactivado hasta que la recarga trae el estado nuevo
+- Y tras una acción correcta el botón sigue desactivado hasta que la recarga trae el estado nuevo; un viaje finalizado desaparece aunque llegue otra posición suya antes de recargar
+- Y un 401/403 al operar dice que no tienes permiso para iniciar o finalizar viajes (no "para ver el mapa")
 - Y si la API responde con error (por ejemplo 409), se muestra el mensaje y se recarga el panel; las recargas periódicas no lo borran
 
 ## Fuera de alcance

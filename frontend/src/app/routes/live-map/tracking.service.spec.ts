@@ -114,4 +114,21 @@ describe('TrackingService (spec 007, CA-7)', () => {
 
     expect(reconnections).toBe(1);
   });
+
+  it('CA7_una_conexion_abandonada_no_reenvia_posiciones', async () => {
+    const handlers: ((p: TripPosition) => void)[] = [];
+    const connection = { ...fakeConnection(), on: vi.fn((_: string, h: (p: TripPosition) => void) => handlers.push(h)) };
+    TestBed.configureTestingModule({
+      providers: [{ provide: HUB_CONNECTION_FACTORY, useValue: () => connection as unknown as HubConnection }],
+    });
+    const service = TestBed.inject(TrackingService);
+    const received: TripPosition[] = [];
+    service.positions$.subscribe((p) => received.push(p));
+
+    await service.connect();
+    await service.disconnect();
+    handlers[0]({ tripId: 't1' } as TripPosition);
+
+    expect(received).toEqual([]);
+  });
 });
