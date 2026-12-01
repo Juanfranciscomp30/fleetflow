@@ -29,14 +29,21 @@ export class ToastService {
     this.show(message, 'error');
   }
 
+  /** Aviso con un botón que no se cierra solo (spec 020: "Hay una versión nueva" con "Actualizar"). */
+  action(message: string, action: { label: string; run: () => void }): void {
+    this.show(message, 'success', action);
+  }
+
   dismiss(id: number): void {
     this.items.update((list) => list.filter((toast) => toast.id !== id));
   }
 
-  private show(message: string, tone: ToastTone): void {
-    const toast: Toast = { id: this.next++, message, tone };
+  private show(message: string, tone: ToastTone, action?: Toast['action']): void {
+    const toast: Toast = { id: this.next++, message, tone, ...(action ? { action } : {}) };
     // Como mucho tres a la vez: el más antiguo deja sitio.
     this.items.update((list) => [...list.slice(-2), toast]);
-    setTimeout(() => this.dismiss(toast.id), TOAST_MS);
+    if (!action) {
+      setTimeout(() => this.dismiss(toast.id), TOAST_MS);
+    }
   }
 }

@@ -69,6 +69,27 @@
           <p class="muted">Esta ruta no tiene pasajeros.</p>
         }
 
+        @if (location.available) {
+          <div class="location">
+            <label class="location-toggle">
+              <input type="checkbox" role="switch" [checked]="location.sharing()" (change)="toggleLocation()" />
+              <span><app-icon name="pin" [size]="18" />Compartir mi ubicación</span>
+            </label>
+            @if (location.sharing()) {
+              <p class="location-status" role="status">
+                Ubicación compartida{{ location.lastSentAt() ? ' · último envío ' + (location.lastSentAt() | date: 'HH:mm:ss') : '' }}
+              </p>
+            }
+            @if (location.error(); as message) {
+              <p class="location-error" role="alert">{{ message }}</p>
+            }
+          </div>
+        }
+
+        @if (offline()) {
+          <p class="offline-note">Necesitas conexión para registrar cambios</p>
+        }
+
         <div class="trip-actions">
           <button type="button" class="danger" [disabled]="locked()" (click)="finish()">Finalizar viaje</button>
         </div>
@@ -81,6 +102,9 @@
     } @else if (!loadingTrip()) {
       <div class="card card-body start">
         <p>{{ route.name }} · {{ route.stops.length }} paradas. No hay ningún viaje en curso.</p>
+        @if (offline()) {
+          <p class="offline-note">Necesitas conexión para registrar cambios</p>
+        }
         <button type="button" [disabled]="locked()" (click)="start()">Iniciar viaje</button>
       </div>
     }

@@ -51,7 +51,7 @@ solo del **Driver**. Admin y Office siguen viendo el Mapa en vivo como hasta aho
   (`public/icons/icon.svg`) y PNG en 192 y 512 px (`purpose: any`), 192 y 512 px maskable (dibujo dentro del 80 % central,
   `purpose: maskable`), `apple-touch-icon` de 180 px sin transparencia y el `favicon.ico` regenerado desde el mismo dibujo.
 - `index.html` gana `<link rel="manifest">`, `<link rel="apple-touch-icon">`, `apple-mobile-web-app-capable`,
-  `apple-mobile-web-app-status-bar-style` "black-translucent" y `apple-mobile-web-app-title` "FleetFlow".
+  `apple-mobile-web-app-status-bar-style` "default" (con "black-translucent" la app quedaría debajo de la barra de estado del iPhone) y `apple-mobile-web-app-title` "FleetFlow".
 - `ngsw-config.json`:
   - `assetGroups`: `app` (index.html, js, css, manifest, favicon) con `installMode: prefetch`; `assets` (iconos, fuentes,
     imágenes) con `installMode: lazy`. Las teselas de OpenStreetMap **no** se cachean.

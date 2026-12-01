@@ -30,13 +30,8 @@ export class MapView {
     }
 
     const position: L.LatLngTuple = [vehicle.latitude, vehicle.longitude];
-    const label = `${escapeHtml(vehicle.routeName)} · ${vehicle.passengersOnBoard} a bordo`;
-    const popup =
-      vehicle.nextStopName === undefined
-        ? label
-        : vehicle.nextStopName
-          ? `${label}<br>Siguiente: ${escapeHtml(vehicle.nextStopName)}`
-          : `${label}<br>Fin de ruta`;
+    const label = vehicleLabel(vehicle);
+    const popup = vehiclePopup(vehicle);
     const existing = this.vehicles.get(vehicle.tripId);
     if (existing) {
       existing.setLatLng(position).setPopupContent(popup);
@@ -103,12 +98,20 @@ function escapeHtml(text: string): string {
   return text.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
 }
 
-/** Etiqueta del marcador (spec 020). Pendiente. */
+/** Etiqueta del marcador (HTML escapado). Con posición del móvil lo indica (spec 020, CA-13). */
 export function vehicleLabel(vehicle: VehicleMarker): string {
-  return vehicle.routeName;
+  const label = `${escapeHtml(vehicle.routeName)} · ${vehicle.passengersOnBoard} a bordo`;
+  return vehicle.source === 'Device' ? `${label} · GPS del móvil` : label;
 }
 
-/** Contenido de la ficha del marcador (spec 020). Pendiente. */
+/** Ficha del marcador (HTML escapado): siguiente parada si se conoce y el origen de la posición (spec 020, CA-13). */
 export function vehiclePopup(vehicle: VehicleMarker): string {
-  return vehicle.routeName;
+  const base = `${escapeHtml(vehicle.routeName)} · ${vehicle.passengersOnBoard} a bordo`;
+  const next =
+    vehicle.nextStopName === undefined
+      ? base
+      : vehicle.nextStopName
+        ? `${base}<br>Siguiente: ${escapeHtml(vehicle.nextStopName)}`
+        : `${base}<br>Fin de ruta`;
+  return vehicle.source === 'Device' ? `${next}<br>GPS del móvil` : next;
 }

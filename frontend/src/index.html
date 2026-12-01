@@ -6,13 +6,26 @@
     <base href="/" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <link rel="icon" type="image/x-icon" href="favicon.ico" />
+    <link rel="icon" type="image/svg+xml" href="icons/icon.svg" />
     <meta name="theme-color" content="#0b2327" />
+    <!-- PWA (spec 020): instalable en Android, escritorio e iPhone. -->
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="FleetFlow" />
     <script>
       // Aplica el tema guardado antes de pintar para que no parpadee (spec 014; lo gestiona ThemeService).
       try {
         var t = localStorage.getItem('fleetflow.theme');
         if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t;
       } catch (e) {}
+      // Chrome puede lanzar el aviso de instalación antes de que arranque Angular: se guarda para PwaService (spec 020).
+      window.addEventListener('beforeinstallprompt', function (e) {
+        e.preventDefault();
+        window.__ffInstallPrompt = e;
+      });
     </script>
   </head>
   <body>
