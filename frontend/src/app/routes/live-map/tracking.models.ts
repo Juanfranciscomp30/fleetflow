@@ -37,7 +37,11 @@ export interface ActiveTrip {
   latitude: number | null;
   longitude: number | null;
   positionAt: string | null;
+  /** Origen de la última posición (spec 020). */
+  positionSource?: PositionSource | null;
 }
+
+export type PositionSource = 'Simulated' | 'Device';
 
 /** Mensaje PositionUpdated del hub /hubs/tracking. */
 export interface TripPosition {
@@ -51,6 +55,7 @@ export interface TripPosition {
   passengersOnBoard: number;
   /** null: fin de ruta; undefined: aún no se sabe (viaje cargado por la API, sin posición por SignalR). */
   nextStopName?: string | null;
+  source?: PositionSource;
 }
 
 /** Lo que pinta el mapa por cada viaje en curso. */
@@ -62,4 +67,6 @@ export interface VehicleMarker {
   passengersOnBoard: number;
   /** null: fin de ruta; undefined: aún no se sabe (viaje cargado por la API, sin posición por SignalR). */
   nextStopName?: string | null;
+  /** Origen de la posición (spec 020): "Device" se indica en el marcador. */
+  source?: PositionSource;
 }

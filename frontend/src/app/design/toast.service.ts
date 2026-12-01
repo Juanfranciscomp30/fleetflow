@@ -6,6 +6,8 @@ export interface Toast {
   id: number;
   message: string;
   tone: ToastTone;
+  /** Botón del aviso (spec 020). */
+  action?: { label: string; run: () => void };
 }
 
 /** Milisegundos que se ve un aviso antes de cerrarse solo (spec 017, CA-6). */

@@ -29,7 +29,7 @@ public sealed record TripDto(
     DateTimeOffset? FinishedAt,
     IReadOnlyList<TripPassengerDto> Passengers);
 
-/// <summary>Viaje en curso con su última posición conocida (null hasta el primer paso del simulador).</summary>
+/// <summary>Viaje en curso con su última posición conocida (null hasta la primera) y su origen (<c>PositionSources</c>, spec 020).</summary>
 public sealed record ActiveTripDto(
     Guid Id,
     Guid RouteId,
@@ -40,4 +40,5 @@ public sealed record ActiveTripDto(
     int PassengersOnBoard,
     double? Latitude = null,
     double? Longitude = null,
-    DateTimeOffset? PositionAt = null);
+    DateTimeOffset? PositionAt = null,
+    string? PositionSource = null);

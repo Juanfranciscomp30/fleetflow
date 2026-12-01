@@ -102,3 +102,13 @@ function vehicleIcon(label: string): L.DivIcon {
 function escapeHtml(text: string): string {
   return text.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
 }
+
+/** Etiqueta del marcador (spec 020). Pendiente. */
+export function vehicleLabel(vehicle: VehicleMarker): string {
+  return vehicle.routeName;
+}
+
+/** Contenido de la ficha del marcador (spec 020). Pendiente. */
+export function vehiclePopup(vehicle: VehicleMarker): string {
+  return vehicle.routeName;
+}
