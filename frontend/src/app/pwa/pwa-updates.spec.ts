@@ -81,3 +81,18 @@ describe('PwaUpdates (spec 020, CA-6)', () => {
     expect(toasts.toasts()).toEqual([]);
   });
 });
+
+describe('ToastService: avisos con botón (spec 020, CA-6)', () => {
+  it('CA6_el_aviso_de_version_nueva_no_lo_desplazan_otros_avisos', () => {
+    const toasts = TestBed.inject(ToastService);
+    toasts.action('Hay una versión nueva de FleetFlow', { label: 'Actualizar', run: () => undefined });
+
+    for (let i = 0; i < 5; i++) {
+      toasts.success(`Guardado ${i}`);
+    }
+
+    expect(toasts.toasts().some((t) => t.action)).toBe(true);
+    expect(toasts.toasts().length).toBe(3);
+    expect(toasts.toasts().at(-1)?.message).toBe('Guardado 4');
+  });
+});

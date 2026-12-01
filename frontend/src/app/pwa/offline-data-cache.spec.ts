@@ -67,3 +67,18 @@ describe('OfflineDataCache (spec 020, CA-9)', () => {
     expect(clear).toHaveBeenCalled();
   });
 });
+
+describe('AuthService y datos guardados (spec 020, CA-9)', () => {
+  it('CA9_al_arrancar_con_una_sesion_caducada_tambien_se_borran', () => {
+    localStorage.clear();
+    storeSession(fakeSession('Driver', -1000));
+    const clear = vi.fn(() => Promise.resolve());
+    TestBed.configureTestingModule({
+      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting(), { provide: OfflineDataCache, useValue: { clear } }],
+    });
+
+    TestBed.inject(AuthService);
+
+    expect(clear).toHaveBeenCalled();
+  });
+});

@@ -91,8 +91,10 @@ export class DriverPage implements OnInit {
     // Se deja de compartir la ubicación al terminar el viaje o cambiar de ruta (spec 020, CA-11).
     effect(() => {
       const tripId = this.trip()?.id ?? null;
+      const loadFailed = this.tripLoadFailed();
       untracked(() => {
-        if (this.location.sharing() && tripId !== this.sharingTripId) {
+        // Si solo falló la consulta (red inestable), el viaje sigue en curso: se sigue compartiendo.
+        if (this.location.sharing() && tripId !== this.sharingTripId && !(tripId === null && loadFailed)) {
           this.location.stop();
         }
       });

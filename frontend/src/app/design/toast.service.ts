@@ -40,8 +40,18 @@ export class ToastService {
 
   private show(message: string, tone: ToastTone, action?: Toast['action']): void {
     const toast: Toast = { id: this.next++, message, tone, ...(action ? { action } : {}) };
-    // Como mucho tres a la vez: el más antiguo deja sitio.
-    this.items.update((list) => [...list.slice(-2), toast]);
+    // Como mucho tres a la vez: el más antiguo deja sitio, salvo los que tienen botón (no se pueden volver a mostrar).
+    this.items.update((list) => {
+      const kept = [...list];
+      while (kept.length > 2) {
+        const oldestPlain = kept.findIndex((t) => !t.action);
+        if (oldestPlain === -1) {
+          break;
+        }
+        kept.splice(oldestPlain, 1);
+      }
+      return [...kept, toast];
+    });
     if (!action) {
       setTimeout(() => this.dismiss(toast.id), TOAST_MS);
     }

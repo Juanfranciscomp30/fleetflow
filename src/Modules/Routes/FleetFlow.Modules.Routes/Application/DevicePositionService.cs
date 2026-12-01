@@ -22,7 +22,7 @@ internal sealed class DevicePositionService(
     /// <summary>Precisión peor que esta (en metros) no se usa: el GPS aún no tiene buena señal.</summary>
     public const double MaxAccuracyMeters = 100;
 
-    /// <summary>Margen para relojes de móvil adelantados: más allá, se usa la hora del servidor.</summary>
+    /// <summary>Margen para el reloj del móvil: con más diferencia (adelantado o atrasado), se usa la hora del servidor.</summary>
     private static readonly TimeSpan MaxClockSkew = TimeSpan.FromMinutes(1);
 
     /// <returns>Null si el viaje no existe para este conductor; si no, los errores de validación (vacío si todo va bien).</returns>
@@ -50,11 +50,13 @@ internal sealed class DevicePositionService(
         }
 
         var now = timeProvider.GetUtcNow();
-        var at = request.At > now + MaxClockSkew ? now : request.At;
-        // Guarda solo si sigue en curso y la lectura es más nueva que la última: las que llegan desordenadas no la pisan.
+        // Un reloj muy desfasado haría que el simulador la pisara al instante (atrasado) o se apartara de más (adelantado).
+        var at = (request.At - now).Duration() > MaxClockSkew ? now : request.At;
+        // Guarda solo si sigue en curso y la lectura es más nueva que la última del móvil: las desordenadas no la pisan.
+        // Frente a una posición simulada (hora del servidor) siempre gana el móvil, aunque su reloj vaya unos segundos atrás.
         var updated = await db.Trips
             .Where(t => t.Id == tripId && t.Status == TripStatuses.InProgress)
-            .Where(t => t.LastPositionAt == null || t.LastPositionAt < at)
+            .Where(t => t.LastPositionSource != PositionSources.Device || t.LastPositionAt == null || t.LastPositionAt < at)
             .ExecuteUpdateAsync(
                 set => set
                     .SetProperty(t => t.LastLatitude, request.Latitude)

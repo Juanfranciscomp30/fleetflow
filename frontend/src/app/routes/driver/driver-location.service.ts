@@ -58,7 +58,11 @@ export class DriverLocationService implements OnDestroy {
     this.sharing.set(true);
     this.watchId = this.geolocation.watchPosition(
       (position) => this.onPosition(position),
-      () => {
+      (error) => {
+        // Sin señal un rato (túnel) o tiempo agotado: el navegador sigue vigilando y la siguiente lectura llegará sola.
+        if (error.code !== error.PERMISSION_DENIED) {
+          return;
+        }
         this.stop();
         this.error.set('No se pudo obtener tu ubicación. Revisa los permisos del navegador.');
       },

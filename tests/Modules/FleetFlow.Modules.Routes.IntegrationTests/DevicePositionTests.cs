@@ -123,6 +123,31 @@ public sealed class DevicePositionTests(RoutesApiFactory factory)
     }
 
     [Fact]
+    public async Task CA10_una_hora_mas_de_un_minuto_atrasada_se_cambia_por_la_del_servidor()
+    {
+        var (trip, driver) = await StartTripAsync();
+
+        (await driver.PostAsJsonAsync(Url(trip.Id), new DevicePositionRequest(40.4045, -3.7, 10, DateTimeOffset.UtcNow.AddHours(-2)))).EnsureSuccessStatusCode();
+
+        var active = await ActiveTripAsync(trip.Id);
+        Assert.Equal(PositionSources.Device, active.PositionSource);
+        Assert.InRange(active.PositionAt!.Value, DateTimeOffset.UtcNow.AddMinutes(-1), DateTimeOffset.UtcNow.AddMinutes(1));
+    }
+
+    [Fact]
+    public async Task CA12_el_movil_sustituye_a_la_posicion_simulada_aunque_su_reloj_vaya_unos_segundos_atras()
+    {
+        var (trip, driver) = await StartTripAsync();
+        var now = DateTimeOffset.UtcNow;
+        await TickAsync(now);
+
+        (await driver.PostAsJsonAsync(Url(trip.Id), new DevicePositionRequest(40.4045, -3.7, 10, now.AddSeconds(-5)))).EnsureSuccessStatusCode();
+
+        var active = await ActiveTripAsync(trip.Id);
+        Assert.Equal((40.4045, PositionSources.Device), (Math.Round(active.Latitude!.Value, 6), active.PositionSource));
+    }
+
+    [Fact]
     public async Task CA12_el_simulador_no_mueve_un_viaje_con_posicion_reciente_del_movil()
     {
         var (trip, driver) = await StartTripAsync();

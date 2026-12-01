@@ -34,8 +34,9 @@ solo del **Driver**. Admin y Office siguen viendo el Mapa en vivo como hasta aho
   terminado: 404 (como en la spec 006). Admin y Office: 403.
 - `latitude` entre -90 y 90, `longitude` entre -180 y 180, `accuracyMeters` ≥ 0. Si no: 400.
 - Se descartan sin error (204) las posiciones con `accuracyMeters` > 100 (GPS poco fiable) y las que tienen `at` anterior
-  a la última guardada (llegan desordenadas). El servidor guarda `at` del cliente, pero nunca más de 1 minuto en el futuro
-  respecto a su reloj (si lo está, usa la hora del servidor).
+  a la última guardada **del móvil** (llegan desordenadas); frente a una posición simulada siempre gana el móvil. El
+  servidor guarda `at` del cliente, pero si se aleja más de 1 minuto de su reloj (adelantado o atrasado) usa la hora del
+  servidor.
 - **Trip** gana `LastPositionSource` (`Simulated` | `Device`). **TripPositionDto** gana `Source` con el mismo valor.
 - El **simulador** (spec 007) no mueve un viaje cuya última posición sea `Device` y tenga menos de
   `Routes:Simulation:DeviceTimeoutSeconds` (60 s por defecto). Si el móvil deja de enviar más tiempo, el simulador lo retoma

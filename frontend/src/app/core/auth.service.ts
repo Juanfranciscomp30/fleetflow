@@ -55,6 +55,8 @@ export class AuthService {
       this.start(stored);
     } else {
       removeStoredSession();
+      // Una sesión caducada sin logout también deja datos de Mi ruta guardados (spec 020, CA-9).
+      void this.offlineData.clear();
     }
 
     // Login o logout en otra pestaña.
@@ -80,6 +82,8 @@ export class AuthService {
         ),
       ),
       tap((session) => {
+        // Nadie ve sin conexión los datos guardados de quien usó antes este navegador (spec 020, CA-9).
+        void this.offlineData.clear();
         writeStoredSession(session);
         this.start(session);
       }),

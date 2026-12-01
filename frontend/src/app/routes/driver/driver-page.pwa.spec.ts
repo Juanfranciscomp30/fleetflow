@@ -290,5 +290,33 @@ describe('DriverPage: PWA (spec 020)', () => {
       expect(api.currentTrip).toHaveBeenCalledWith('r1');
       expect(button('Iniciar viaje')).toBeDefined();
     });
+  
+    it('CA11_una_perdida_de_senal_temporal_no_apaga_el_interruptor', async () => {
+      await render();
+      await flip();
+
+      geo.failure!({ code: 3, message: 'timeout', PERMISSION_DENIED: 1, POSITION_UNAVAILABLE: 2, TIMEOUT: 3 } as GeolocationPositionError);
+      geo.failure!({ code: 2, message: 'unavailable', PERMISSION_DENIED: 1, POSITION_UNAVAILABLE: 2, TIMEOUT: 3 } as GeolocationPositionError);
+      await settle();
+
+      expect(toggle()!.checked).toBe(true);
+      expect(geo.clearWatch).not.toHaveBeenCalled();
+      expect(page.querySelector('.location-error')).toBeNull();
+      geo.success!(fix(40.41, 1_000));
+      expect(positions.send).toHaveBeenCalledOnce();
+    });
+
+    it('CA11_si_falla_la_consulta_del_viaje_al_reconectar_sigue_compartiendo', async () => {
+      await render();
+      await flip();
+      await goOffline();
+      api.currentTrip.mockReturnValue(throwError(() => new HttpErrorResponse({ status: 0 })));
+
+      await goOnline();
+
+      expect(button('Reintentar')).toBeDefined();
+      expect(geo.clearWatch).not.toHaveBeenCalled();
+      expect(toggle()).toBeNull();
+    });
   });
 });
