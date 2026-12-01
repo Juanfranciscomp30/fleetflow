@@ -58,7 +58,7 @@ describe('AuthService (spec 012)', () => {
     expect(session).toEqual({ accessToken: 'jwt-1', expiresAt, user: me });
     expect(auth.user()).toEqual(me);
     expect(JSON.parse(localStorage.getItem(SESSION_KEY)!)).toEqual(session);
-    expect(auth.homeUrl()).toBe('/flota');
+    expect(auth.homeUrl()).toBe('/inicio');
   });
 
   it('CA3_un login fallido no deja sesión', async () => {
@@ -87,7 +87,7 @@ describe('AuthService (spec 012)', () => {
     const auth = setup();
 
     expect(auth.user()).toEqual(session.user);
-    expect(auth.homeUrl()).toBe('/incidencias');
+    expect(auth.homeUrl()).toBe('/conductor');
   });
 
   it('CA9_al llegar expiresAt cierra la sesión y lleva a /login con el aviso', () => {
@@ -151,6 +151,6 @@ describe('AuthService (spec 012)', () => {
 
     const session = await result;
     expect(session.user.role).toBe('Admin');
-    expect(auth.homeUrl()).toBe('/flota');
+    expect(auth.homeUrl()).toBe('/inicio');
   });
 });
