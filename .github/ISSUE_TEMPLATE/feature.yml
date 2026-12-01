@@ -1,0 +1,19 @@
+name: Funcionalidad
+description: Propuesta de funcionalidad nueva (acabará en una spec)
+labels: ["type: feature"]
+body:
+  - type: textarea
+    id: objetivo
+    attributes:
+      label: Objetivo
+      description: Qué problema resuelve y para qué rol (admin, oficina, conductor).
+    validations:
+      required: true
+  - type: textarea
+    id: criterios
+    attributes:
+      label: Criterios de aceptación
+      placeholder: |
+        CA-1: Dado ..., cuando ..., entonces ...
+    validations:
+      required: true
