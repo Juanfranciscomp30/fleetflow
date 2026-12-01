@@ -1,10 +1,14 @@
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
+import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { AuthService } from '../core/auth.service';
 import { fakeSession, storeSession } from '../core/session.fixtures';
 import { OfflineDataCache } from './offline-data-cache';
+
+@Component({ template: '' })
+class Login {}
 
 /** Spec 020, CA-9: los datos guardados del conductor se borran al cerrar sesión. */
 describe('OfflineDataCache (spec 020, CA-9)', () => {
@@ -51,7 +55,7 @@ describe('OfflineDataCache (spec 020, CA-9)', () => {
     const clear = vi.fn(() => Promise.resolve());
     TestBed.configureTestingModule({
       providers: [
-        provideRouter([]),
+        provideRouter([{ path: 'login', component: Login }]),
         provideHttpClient(),
         provideHttpClientTesting(),
         { provide: OfflineDataCache, useValue: { clear } },
