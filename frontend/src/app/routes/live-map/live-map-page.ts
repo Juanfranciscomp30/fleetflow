@@ -215,6 +215,7 @@ export class LiveMapPage implements AfterViewInit {
       longitude: position.longitude,
       passengersOnBoard: position.passengersOnBoard,
       nextStopName: position.nextStopName,
+      source: position.source,
     };
     this.active.update((trips) => ({ ...trips, [position.tripId]: marker }));
     this.showTrip(marker);
@@ -266,6 +267,7 @@ function toMarker(trip: ActiveTrip): ActiveMarker {
     longitude: trip.longitude ?? Number.NaN,
     passengersOnBoard: trip.passengersOnBoard,
     nextStopName: undefined,
+    source: trip.positionSource ?? undefined,
   };
 }
 

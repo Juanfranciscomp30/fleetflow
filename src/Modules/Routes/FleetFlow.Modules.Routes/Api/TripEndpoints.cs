@@ -1,5 +1,6 @@
 using FleetFlow.Modules.Routes.Application;
 using FleetFlow.Modules.Routes.Contracts.Passengers;
+using FleetFlow.Modules.Routes.Contracts.Tracking;
 using FleetFlow.Modules.Routes.Contracts.Trips;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
@@ -56,6 +57,16 @@ internal static class TripEndpoints
 
         trip.MapPost("/finish", async (Guid tripId, TripService service, CancellationToken ct) =>
             ToHttp(await service.FinishAsync(tripId, ct), TypedResults.Ok));
+
+        // GPS del móvil del conductor (spec 020): solo el rol Driver.
+        trips.MapPost("/{tripId:guid}/position", async (Guid tripId, DevicePositionRequest request, DevicePositionService service, CancellationToken ct) =>
+                await service.ReportAsync(tripId, request, ct) switch
+                {
+                    null => Results.NotFound(),
+                    { Count: > 0 } errors => TypedResults.ValidationProblem(errors),
+                    _ => Results.NoContent(),
+                })
+            .RequireAuthorization(RoutesModule.DriveRoutesPolicy);
     }
 
     private static IResult ToHttp<T>(ServiceResult<T> result, Func<T, IResult> onSuccess)

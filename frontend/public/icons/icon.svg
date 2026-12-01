@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- Icono de FleetFlow (spec 020): fondo petróleo #0F766E y autobús ámbar #F59E0B (paleta de la spec 014). -->
+  <rect width="512" height="512" rx="112" fill="#0F766E"/>
+  <g transform="translate(256 256) scale(1.0) translate(-256 -254)">
+  <g fill="#F59E0B">
+    <rect x="112" y="172" width="22" height="58" rx="9"/>
+    <rect x="378" y="172" width="22" height="58" rx="9"/>
+    <rect x="136" y="100" width="240" height="268" rx="44"/>
+  </g>
+  <g fill="#0B2327">
+    <rect x="196" y="118" width="120" height="16" rx="8"/>
+    <rect x="164" y="150" width="184" height="100" rx="16"/>
+    <rect x="226" y="296" width="60" height="16" rx="8"/>
+    <rect x="160" y="360" width="50" height="48" rx="14"/>
+    <rect x="302" y="360" width="50" height="48" rx="14"/>
+  </g>
+  <g fill="#FEF3C7">
+    <circle cx="186" cy="304" r="18"/>
+    <circle cx="326" cy="304" r="18"/>
+  </g>
+  </g>
+</svg>

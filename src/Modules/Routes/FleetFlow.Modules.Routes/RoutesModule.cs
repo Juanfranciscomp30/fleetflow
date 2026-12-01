@@ -48,6 +48,7 @@ public sealed class RoutesModule : IModule
         services.AddScoped<RouteService>();
         services.AddScoped<PassengerService>();
         services.AddScoped<TripService>();
+        services.AddScoped<DevicePositionService>();
         services.AddScoped<CurrentUser>();
 
         // GPS simulado + tiempo real (spec 007). El backplane de Redis lo configura el host.

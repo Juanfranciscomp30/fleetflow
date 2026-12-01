@@ -18,6 +18,11 @@ public sealed class FrontendApiFactory : WebApplicationFactory<Program>, IAsyncL
     {
         Directory.CreateDirectory(_webRoot);
         await File.WriteAllTextAsync(Path.Combine(_webRoot, "index.html"), $"<!doctype html><html><body>{IndexMarker}</body></html>");
+        // Ficheros de la PWA (spec 020) y un bundle con hash, como los genera el build de producción.
+        await File.WriteAllTextAsync(Path.Combine(_webRoot, "manifest.webmanifest"), """{"name":"FleetFlow"}""");
+        await File.WriteAllTextAsync(Path.Combine(_webRoot, "ngsw.json"), "{}");
+        await File.WriteAllTextAsync(Path.Combine(_webRoot, "ngsw-worker.js"), "// service worker");
+        await File.WriteAllTextAsync(Path.Combine(_webRoot, "main-ABC123.js"), "// bundle");
         await _postgres.StartAsync();
     }
 

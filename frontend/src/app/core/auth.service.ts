@@ -2,6 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { computed, DestroyRef, inject, Injectable, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { catchError, map, Observable, switchMap, tap, throwError } from 'rxjs';
+import { OfflineDataCache } from '../pwa/offline-data-cache';
 import { homeFor, isRole, Me, RegisterCompany, Session, SESSION_KEY } from './session';
 
 interface LoginResponse {
@@ -40,6 +41,7 @@ export const REGISTER_URL = '/api/tenants';
 export class AuthService {
   private readonly http = inject(HttpClient);
   private readonly router = inject(Router);
+  private readonly offlineData = inject(OfflineDataCache);
 
   private readonly current = signal<Session | null>(null);
   private expiryTimer: ReturnType<typeof setTimeout> | undefined;
@@ -53,6 +55,8 @@ export class AuthService {
       this.start(stored);
     } else {
       removeStoredSession();
+      // Una sesión caducada sin logout también deja datos de Mi ruta guardados (spec 020, CA-9).
+      void this.offlineData.clear();
     }
 
     // Login o logout en otra pestaña.
@@ -78,6 +82,8 @@ export class AuthService {
         ),
       ),
       tap((session) => {
+        // Nadie ve sin conexión los datos guardados de quien usó antes este navegador (spec 020, CA-9).
+        void this.offlineData.clear();
         writeStoredSession(session);
         this.start(session);
       }),
@@ -166,6 +172,8 @@ export class AuthService {
     clearTimeout(this.expiryTimer);
     this.current.set(null);
     removeStoredSession();
+    // Datos de Mi ruta guardados para usar sin conexión (spec 020, CA-9).
+    void this.offlineData.clear();
   }
 }
 

@@ -6,6 +6,8 @@ export interface Toast {
   id: number;
   message: string;
   tone: ToastTone;
+  /** Botón del aviso (spec 020). */
+  action?: { label: string; run: () => void };
 }
 
 /** Milisegundos que se ve un aviso antes de cerrarse solo (spec 017, CA-6). */
@@ -27,14 +29,31 @@ export class ToastService {
     this.show(message, 'error');
   }
 
+  /** Aviso con un botón que no se cierra solo (spec 020: "Hay una versión nueva" con "Actualizar"). */
+  action(message: string, action: { label: string; run: () => void }): void {
+    this.show(message, 'success', action);
+  }
+
   dismiss(id: number): void {
     this.items.update((list) => list.filter((toast) => toast.id !== id));
   }
 
-  private show(message: string, tone: ToastTone): void {
-    const toast: Toast = { id: this.next++, message, tone };
-    // Como mucho tres a la vez: el más antiguo deja sitio.
-    this.items.update((list) => [...list.slice(-2), toast]);
-    setTimeout(() => this.dismiss(toast.id), TOAST_MS);
+  private show(message: string, tone: ToastTone, action?: Toast['action']): void {
+    const toast: Toast = { id: this.next++, message, tone, ...(action ? { action } : {}) };
+    // Como mucho tres a la vez: el más antiguo deja sitio, salvo los que tienen botón (no se pueden volver a mostrar).
+    this.items.update((list) => {
+      const kept = [...list];
+      while (kept.length > 2) {
+        const oldestPlain = kept.findIndex((t) => !t.action);
+        if (oldestPlain === -1) {
+          break;
+        }
+        kept.splice(oldestPlain, 1);
+      }
+      return [...kept, toast];
+    });
+    if (!action) {
+      setTimeout(() => this.dismiss(toast.id), TOAST_MS);
+    }
   }
 }

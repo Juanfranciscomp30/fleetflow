@@ -13,6 +13,9 @@ import { ToastService } from './toast.service';
         <div class="toast" [attr.data-tone]="toast.tone">
           <app-icon [name]="toast.tone === 'success' ? 'check' : 'alert'" [size]="18" />
           <span class="message">{{ toast.message }}</span>
+          @if (toast.action; as action) {
+            <button type="button" class="sm" (click)="action.run()">{{ action.label }}</button>
+          }
           <button
             type="button"
             class="ghost icon-only sm"

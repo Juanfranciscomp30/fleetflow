@@ -396,4 +396,33 @@ describe('LiveMapPage (spec 007, CA-7 y CA-8)', () => {
 
     expect(page.querySelector('[role="alert"]')?.textContent).toContain('No tienes permiso para iniciar o finalizar viajes');
   });
+
+  it('CA13_spec020_el_origen_de_la_posicion_llega_al_marcador', () => {
+    map.upsertVehicle.mockClear();
+
+    positions.next({
+      tripId: 't1',
+      routeId: 'r1',
+      routeName: 'Colegio – mañana',
+      vehicleId: 'v1',
+      latitude: 40.42,
+      longitude: -3.69,
+      at: '2026-12-01T07:47:00Z',
+      passengersOnBoard: 3,
+      nextStopName: 'Colegio',
+      source: 'Device',
+    });
+
+    expect(map.upsertVehicle).toHaveBeenCalledWith(expect.objectContaining({ tripId: 't1', source: 'Device' }));
+  });
+
+  it('CA13_spec020_al_cargar_usa_el_origen_de_la_ultima_posicion_de_la_API', async () => {
+    trips.activeTrips.mockReturnValue(of([{ ...activeTrip, positionSource: 'Device' }]));
+    map.upsertVehicle.mockClear();
+
+    refresh.next();
+    await fixture.whenStable();
+
+    expect(map.upsertVehicle).toHaveBeenCalledWith(expect.objectContaining({ tripId: 't1', source: 'Device' }));
+  });
 });

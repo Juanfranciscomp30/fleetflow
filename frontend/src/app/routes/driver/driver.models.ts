@@ -21,3 +21,11 @@ export interface Trip {
   finishedAt: string | null;
   passengers: TripPassenger[];
 }
+
+/** Posición del GPS del móvil que se envía a la API (spec 020). */
+export interface DevicePosition {
+  latitude: number;
+  longitude: number;
+  accuracyMeters: number;
+  at: string;
+}

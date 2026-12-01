@@ -1,3 +1,5 @@
+<app-offline-banner />
+
 @if (user()) {
   <a class="skip-link" href="#contenido" (click)="skipToContent($event)">Saltar al contenido</a>
 }
@@ -43,6 +45,7 @@
           <span class="name">{{ user.fullName }}</span>
           <span class="meta">{{ user.companyName }} · {{ roleLabel() }}</span>
         </span>
+        <app-install-button />
         <button type="button" class="logout" (click)="logout()">
           <app-icon name="logout" [size]="18" />Cerrar sesión
         </button>
@@ -98,3 +101,4 @@
 </div>
 
 <app-toast-host />
+<app-ios-install-help />

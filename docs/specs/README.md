@@ -23,4 +23,4 @@ Copia `_plantilla.md` como `NNN-nombre.md`.
 | 017 | [Panel de inicio y avisos](017-panel-inicio.md) | Frontend | Implementada |
 | 018 | [Clientes, tarifas y datos fiscales en la web](018-clientes-datos-fiscales.md) | Frontend | Implementada |
 | 019 | [Página de inicio tras el login](019-inicio-tras-login.md) | Frontend | Implementada |
-| 020 | [App móvil instalable (PWA) y GPS del móvil](020-pwa-app-movil.md) | Frontend, Routes | Aprobada |
+| 020 | [App móvil instalable (PWA) y GPS del móvil](020-pwa-app-movil.md) | Frontend, Routes | Implementada |

@@ -16,6 +16,7 @@ import { Role, ROLE_LABELS } from './core/session';
 import { Icon, IconName } from './design/icon';
 import { ToastHost } from './design/toast-host';
 import { ThemeService } from './design/theme.service';
+import { InstallButton, IosInstallHelp, OfflineBanner } from './pwa/pwa-ui';
 
 interface MenuLink {
   path: string;
@@ -44,7 +45,7 @@ const MENU: MenuLink[] = [
 
 /** Estructura de la app (spec 014): barra lateral + cabecera con sesión; pantalla completa sin ella. */
 @Component({
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, Icon, ToastHost],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, Icon, ToastHost, OfflineBanner, InstallButton, IosInstallHelp],
   selector: 'app-root',
   styleUrl: './app.scss',
   templateUrl: './app.html',
