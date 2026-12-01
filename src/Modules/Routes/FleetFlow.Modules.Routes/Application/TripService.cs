@@ -159,7 +159,8 @@ internal sealed class TripService(RoutesDbContext db, CurrentUser currentUser, T
                 t.PassengersOnBoard(),
                 t.LastLatitude,
                 t.LastLongitude,
-                t.LastPositionAt))
+                t.LastPositionAt,
+                t.LastPositionSource))
             .ToList();
     }
 

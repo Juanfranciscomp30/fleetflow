@@ -27,6 +27,7 @@ internal sealed class TripConfiguration : IEntityTypeConfiguration<Trip>
         builder.HasKey(t => t.Id);
         builder.Property(t => t.Id).ValueGeneratedNever();
         builder.Property(t => t.Status).HasMaxLength(20).IsRequired();
+        builder.Property(t => t.LastPositionSource).HasMaxLength(20);
         builder.Ignore(t => t.IsInProgress);
 
         // Como mucho un viaje en curso por ruta.

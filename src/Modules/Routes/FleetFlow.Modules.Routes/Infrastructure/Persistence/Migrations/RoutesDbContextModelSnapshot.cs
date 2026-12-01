@@ -148,6 +148,10 @@ namespace FleetFlow.Modules.Routes.Infrastructure.Persistence.Migrations
                     b.Property<DateTimeOffset?>("LastPositionAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<string>("LastPositionSource")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
                     b.Property<Guid>("RouteId")
                         .HasColumnType("uuid");
 

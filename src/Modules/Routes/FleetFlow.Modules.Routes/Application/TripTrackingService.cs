@@ -64,6 +64,8 @@ public sealed class TripTrackingService(
 
         var positions = new List<TripPositionDto>();
         var metersPerSecond = options.Value.SpeedKmh / 3.6;
+        // Una posición del móvil más reciente que esto manda sobre el simulador (spec 020, CA-12).
+        var deviceFreshSince = now.AddSeconds(-options.Value.DeviceTimeoutSeconds);
         foreach (var trip in trips)
         {
             if (!routes.TryGetValue(trip.RouteId, out var route) || route.Stops.Count == 0)
@@ -71,17 +73,25 @@ public sealed class TripTrackingService(
                 continue;
             }
 
+            if (IsDeviceFresh(trip.LastPositionSource, trip.LastPositionAt, deviceFreshSince))
+            {
+                continue;
+            }
+
             var stops = route.Stops.OrderBy(s => s.Order).ToList();
             var meters = Math.Max(0, (now - trip.StartedAt).TotalSeconds) * metersPerSecond;
             var (latitude, longitude, next) = RoutePath.PositionAt(stops.Select(s => (s.Latitude, s.Longitude)).ToList(), meters);
-            // Solo si sigue en curso al guardar: un viaje finalizado a la vez no se mueve ni se publica.
+            // Solo si sigue en curso al guardar (un viaje finalizado a la vez no se mueve ni se publica)
+            // y si el móvil no ha enviado una posición mientras tanto.
             var updated = await tenantDb.Trips
                 .Where(t => t.Id == trip.Id && t.Status == TripStatuses.InProgress)
+                .Where(t => !(t.LastPositionSource == PositionSources.Device && t.LastPositionAt > deviceFreshSince))
                 .ExecuteUpdateAsync(
                     set => set
                         .SetProperty(t => t.LastLatitude, latitude)
                         .SetProperty(t => t.LastLongitude, longitude)
-                        .SetProperty(t => t.LastPositionAt, now),
+                        .SetProperty(t => t.LastPositionAt, now)
+                        .SetProperty(t => t.LastPositionSource, PositionSources.Simulated),
                     ct);
             if (updated == 0)
             {
@@ -117,4 +127,7 @@ public sealed class TripTrackingService(
 
         return published;
     }
+
+    private static bool IsDeviceFresh(string? source, DateTimeOffset? at, DateTimeOffset freshSince) =>
+        source == PositionSources.Device && at > freshSince;
 }
