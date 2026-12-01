@@ -1,6 +1,6 @@
 # Spec 020 · App móvil instalable (PWA)
 
-- **Estado:** Aprobada
+- **Estado:** Implementada (PR #25)
 - **Módulo:** Frontend (+ Routes para el GPS del móvil y host para las cabeceras)
 - **Rama:** feature/frontend-pwa
 - **Tests:** `frontend/src/app/pwa/*.spec.ts` (CA-1, CA-2, CA-4 a CA-9), `frontend/src/app/routes/live-map/*.spec.ts` (CA-13), `frontend/src/app/routes/driver/*.spec.ts` (CA-7, CA-8, CA-11),
