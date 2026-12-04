@@ -1,6 +1,6 @@
 # Spec 025 · Aviso de retraso a las familias de la ruta
 
-- **Estado:** Propuesta (pendiente de que Juanfran la apruebe)
+- **Estado:** Aprobada (04/12/2026)
 - **Módulo:** Routes, Incidents, Notifications, Frontend
 - **Rama:** feature/routes-avisos-retraso
 - **Tests:** por definir al aprobarla

@@ -1,6 +1,6 @@
 # Spec 026 · Pasajeros con movilidad reducida y vehículos adaptados
 
-- **Estado:** Propuesta (pendiente de que Juanfran la apruebe)
+- **Estado:** Aprobada (04/12/2026)
 - **Módulo:** Fleet, Routes, Frontend
 - **Rama:** feature/routes-accesibilidad
 - **Tests:** por definir al aprobarla
