@@ -42,6 +42,11 @@
 
   @if (selected(); as route) {
     @if (trip(); as current) {
+      @if (workshopNotified()) {
+        <p class="workshop-notice" role="status">
+          <app-icon name="check" [size]="18" />Se ha avisado al taller
+        </p>
+      }
       <div class="card card-body trip">
         <div class="trip-header">
           <h2 class="card-title"><app-icon name="bus" />{{ route.name }}</h2>
@@ -123,6 +128,49 @@
         <p>No se ha podido saber si {{ route.name }} tiene un viaje en curso.</p>
         <button type="button" class="secondary" (click)="retry()">Reintentar</button>
       </div>
+    } @else if (inspection(); as items) {
+      <form
+        class="card card-body inspection"
+        (submit)="$event.preventDefault(); confirmInspection()"
+      >
+        <h2 class="card-title">Revisión de salida</h2>
+        <p class="muted">
+          Comprueba cada punto antes de salir. Si algo falla, explícalo: se avisará al taller.
+        </p>
+        <ul class="inspection-list">
+          @for (item of items; track item.key) {
+            <li class="inspection-item" [class.failed]="!item.ok">
+              <label class="inspection-toggle">
+                <span class="label">{{ inspectionLabels.get(item.key) }}</span>
+                <span class="state">{{ item.ok ? 'OK' : 'Fallo' }}</span>
+                <input
+                  type="checkbox"
+                  role="switch"
+                  [checked]="item.ok"
+                  [attr.aria-label]="inspectionLabels.get(item.key) + ' en buen estado'"
+                  (change)="setOk(item.key, $any($event.target).checked)"
+                />
+              </label>
+              @if (!item.ok) {
+                <textarea
+                  rows="2"
+                  [attr.maxlength]="noteMax"
+                  [attr.aria-label]="'Nota sobre ' + inspectionLabels.get(item.key)"
+                  placeholder="¿Qué le pasa?"
+                  [value]="item.note ?? ''"
+                  (input)="setNote(item.key, $any($event.target).value)"
+                ></textarea>
+              }
+            </li>
+          }
+        </ul>
+        <div class="inspection-actions">
+          <button type="button" class="secondary" (click)="cancelInspection()">Cancelar</button>
+          <button type="submit" [disabled]="locked() || !inspectionValid()">
+            Confirmar y salir
+          </button>
+        </div>
+      </form>
     } @else if (!loadingTrip()) {
       <div class="card card-body start">
         <p>{{ route.name }} · {{ route.stops.length }} paradas. No hay ningún viaje en curso.</p>

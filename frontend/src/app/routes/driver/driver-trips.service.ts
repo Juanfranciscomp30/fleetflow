@@ -2,7 +2,7 @@ import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { catchError, Observable, of, throwError } from 'rxjs';
 import { RouteDetail } from '../live-map/tracking.models';
-import { Trip } from './driver.models';
+import { Trip, TripInspection } from './driver.models';
 
 /** Cliente HTTP de la pantalla del conductor (spec 015): sus rutas y el viaje en curso. */
 @Injectable({ providedIn: 'root' })
@@ -24,8 +24,9 @@ export class DriverTripsService {
       );
   }
 
-  start(routeId: string): Observable<Trip> {
-    return this.http.post<Trip>(`/api/routes/${routeId}/trips`, null);
+  /** Inicia el viaje con la revisión de salida (spec 023). */
+  start(routeId: string, inspection?: TripInspection): Observable<Trip> {
+    return this.http.post<Trip>(`/api/routes/${routeId}/trips`, inspection ? { inspection } : null);
   }
 
   record(tripId: string, passengerId: string, kind: 'Boarded' | 'Alighted'): Observable<Trip> {

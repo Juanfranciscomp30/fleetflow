@@ -12,7 +12,16 @@ describe('DriverPage · revisión de salida (spec 023)', () => {
     vehicleId: 'v1',
     driverId: 'd1',
     version: 1,
-    stops: [{ id: 's1', order: 1, name: 'Plaza', latitude: 40.41, longitude: -3.7, scheduledTime: '07:45:00' }],
+    stops: [
+      {
+        id: 's1',
+        order: 1,
+        name: 'Plaza',
+        latitude: 40.41,
+        longitude: -3.7,
+        scheduledTime: '07:45:00',
+      },
+    ],
   };
 
   const trip = (inspectionStatus: string): Trip => ({
@@ -24,7 +33,9 @@ describe('DriverPage · revisión de salida (spec 023)', () => {
     status: 'InProgress',
     startedAt: '2026-12-04T07:45:00Z',
     finishedAt: null,
-    passengers: [{ passengerId: 'p1', fullName: 'Lucía', stopId: 's1', stopOrder: 1, state: 'Pending' }],
+    passengers: [
+      { passengerId: 'p1', fullName: 'Lucía', stopId: 's1', stopOrder: 1, state: 'Pending' },
+    ],
     inspectionStatus,
   });
 
@@ -33,7 +44,10 @@ describe('DriverPage · revisión de salida (spec 023)', () => {
   let page: HTMLElement;
 
   async function render(): Promise<void> {
-    TestBed.configureTestingModule({ imports: [DriverPage], providers: [{ provide: DriverTripsService, useValue: api }] });
+    TestBed.configureTestingModule({
+      imports: [DriverPage],
+      providers: [{ provide: DriverTripsService, useValue: api }],
+    });
     await TestBed.compileComponents();
     fixture = TestBed.createComponent(DriverPage);
     page = fixture.nativeElement as HTMLElement;
@@ -47,10 +61,14 @@ describe('DriverPage · revisión de salida (spec 023)', () => {
   }
 
   const button = (text: string) =>
-    Array.from(page.querySelectorAll('button')).find((b) => b.textContent?.trim() === text) as HTMLButtonElement | undefined;
+    Array.from(page.querySelectorAll('button')).find((b) => b.textContent?.trim() === text) as
+      HTMLButtonElement | undefined;
   const item = (label: string) =>
-    Array.from(page.querySelectorAll<HTMLElement>('.inspection-item')).find((li) => li.textContent?.includes(label)) as HTMLElement;
-  const toggle = (label: string) => item(label).querySelector<HTMLInputElement>('input[role="switch"]')!;
+    Array.from(page.querySelectorAll<HTMLElement>('.inspection-item')).find((li) =>
+      li.textContent?.includes(label),
+    ) as HTMLElement;
+  const toggle = (label: string) =>
+    item(label).querySelector<HTMLInputElement>('input[role="switch"]')!;
 
   beforeEach(() => {
     api = {
@@ -68,10 +86,16 @@ describe('DriverPage · revisión de salida (spec 023)', () => {
     button('Iniciar viaje')!.click();
     await settle();
 
-    const switches = Array.from(page.querySelectorAll<HTMLInputElement>('.inspection-item input[role="switch"]'));
+    const switches = Array.from(
+      page.querySelectorAll<HTMLInputElement>('.inspection-item input[role="switch"]'),
+    );
     expect(switches.length).toBe(8);
     expect(switches.every((s) => s.checked)).toBe(true);
-    expect(Array.from(page.querySelectorAll('.inspection-item .label')).map((l) => l.textContent?.trim())).toEqual([
+    expect(
+      Array.from(page.querySelectorAll('.inspection-item .label')).map((l) =>
+        l.textContent?.trim(),
+      ),
+    ).toEqual([
       'Luces',
       'Neumáticos',
       'Frenos',
@@ -106,11 +130,15 @@ describe('DriverPage · revisión de salida (spec 023)', () => {
 
     expect(api.start).toHaveBeenCalledWith('r1', {
       items: INSPECTION_ITEMS.map((i) =>
-        i.key === 'tires' ? { key: 'tires', ok: false, note: 'rueda trasera baja' } : { key: i.key, ok: true },
+        i.key === 'tires'
+          ? { key: 'tires', ok: false, note: 'rueda trasera baja' }
+          : { key: i.key, ok: true },
       ),
     });
     expect(page.querySelector('.passenger')?.textContent).toContain('Lucía');
-    expect(page.querySelector('[role="status"].workshop-notice')?.textContent?.trim()).toBe('Se ha avisado al taller');
+    expect(page.querySelector('[role="status"].workshop-notice')?.textContent?.trim()).toBe(
+      'Se ha avisado al taller',
+    );
   });
 
   it('CA8_sin_fallos_no_hay_aviso_del_taller', async () => {

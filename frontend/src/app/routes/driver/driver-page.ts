@@ -17,7 +17,13 @@ import { PwaService } from '../../pwa/pwa.service';
 import { RouteDetail } from '../live-map/tracking.models';
 import { DriverLocationService } from './driver-location.service';
 import { DriverTripsService } from './driver-trips.service';
-import { Trip, TripPassenger } from './driver.models';
+import {
+  INSPECTION_ITEMS,
+  INSPECTION_NOTE_MAX,
+  InspectionItem,
+  Trip,
+  TripPassenger,
+} from './driver.models';
 
 interface StopGroup {
   stopId: string;
@@ -69,6 +75,21 @@ export class DriverPage implements OnInit {
   /** Ruta cuya recarga de rutas falló tras un 404: "Reintentar" vuelve a pedir las rutas, no el viaje. */
   private routesRetryFor: string | null = null;
   protected readonly error = signal<string | null>(null);
+
+  /** Spec 023: revisión de salida abierta (tras pulsar "Iniciar viaje") con el estado de cada punto. */
+  protected readonly inspection = signal<InspectionItem[] | null>(null);
+  protected readonly inspectionLabels = new Map(INSPECTION_ITEMS.map((i) => [i.key, i.label]));
+  protected readonly noteMax = INSPECTION_NOTE_MAX;
+  /** Todos los fallos llevan nota: se puede confirmar. */
+  protected readonly inspectionValid = computed(() =>
+    (this.inspection() ?? []).every(
+      (i) =>
+        i.ok ||
+        ((i.note ?? '').trim().length > 0 && (i.note ?? '').trim().length <= INSPECTION_NOTE_MAX),
+    ),
+  );
+  /** Tras salir con fallos: "Se ha avisado al taller". */
+  protected readonly workshopNotified = signal(false);
 
   /** Sin conexión (spec 020, CA-8): se ven los últimos datos guardados, pero no se pueden registrar cambios. */
   protected readonly offline = computed(() => !this.pwa.online());
@@ -226,16 +247,56 @@ export class DriverPage implements OnInit {
     this.sharingTripId = null;
     this.selectedId.set(route.id);
     this.trip.set(null);
+    this.inspection.set(null);
+    this.workshopNotified.set(false);
     this.error.set(null);
     this.loadCurrent(route.id);
   }
 
+  /** "Iniciar viaje" abre la revisión de salida con los 8 puntos en OK (spec 023). */
   protected start(): void {
+    this.workshopNotified.set(false);
+    this.inspection.set(INSPECTION_ITEMS.map((i) => ({ key: i.key, ok: true })));
+  }
+
+  protected cancelInspection(): void {
+    this.inspection.set(null);
+  }
+
+  protected setOk(key: string, ok: boolean): void {
+    this.inspection.update(
+      (items) =>
+        items?.map((i) =>
+          i.key === key ? { key, ok, ...(ok ? {} : { note: i.note ?? '' }) } : i,
+        ) ?? null,
+    );
+  }
+
+  protected setNote(key: string, note: string): void {
+    this.inspection.update(
+      (items) => items?.map((i) => (i.key === key ? { ...i, note } : i)) ?? null,
+    );
+  }
+
+  /** "Confirmar y salir": inicia el viaje con la revisión. Con fallos, Routes avisa al taller (incidencia por Outbox). */
+  protected confirmInspection(): void {
     const route = this.selected();
-    if (route) {
-      // 409: otro (la oficina u otro dispositivo) ya inició el viaje; se muestra ese sin dejar el aviso de error.
-      this.run(this.api.start(route.id), [409], { clearError: true });
+    const items = this.inspection();
+    if (!route || !items || !this.inspectionValid()) {
+      return;
     }
+
+    const payload = {
+      items: items.map((i) =>
+        i.ok ? { key: i.key, ok: true } : { key: i.key, ok: false, note: (i.note ?? '').trim() },
+      ),
+    };
+    const failed = payload.items.some((i) => !i.ok);
+    this.inspection.set(null);
+    // 409: otro (la oficina u otro dispositivo) ya inició el viaje; se muestra ese sin dejar el aviso de error.
+    this.run(this.api.start(route.id, payload), [409], { clearError: true }, () =>
+      this.workshopNotified.set(failed),
+    );
   }
 
   protected record(passenger: TripPassenger, kind: 'Boarded' | 'Alighted'): void {
@@ -248,6 +309,7 @@ export class DriverPage implements OnInit {
   protected finish(): void {
     const trip = this.trip();
     if (trip) {
+      this.workshopNotified.set(false);
       // 404/409: la oficina lo finalizó o reasignó la ruta; se vuelve a consultar el viaje en curso.
       this.run(this.api.finish(trip.id), [404, 409]);
     }
@@ -310,6 +372,7 @@ export class DriverPage implements OnInit {
     call: Observable<Trip>,
     reloadOn: number[] = [],
     options: { clearError?: boolean } = {},
+    onSuccess?: () => void,
   ): void {
     const routeId = this.selectedId();
     this.busy.set(true);
@@ -318,6 +381,7 @@ export class DriverPage implements OnInit {
       next: (trip) => {
         if (this.selectedId() === routeId) {
           this.trip.set(trip.status === 'InProgress' ? trip : null);
+          onSuccess?.();
         }
         this.busy.set(false);
       },
