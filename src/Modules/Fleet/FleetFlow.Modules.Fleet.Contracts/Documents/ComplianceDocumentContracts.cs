@@ -1,4 +1,5 @@
 using System.Text.Json.Serialization;
+using FleetFlow.SharedKernel.Messaging;
 
 
 namespace FleetFlow.Modules.Fleet.Contracts.Documents;
@@ -49,3 +50,24 @@ public sealed record ComplianceDocumentDto(
     DateOnly ExpiresOn,
     ComplianceStatus Status,
     int DaysLeft);
+
+/// <summary>Documento que caduca dentro de 30, 7 o 0 días, tal como viaja en el aviso diario.</summary>
+public sealed record ExpiringComplianceDocument(
+    Guid DocumentId,
+    ComplianceDocumentType Type,
+    string? VehiclePlate,
+    Guid? DriverUserId,
+    string? Reference,
+    DateOnly ExpiresOn,
+    int DaysLeft);
+
+/// <summary>
+/// Se publica (por el Outbox de Fleet) una vez al día y por empresa cuando algún documento caduca dentro de 30, 7 o 0 días.
+/// Notifications lo convierte en un único correo para cada Admin de la empresa.
+/// </summary>
+public sealed record ComplianceDocumentsExpiringIntegrationEvent(
+    Guid EventId,
+    DateTimeOffset OccurredAt,
+    Guid TenantId,
+    DateOnly Date,
+    IReadOnlyList<ExpiringComplianceDocument> Documents) : IIntegrationEvent;
