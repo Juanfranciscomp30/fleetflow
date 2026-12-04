@@ -102,4 +102,4 @@ Lista personalizable por empresa, fotos del fallo, firma del conductor, revisió
 - **Pantalla Mi ruta**: los 8 puntos están copiados en el frontend (`INSPECTION_ITEMS`) para no depender de otra petición antes de
   salir; deben coincidir con `GET /api/routes/inspection-items`. "Confirmar y salir" se desactiva mientras un fallo no tenga nota.
 
-Estado: Implementada (PR #N)
+Estado: Implementada (PR #31)
