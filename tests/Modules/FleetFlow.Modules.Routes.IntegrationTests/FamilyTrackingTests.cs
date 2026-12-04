@@ -173,7 +173,9 @@ public sealed class FamilyTrackingTests(RoutesApiFactory factory)
 
         var message = await WaitForEmailAsync(email, TimeSpan.FromSeconds(15));
         Assert.NotNull(message);
-        Assert.Contains("Luc", message!.Raw, StringComparison.Ordinal);
+        // Con tildes, el asunto va codificado en base64 (=?utf-8?B?...?=): se compara ya codificado.
+        var subject = Convert.ToBase64String(Encoding.UTF8.GetBytes("Lucía ha subido al autobús"));
+        Assert.Contains(subject, message!.Raw, StringComparison.Ordinal);
     }
 
     [Fact]
