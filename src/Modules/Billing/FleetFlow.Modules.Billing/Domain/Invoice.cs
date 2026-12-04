@@ -94,8 +94,9 @@ internal sealed class Invoice : ITenantOwned
 
     /// <summary>
     /// Factura de un presupuesto aceptado (spec 024, CA-6): mismas líneas, IVA e importes; el periodo es el mes del servicio.
+    /// Los datos del cliente son los actuales, como en las facturas mensuales.
     /// </summary>
-    public static Invoice FromQuote(BillingProfile issuer, Quote quote, int issueYear, int sequence, DateTimeOffset issuedAt) =>
+    public static Invoice FromQuote(BillingProfile issuer, Customer customer, Quote quote, int issueYear, int sequence, DateTimeOffset issuedAt) =>
         new()
         {
             Id = Guid.CreateVersion7(),
@@ -112,10 +113,10 @@ internal sealed class Invoice : ITenantOwned
             IssuerTaxId = issuer.TaxId,
             IssuerAddress = issuer.Address,
             IssuerEmail = issuer.Email,
-            CustomerName = quote.CustomerName,
-            CustomerTaxId = quote.CustomerTaxId,
-            CustomerAddress = quote.CustomerAddress,
-            CustomerEmail = quote.CustomerEmail!,
+            CustomerName = customer.Name,
+            CustomerTaxId = customer.TaxId,
+            CustomerAddress = customer.Address,
+            CustomerEmail = customer.Email,
             Lines = quote.Lines.Select(l => new InvoiceLine(l.Concept, l.Quantity, l.UnitPrice, l.Amount)).ToList(),
             Subtotal = quote.Subtotal,
             VatRate = quote.VatRate / 100m,

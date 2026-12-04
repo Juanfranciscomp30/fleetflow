@@ -18,6 +18,8 @@ internal sealed class QuoteService(BillingDbContext db, TimeProvider timeProvide
     /// <summary>IVA por defecto: transporte de viajeros.</summary>
     public const decimal DefaultVatRate = 10m;
 
+    private const string ConcurrentChange = "El presupuesto ha cambiado mientras tanto: recarga y vuelve a intentarlo.";
+
     private DateOnly Today => DateOnly.FromDateTime(BillingClock.LocalNow(timeProvider).DateTime);
 
     public async Task<IReadOnlyList<QuoteDto>> ListAsync(QuoteStatus? status, CancellationToken ct)
@@ -75,7 +77,11 @@ internal sealed class QuoteService(BillingDbContext db, TimeProvider timeProvide
         }
 
         quote.Update(customer!, data!);
-        await db.SaveChangesAsync(ct);
+        if (!await TrySaveAsync(ct))
+        {
+            return BillingResult<QuoteDto>.Conflict(ConcurrentChange);
+        }
+
         return BillingResult<QuoteDto>.Ok(quote.ToDto(Today));
     }
 
@@ -131,7 +137,11 @@ internal sealed class QuoteService(BillingDbContext db, TimeProvider timeProvide
             quote.Total,
             quote.ValidUntil)));
 
-        await db.SaveChangesAsync(ct);
+        if (!await TrySaveAsync(ct))
+        {
+            return BillingResult<QuoteDto>.Conflict(ConcurrentChange);
+        }
+
         await transaction.CommitAsync(ct);
         return BillingResult<QuoteDto>.Ok(quote.ToDto(today));
     }
@@ -161,7 +171,11 @@ internal sealed class QuoteService(BillingDbContext db, TimeProvider timeProvide
                 e.Current == QuoteStatus.Expired ? "El presupuesto ha caducado." : "Solo se puede aceptar o rechazar un presupuesto enviado.");
         }
 
-        await db.SaveChangesAsync(ct);
+        if (!await TrySaveAsync(ct))
+        {
+            return BillingResult<QuoteDto>.Conflict(ConcurrentChange);
+        }
+
         return BillingResult<QuoteDto>.Ok(quote.ToDto(today));
     }
 
@@ -198,8 +212,14 @@ internal sealed class QuoteService(BillingDbContext db, TimeProvider timeProvide
             return BillingResult<QuoteInvoicedResult>.Conflict("La empresa no tiene datos fiscales de facturación.");
         }
 
+        var customer = await db.Customers.AsNoTracking().FirstOrDefaultAsync(c => c.Id == quote.CustomerId, ct);
+        if (customer is null)
+        {
+            return BillingResult<QuoteInvoicedResult>.Conflict("El cliente del presupuesto ya no existe.");
+        }
+
         var sequence = (await db.Invoices.Where(i => i.IssueYear == issueYear).MaxAsync(i => (int?)i.Sequence, ct) ?? 0) + 1;
-        var invoice = Invoice.FromQuote(issuer, quote, issueYear, sequence, now);
+        var invoice = Invoice.FromQuote(issuer, customer, quote, issueYear, sequence, now);
         db.Invoices.Add(invoice);
         quote.MarkInvoiced(invoice.Id);
         db.OutboxMessages.Add(OutboxMessage.From(new InvoiceIssuedIntegrationEvent(
@@ -212,7 +232,11 @@ internal sealed class QuoteService(BillingDbContext db, TimeProvider timeProvide
             invoice.CustomerEmail,
             invoice.Total)));
 
-        await db.SaveChangesAsync(ct);
+        if (!await TrySaveAsync(ct))
+        {
+            return BillingResult<QuoteInvoicedResult>.Conflict(ConcurrentChange);
+        }
+
         await transaction.CommitAsync(ct);
         return BillingResult<QuoteInvoicedResult>.Ok(new QuoteInvoicedResult(invoice.Id, invoice.Number));
     }
@@ -229,6 +253,20 @@ internal sealed class QuoteService(BillingDbContext db, TimeProvider timeProvide
         return quote.Number is null
             ? BillingResult<InvoiceDocument>.Conflict("El PDF se genera al enviar el presupuesto.")
             : BillingResult<InvoiceDocument>.Ok(new InvoiceDocument($"presupuesto-{quote.Number}.pdf", QuotePdfRenderer.Render(quote)));
+    }
+
+    /// <summary>Guarda; false si otra petición cambió el presupuesto entre la lectura y la escritura (xmin).</summary>
+    private async Task<bool> TrySaveAsync(CancellationToken ct)
+    {
+        try
+        {
+            await db.SaveChangesAsync(ct);
+            return true;
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            return false;
+        }
     }
 
     private async Task<(QuoteData? Data, Customer? Customer, Dictionary<string, string[]>? Errors)> ValidateAsync(

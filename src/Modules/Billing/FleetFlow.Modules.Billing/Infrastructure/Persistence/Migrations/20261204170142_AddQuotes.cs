@@ -55,6 +55,7 @@ namespace FleetFlow.Modules.Billing.Infrastructure.Persistence.Migrations
                     CustomerAddress = table.Column<string>(type: "character varying(300)", maxLength: 300, nullable: true),
                     CustomerEmail = table.Column<string>(type: "character varying(254)", maxLength: 254, nullable: true),
                     InvoiceId = table.Column<Guid>(type: "uuid", nullable: true),
+                    xmin = table.Column<uint>(type: "xid", rowVersion: true, nullable: false),
                     lines = table.Column<string>(type: "jsonb", nullable: true)
                 },
                 constraints: table =>

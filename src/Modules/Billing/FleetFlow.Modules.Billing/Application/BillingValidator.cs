@@ -117,6 +117,11 @@ internal static class BillingValidator
             }
 
             Amount(errors, $"{prefix}.{nameof(line.UnitPrice)}", line.UnitPrice, "El precio unitario");
+            if (!errors.Keys.Any(k => k.StartsWith(prefix, StringComparison.Ordinal)) && line.Quantity * line.UnitPrice > MaxAmount)
+            {
+                // Mantiene base y total dentro de las columnas numeric(12,2) (20 líneas × 1 M€ + IVA).
+                errors[prefix] = [$"El importe de la línea no puede superar {MaxAmount:0} €."];
+            }
         }
 
         if (request.VatRate is { } vat && (vat < 0 || vat > MaxVatRate || decimal.Round(vat, 2) != vat))

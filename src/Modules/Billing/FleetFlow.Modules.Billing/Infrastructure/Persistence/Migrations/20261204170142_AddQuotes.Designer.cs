@@ -12,7 +12,7 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace FleetFlow.Modules.Billing.Infrastructure.Persistence.Migrations
 {
     [DbContext(typeof(BillingDbContext))]
-    [Migration("20261204164615_AddQuotes")]
+    [Migration("20261204170142_AddQuotes")]
     partial class AddQuotes
     {
         /// <inheritdoc />
@@ -299,6 +299,12 @@ namespace FleetFlow.Modules.Billing.Infrastructure.Persistence.Migrations
                     b.Property<decimal>("VatRate")
                         .HasPrecision(5, 2)
                         .HasColumnType("numeric(5,2)");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
 
                     b.HasKey("Id");
 

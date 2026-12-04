@@ -74,6 +74,9 @@ internal sealed class Quote : ITenantOwned
 
     public Guid? InvoiceId { get; private set; }
 
+    /// <summary>Token de concurrencia (xmin de PostgreSQL): dos cambios a la vez no se pisan, el segundo da 409.</summary>
+    public uint Version { get; private set; }
+
     public static string FormatNumber(int year, int sequence) => $"P-{year}-{sequence:D4}";
 
     public static Quote Create(Guid tenantId, Customer customer, QuoteData data, DateTimeOffset now)

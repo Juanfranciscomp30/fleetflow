@@ -96,6 +96,7 @@ internal sealed class QuoteConfiguration : IEntityTypeConfiguration<Quote>
         builder.Property(q => q.CustomerEmail).HasMaxLength(BillingValidator.MaxEmailLength);
 
         builder.OwnsMany(q => q.Lines, l => l.ToJson("lines"));
+        builder.Property(q => q.Version).IsRowVersion();
 
         // Serie P-AAAA-NNNN sin duplicados por empresa (spec 024, CA-7).
         builder.HasIndex(q => new { q.TenantId, q.Number }).IsUnique().HasFilter("\"Number\" IS NOT NULL");

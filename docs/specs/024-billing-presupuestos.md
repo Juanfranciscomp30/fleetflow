@@ -96,6 +96,10 @@ Tomadas durante la implementación sin esperar a Juanfran (revisables):
 | PDF | Solo existe una vez enviado (en borrador, 409). Se regenera en cada petición, como el de las facturas |
 | Numeración | `P-AAAA-NNNN` por empresa y año de envío, serializada con `pg_advisory_xact_lock` (clave distinta a la de facturas) e índice único `(TenantId, Number)` |
 | Factura | Mismas líneas e importes, periodo = mes de la fecha del servicio, número de la serie de facturas con el mismo bloqueo que la generación mensual. La factura guarda `QuoteId`: el índice único cliente+mes de la spec 004 solo aplica a las mensuales, y hay un índice único por `QuoteId` para que no se facture dos veces. La generación mensual ignora las facturas de presupuestos al decidir si un cliente ya está facturado. Se envía por correo como cualquier factura (`InvoiceIssuedIntegrationEvent`) |
+| Importes | Cada línea admite como mucho 1.000.000 € (cantidad × precio), así base y total caben en `numeric(12,2)`; si no, 400 en `Lines[i]` |
+| Concurrencia | `Quote` usa `xmin` de PostgreSQL como token de concurrencia: si dos peticiones cambian el mismo presupuesto a la vez (editar y enviar, rechazar y facturar), la segunda recibe 409 |
+| Datos del cliente en la factura | La factura de un presupuesto toma los datos actuales del cliente (como las mensuales), no los copiados al enviar el presupuesto |
+| Migración | El `Down` de `AddQuotes` vuelve a crear el índice único cliente+mes sin filtro: si ya hay facturas de presupuestos en el mismo mes que una mensual, hay que borrarlas antes de revertir |
 | Pantalla | `/facturas` pasa a ser una sección con pestañas (Facturas en `/facturas`, Presupuestos en `/facturas/presupuestos`). Los botones Enviar y Facturar piden confirmación |
 
 ## Fuera de alcance

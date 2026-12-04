@@ -167,7 +167,12 @@ export class QuotesPage implements OnInit {
   }
 
   protected save(): void {
-    if (this.form.invalid || this.lines.length === 0) {
+    if (this.lines.length === 0) {
+      this.error.set('Añade al menos una línea al presupuesto.');
+      return;
+    }
+
+    if (this.form.invalid) {
       this.form.markAllAsTouched();
       return;
     }
