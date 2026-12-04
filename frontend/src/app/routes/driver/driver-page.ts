@@ -1,6 +1,15 @@
 import { DatePipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, computed, DestroyRef, effect, inject, OnInit, signal, untracked } from '@angular/core';
+import {
+  Component,
+  computed,
+  DestroyRef,
+  effect,
+  inject,
+  OnInit,
+  signal,
+  untracked,
+} from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Observable, Subscription } from 'rxjs';
 import { Icon } from '../../design/icon';
@@ -17,9 +26,17 @@ interface StopGroup {
   passengers: TripPassenger[];
 }
 
-const STATE_LABELS: Record<string, string> = { Pending: 'Pendiente', Boarded: 'A bordo', Alighted: 'Bajó' };
+const STATE_LABELS: Record<string, string> = {
+  Pending: 'Pendiente',
+  Boarded: 'A bordo',
+  Alighted: 'Bajó',
+};
 /** Tono del chip; sin tono (gris) para quien ya bajó. */
-const STATE_TONES: Record<string, string | null> = { Pending: 'info', Boarded: 'success', Alighted: null };
+const STATE_TONES: Record<string, string | null> = {
+  Pending: 'info',
+  Boarded: 'success',
+  Alighted: null,
+};
 
 /**
  * Pantalla Mi ruta (spec 015): el conductor inicia su viaje, marca quién sube y baja y lo finaliza.
@@ -57,8 +74,12 @@ export class DriverPage implements OnInit {
   protected readonly offline = computed(() => !this.pwa.online());
   /** Botones del viaje desactivados mientras hay una acción en marcha, se vuelve a consultar el viaje o no hay conexión. */
   protected readonly locked = computed(() => this.busy() || this.loadingTrip() || this.offline());
-  protected readonly selected = computed(() => this.routes().find((r) => r.id === this.selectedId()) ?? null);
-  protected readonly onBoard = computed(() => this.trip()?.passengers.filter((p) => p.state === 'Boarded').length ?? 0);
+  protected readonly selected = computed(
+    () => this.routes().find((r) => r.id === this.selectedId()) ?? null,
+  );
+  protected readonly onBoard = computed(
+    () => this.trip()?.passengers.filter((p) => p.state === 'Boarded').length ?? 0,
+  );
 
   /** Pasajeros agrupados por parada, en el orden de la ruta. */
   protected readonly groups = computed<StopGroup[]>(() => {
@@ -69,8 +90,15 @@ export class DriverPage implements OnInit {
 
     const stops = new Map((this.selected()?.stops ?? []).map((s) => [s.id, s.name]));
     const groups = new Map<string, StopGroup>();
-    for (const p of [...trip.passengers].sort((a, b) => a.stopOrder - b.stopOrder || a.fullName.localeCompare(b.fullName))) {
-      const group = groups.get(p.stopId) ?? { stopId: p.stopId, order: p.stopOrder, name: stops.get(p.stopId) ?? 'Parada', passengers: [] };
+    for (const p of [...trip.passengers].sort(
+      (a, b) => a.stopOrder - b.stopOrder || a.fullName.localeCompare(b.fullName),
+    )) {
+      const group = groups.get(p.stopId) ?? {
+        stopId: p.stopId,
+        order: p.stopOrder,
+        name: stops.get(p.stopId) ?? 'Parada',
+        passengers: [],
+      };
       group.passengers.push(p);
       groups.set(p.stopId, group);
     }
@@ -94,7 +122,11 @@ export class DriverPage implements OnInit {
       const loadFailed = this.tripLoadFailed();
       untracked(() => {
         // Si solo falló la consulta (red inestable), el viaje sigue en curso: se sigue compartiendo.
-        if (this.location.sharing() && tripId !== this.sharingTripId && !(tripId === null && loadFailed)) {
+        if (
+          this.location.sharing() &&
+          tripId !== this.sharingTripId &&
+          !(tripId === null && loadFailed)
+        ) {
           this.location.stop();
         }
       });
@@ -249,29 +281,36 @@ export class DriverPage implements OnInit {
     this.tripRequest?.unsubscribe();
     this.loadingTrip.set(true);
     this.tripLoadFailed.set(false);
-    this.tripRequest = this.api.currentTrip(routeId).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: (trip) => {
-        if (this.selectedId() === routeId) {
-          this.trip.set(trip);
-          this.loadingTrip.set(false);
-          if (options.clearError) {
-            this.error.set(null);
+    this.tripRequest = this.api
+      .currentTrip(routeId)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (trip) => {
+          if (this.selectedId() === routeId) {
+            this.trip.set(trip);
+            this.loadingTrip.set(false);
+            if (options.clearError) {
+              this.error.set(null);
+            }
           }
-        }
-      },
-      error: (err: unknown) => {
-        if (this.selectedId() === routeId) {
-          this.trip.set(null);
-          this.error.set(describe(err));
-          this.tripLoadFailed.set(true);
-          this.loadingTrip.set(false);
-        }
-      },
-    });
+        },
+        error: (err: unknown) => {
+          if (this.selectedId() === routeId) {
+            this.trip.set(null);
+            this.error.set(describe(err));
+            this.tripLoadFailed.set(true);
+            this.loadingTrip.set(false);
+          }
+        },
+      });
   }
 
   /** Lanza una acción del viaje. Si falla con uno de <paramref name="reloadOn"/>, vuelve a consultar el viaje en curso. */
-  private run(call: Observable<Trip>, reloadOn: number[] = [], options: { clearError?: boolean } = {}): void {
+  private run(
+    call: Observable<Trip>,
+    reloadOn: number[] = [],
+    options: { clearError?: boolean } = {},
+  ): void {
     const routeId = this.selectedId();
     this.busy.set(true);
     this.error.set(null);

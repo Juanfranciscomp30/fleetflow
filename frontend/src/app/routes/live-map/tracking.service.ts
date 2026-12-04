@@ -8,19 +8,24 @@ export const TRACKING_HUB_URL = '/hubs/tracking';
 export const POSITION_UPDATED = 'PositionUpdated';
 
 /** Crea la conexión SignalR. Se sustituye en los tests. */
-export const HUB_CONNECTION_FACTORY = new InjectionToken<() => HubConnection>('HUB_CONNECTION_FACTORY', {
-  providedIn: 'root',
-  factory: () => {
-    // El navegador no envía cabeceras por WebSocket: SignalR pasa el JWT de la sesión en ?access_token=.
-    const auth = inject(AuthService);
-    return () =>
-      new HubConnectionBuilder()
-        .withUrl(TRACKING_HUB_URL, { accessTokenFactory: () => auth.session()?.accessToken ?? '' })
-        .withAutomaticReconnect()
-        .configureLogging(LogLevel.Warning)
-        .build();
+export const HUB_CONNECTION_FACTORY = new InjectionToken<() => HubConnection>(
+  'HUB_CONNECTION_FACTORY',
+  {
+    providedIn: 'root',
+    factory: () => {
+      // El navegador no envía cabeceras por WebSocket: SignalR pasa el JWT de la sesión en ?access_token=.
+      const auth = inject(AuthService);
+      return () =>
+        new HubConnectionBuilder()
+          .withUrl(TRACKING_HUB_URL, {
+            accessTokenFactory: () => auth.session()?.accessToken ?? '',
+          })
+          .withAutomaticReconnect()
+          .configureLogging(LogLevel.Warning)
+          .build();
+    },
   },
-});
+);
 
 export type TrackingState = 'connecting' | 'connected' | 'reconnecting' | 'disconnected';
 

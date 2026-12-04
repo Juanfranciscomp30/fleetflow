@@ -20,7 +20,8 @@ public sealed record PublicBusPositionDto(double Latitude, double Longitude, Dat
 
 /// <summary>
 /// Lo que ve la familia en <c>/seguimiento/{token}</c> (spec 021). Sin apellidos, otros pasajeros, matrícula ni conductor.
-/// <paramref name="PassengerStatus"/> usa <c>PassengerTripStates</c>.
+/// <paramref name="PassengerStatus"/> usa <c>PassengerTripStates</c>. <paramref name="SignalLost"/>: viaje en curso
+/// sin posición o con la última de hace más de 2 minutos ("Sin señal del autobús").
 /// </summary>
 public sealed record PublicTrackingDto(
     string PassengerFirstName,
@@ -33,7 +34,8 @@ public sealed record PublicTrackingDto(
     DateTimeOffset? LastUpdateAt,
     string CompanyName,
     DateTimeOffset? BoardedAt,
-    DateTimeOffset? AlightedAt);
+    DateTimeOffset? AlightedAt,
+    bool SignalLost = false);
 
 /// <summary>
 /// Un pasajero ha subido o bajado (spec 021). Lo publica Routes por Outbox; Notifications avisa por correo a la familia

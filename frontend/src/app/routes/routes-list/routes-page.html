@@ -25,7 +25,10 @@
       <div class="empty-state">
         <span class="empty-icon"><app-icon name="route" [size]="28" /></span>
         <h2>Aún no hay rutas</h2>
-        <p>Crea la primera pinchando sus paradas en el mapa; luego asígnale autobús, conductor y pasajeros.</p>
+        <p>
+          Crea la primera pinchando sus paradas en el mapa; luego asígnale autobús, conductor y
+          pasajeros.
+        </p>
         <a class="button" routerLink="/rutas/nueva">Nueva ruta</a>
       </div>
     } @else {
@@ -40,10 +43,14 @@
               </span>
               <span class="route-meta">
                 <span class="badge" [attr.data-tone]="route.vehicleId ? 'info' : null">
-                  <app-icon name="bus" />{{ route.vehicleId ? (plateOf().get(route.vehicleId) ?? 'Vehículo') : 'Sin asignar' }}
+                  <app-icon name="bus" />{{
+                    route.vehicleId ? (plateOf().get(route.vehicleId) ?? 'Vehículo') : 'Sin asignar'
+                  }}
                 </span>
                 <span class="badge" [attr.data-tone]="route.driverId ? 'success' : null">
-                  <app-icon name="users" />{{ route.driverId ? (driverOf().get(route.driverId) ?? 'Conductor') : 'Sin asignar' }}
+                  <app-icon name="users" />{{
+                    route.driverId ? (driverOf().get(route.driverId) ?? 'Conductor') : 'Sin asignar'
+                  }}
                 </span>
               </span>
             </a>

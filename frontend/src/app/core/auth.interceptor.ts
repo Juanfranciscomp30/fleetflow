@@ -38,5 +38,6 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
 /** Login y registro: no llevan bearer y su 401 son credenciales erróneas, no una sesión caducada. */
 function isAnonymous(url: string): boolean {
   const path = url.split('?')[0];
-  return path === LOGIN_URL || path === REGISTER_URL;
+  // Spec 021: la página de la familia es pública; nunca se le manda el JWT de quien tenga sesión abierta.
+  return path === LOGIN_URL || path === REGISTER_URL || path.startsWith('/api/public/');
 }

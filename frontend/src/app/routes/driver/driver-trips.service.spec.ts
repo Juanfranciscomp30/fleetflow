@@ -9,7 +9,9 @@ describe('DriverTripsService (spec 015)', () => {
   let http: HttpTestingController;
 
   beforeEach(() => {
-    TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] });
+    TestBed.configureTestingModule({
+      providers: [provideHttpClient(), provideHttpClientTesting()],
+    });
     service = TestBed.inject(DriverTripsService);
     http = TestBed.inject(HttpTestingController);
   });
@@ -24,7 +26,9 @@ describe('DriverTripsService (spec 015)', () => {
 
   it('CA4_el_viaje_en_curso_es_null_si_la_api_responde_404', async () => {
     const result = firstValueFrom(service.currentTrip('r1'));
-    http.expectOne({ method: 'GET', url: '/api/routes/r1/trips/current' }).flush(null, { status: 404, statusText: 'Not Found' });
+    http
+      .expectOne({ method: 'GET', url: '/api/routes/r1/trips/current' })
+      .flush(null, { status: 404, statusText: 'Not Found' });
     expect(await result).toBeNull();
   });
 

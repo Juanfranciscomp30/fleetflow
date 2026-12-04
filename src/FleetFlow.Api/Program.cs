@@ -28,6 +28,8 @@ builder.Services.AddOpenApi();
 
 // Detrás del proxy de Render la IP del cliente llega en X-Forwarded-For (spec 021: límite por IP de la página pública).
 // ForwardLimit = 1: solo se toma la última IP, la que añade el propio proxy; la que escriba el cliente no cuenta.
+// Sin proxy delante (docker compose expuesto directamente) hay que desactivarlo: ForwardedHeaders__Enabled=false.
+var useForwardedHeaders = builder.Configuration.GetValue("ForwardedHeaders:Enabled", true);
 builder.Services.Configure<ForwardedHeadersOptions>(options =>
 {
     options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
@@ -48,7 +50,11 @@ builder.Services.AddFleetFlowModules(builder.Configuration);
 
 var app = builder.Build();
 
-app.UseForwardedHeaders();
+if (useForwardedHeaders)
+{
+    app.UseForwardedHeaders();
+}
+
 app.UseExceptionHandler();
 // Los 4xx sin cuerpo (401, 403, 404...) también salen como ProblemDetails.
 app.UseStatusCodePages();

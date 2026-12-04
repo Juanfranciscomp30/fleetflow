@@ -15,7 +15,9 @@ describe('TrackingService (spec 007, CA-7)', () => {
       onclose: vi.fn(),
     };
     TestBed.configureTestingModule({
-      providers: [{ provide: HUB_CONNECTION_FACTORY, useValue: () => connection as unknown as HubConnection }],
+      providers: [
+        { provide: HUB_CONNECTION_FACTORY, useValue: () => connection as unknown as HubConnection },
+      ],
     });
     const service = TestBed.inject(TrackingService);
     const received: TripPosition[] = [];
@@ -48,7 +50,12 @@ describe('TrackingService (spec 007, CA-7)', () => {
     const connections = [fakeConnection(), fakeConnection()];
     let created = 0;
     TestBed.configureTestingModule({
-      providers: [{ provide: HUB_CONNECTION_FACTORY, useValue: () => connections[created++] as unknown as HubConnection }],
+      providers: [
+        {
+          provide: HUB_CONNECTION_FACTORY,
+          useValue: () => connections[created++] as unknown as HubConnection,
+        },
+      ],
     });
     const service = TestBed.inject(TrackingService);
 
@@ -70,7 +77,12 @@ describe('TrackingService (spec 007, CA-7)', () => {
     const connections = [fakeConnection(() => Promise.reject(new Error('401'))), fakeConnection()];
     let created = 0;
     TestBed.configureTestingModule({
-      providers: [{ provide: HUB_CONNECTION_FACTORY, useValue: () => connections[created++] as unknown as HubConnection }],
+      providers: [
+        {
+          provide: HUB_CONNECTION_FACTORY,
+          useValue: () => connections[created++] as unknown as HubConnection,
+        },
+      ],
     });
     const service = TestBed.inject(TrackingService);
 
@@ -85,9 +97,13 @@ describe('TrackingService (spec 007, CA-7)', () => {
 
   it('CA7_una_conexion_abandonada_no_cambia_el_estado_ni_avisa', async () => {
     let resolveStart!: () => void;
-    const connection = fakeConnection(() => new Promise<void>((resolve) => (resolveStart = resolve)));
+    const connection = fakeConnection(
+      () => new Promise<void>((resolve) => (resolveStart = resolve)),
+    );
     TestBed.configureTestingModule({
-      providers: [{ provide: HUB_CONNECTION_FACTORY, useValue: () => connection as unknown as HubConnection }],
+      providers: [
+        { provide: HUB_CONNECTION_FACTORY, useValue: () => connection as unknown as HubConnection },
+      ],
     });
     const service = TestBed.inject(TrackingService);
 
@@ -102,7 +118,9 @@ describe('TrackingService (spec 007, CA-7)', () => {
   it('CA7_avisa_cuando_SignalR_se_reconecta_solo', async () => {
     const connection = fakeConnection();
     TestBed.configureTestingModule({
-      providers: [{ provide: HUB_CONNECTION_FACTORY, useValue: () => connection as unknown as HubConnection }],
+      providers: [
+        { provide: HUB_CONNECTION_FACTORY, useValue: () => connection as unknown as HubConnection },
+      ],
     });
     const service = TestBed.inject(TrackingService);
     let reconnections = 0;
@@ -117,9 +135,14 @@ describe('TrackingService (spec 007, CA-7)', () => {
 
   it('CA7_una_conexion_abandonada_no_reenvia_posiciones', async () => {
     const handlers: ((p: TripPosition) => void)[] = [];
-    const connection = { ...fakeConnection(), on: vi.fn((_: string, h: (p: TripPosition) => void) => handlers.push(h)) };
+    const connection = {
+      ...fakeConnection(),
+      on: vi.fn((_: string, h: (p: TripPosition) => void) => handlers.push(h)),
+    };
     TestBed.configureTestingModule({
-      providers: [{ provide: HUB_CONNECTION_FACTORY, useValue: () => connection as unknown as HubConnection }],
+      providers: [
+        { provide: HUB_CONNECTION_FACTORY, useValue: () => connection as unknown as HubConnection },
+      ],
     });
     const service = TestBed.inject(TrackingService);
     const received: TripPosition[] = [];

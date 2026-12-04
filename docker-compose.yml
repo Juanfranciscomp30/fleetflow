@@ -47,6 +47,8 @@ services:
       Smtp__Port: "1025"
       # Clave JWT solo para desarrollo local; en un despliegue real va como secreto.
       Jwt__SigningKey: "solo-desarrollo-local-clave-jwt-fleetflow-0123456789"
+      # Sin proxy delante: X-Forwarded-For no es de fiar (spec 021, límite por IP).
+      ForwardedHeaders__Enabled: "false"
     ports:
       - "8080:8080"
     depends_on:

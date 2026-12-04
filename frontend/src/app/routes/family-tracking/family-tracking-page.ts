@@ -12,13 +12,16 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute } from '@angular/router';
-import { catchError, of, startWith, switchMap, timer } from 'rxjs';
+import { catchError, of, startWith, switchMap, takeWhile, timer } from 'rxjs';
 import { FamilyMap } from './family-map';
 import { PublicTracking } from './family-tracking.models';
 import { FamilyTrackingService } from './family-tracking.service';
 
 /** Cada cuánto se refresca la página (spec 021): sondeo, sin SignalR para usuarios anónimos. */
 export const REFRESH_MS = 15_000;
+
+/** Una posición más vieja que esto no vale (igual que en el servidor). */
+const MAX_POSITION_AGE_MS = 2 * 60_000;
 
 const MADRID_TIME = new Intl.DateTimeFormat('es-ES', {
   hour: '2-digit',
@@ -58,13 +61,14 @@ export class FamilyTrackingPage implements AfterViewInit {
   );
   protected readonly noSignal = computed(() => {
     const s = this.state();
-    return (
-      !!s &&
-      s.tripStatus === 'InProgress' &&
-      s.etaMinutes === null &&
-      s.bus === null &&
-      s.passengerStatus === 'Pending'
-    );
+    if (!s || s.tripStatus !== 'InProgress') {
+      return false;
+    }
+    if (s.signalLost !== undefined) {
+      return s.signalLost;
+    }
+    // Respuesta sin el campo: se calcula aquí con la hora del último dato.
+    return !s.lastUpdateAt || Date.now() - new Date(s.lastUpdateAt).getTime() > MAX_POSITION_AGE_MS;
   });
   protected readonly boardedAt = computed(() => madridTime(this.state()?.boardedAt ?? null));
   protected readonly alightedAt = computed(() => madridTime(this.state()?.alightedAt ?? null));
@@ -75,6 +79,8 @@ export class FamilyTrackingPage implements AfterViewInit {
     timer(REFRESH_MS, REFRESH_MS)
       .pipe(
         startWith(0),
+        // Un enlace revocado no vuelve a valer: se deja de preguntar.
+        takeWhile(() => !this.invalid()),
         switchMap(() =>
           this.api.get(this.token).pipe(
             catchError((err: unknown) => {

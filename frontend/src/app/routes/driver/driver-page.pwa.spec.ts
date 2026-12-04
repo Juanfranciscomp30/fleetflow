@@ -16,7 +16,9 @@ describe('DriverPage: PWA (spec 020)', () => {
     vehicleId: 'v1',
     driverId: 'd1',
     version: 1,
-    stops: [{ id: 's1', order: 1, name: 'Plaza', latitude: 40.41, longitude: -3.7, scheduledTime: null }],
+    stops: [
+      { id: 's1', order: 1, name: 'Plaza', latitude: 40.41, longitude: -3.7, scheduledTime: null },
+    ],
   };
   const other: RouteDetail = { ...route, id: 'r2', name: 'Trabajadores' };
 
@@ -56,7 +58,13 @@ describe('DriverPage: PWA (spec 020)', () => {
         { provide: GEOLOCATION, useValue: geolocation },
         {
           provide: PWA_ENVIRONMENT,
-          useValue: { userAgent: '', maxTouchPoints: 0, isStandalone: () => false, onLine: () => online, reload: vi.fn() },
+          useValue: {
+            userAgent: '',
+            maxTouchPoints: 0,
+            isStandalone: () => false,
+            onLine: () => online,
+            reload: vi.fn(),
+          },
         },
       ],
     });
@@ -73,14 +81,18 @@ describe('DriverPage: PWA (spec 020)', () => {
   }
 
   const button = (text: string) =>
-    Array.from(page.querySelectorAll('button')).find((b) => b.textContent?.trim() === text) as HTMLButtonElement | undefined;
+    Array.from(page.querySelectorAll('button')).find((b) => b.textContent?.trim() === text) as
+      HTMLButtonElement | undefined;
   const toggle = () => page.querySelector<HTMLInputElement>('input[role="switch"]');
   const flip = async () => {
     toggle()!.click();
     await settle();
   };
   const fix = (latitude: number, timestamp: number, accuracy = 8): GeolocationPosition =>
-    ({ coords: { latitude, longitude: -3.7, accuracy }, timestamp }) as unknown as GeolocationPosition;
+    ({
+      coords: { latitude, longitude: -3.7, accuracy },
+      timestamp,
+    }) as unknown as GeolocationPosition;
   const goOffline = async () => {
     online = false;
     window.dispatchEvent(new Event('offline'));
@@ -127,7 +139,9 @@ describe('DriverPage: PWA (spec 020)', () => {
       expect(page.textContent).toContain('Lucía');
       expect(button('Sube')!.disabled).toBe(true);
       expect(button('Finalizar viaje')!.disabled).toBe(true);
-      expect(page.querySelector('.offline-note')?.textContent?.trim()).toBe('Necesitas conexión para registrar cambios');
+      expect(page.querySelector('.offline-note')?.textContent?.trim()).toBe(
+        'Necesitas conexión para registrar cambios',
+      );
     });
 
     it('CA8_sin_conexion_tampoco_se_puede_iniciar_un_viaje', async () => {
@@ -184,7 +198,11 @@ describe('DriverPage: PWA (spec 020)', () => {
       await render();
       await flip();
 
-      expect(geo.watchPosition).toHaveBeenCalledWith(expect.any(Function), expect.any(Function), expect.objectContaining({ enableHighAccuracy: true }));
+      expect(geo.watchPosition).toHaveBeenCalledWith(
+        expect.any(Function),
+        expect.any(Function),
+        expect.objectContaining({ enableHighAccuracy: true }),
+      );
 
       geo.success!(fix(40.41, Date.parse('2026-12-01T07:50:00Z')));
       geo.success!(fix(40.411, Date.parse('2026-12-01T07:50:04Z')));
@@ -198,7 +216,10 @@ describe('DriverPage: PWA (spec 020)', () => {
         accuracyMeters: 8,
         at: '2026-12-01T07:50:00.000Z',
       });
-      expect(positions.send).toHaveBeenLastCalledWith('t1', expect.objectContaining({ latitude: 40.412 }));
+      expect(positions.send).toHaveBeenLastCalledWith(
+        't1',
+        expect.objectContaining({ latitude: 40.412 }),
+      );
       expect(toggle()!.checked).toBe(true);
       expect(page.querySelector('.location-status')?.textContent).toContain('Ubicación compartida');
     });
@@ -207,7 +228,13 @@ describe('DriverPage: PWA (spec 020)', () => {
       await render();
       await flip();
 
-      geo.failure!({ code: 1, message: 'denied', PERMISSION_DENIED: 1, POSITION_UNAVAILABLE: 2, TIMEOUT: 3 } as GeolocationPositionError);
+      geo.failure!({
+        code: 1,
+        message: 'denied',
+        PERMISSION_DENIED: 1,
+        POSITION_UNAVAILABLE: 2,
+        TIMEOUT: 3,
+      } as GeolocationPositionError);
       await settle();
 
       expect(toggle()!.checked).toBe(false);
@@ -231,7 +258,10 @@ describe('DriverPage: PWA (spec 020)', () => {
       geo.success!(fix(40.43, 40_000));
 
       expect(positions.send).toHaveBeenCalledOnce();
-      expect(positions.send).toHaveBeenCalledWith('t1', expect.objectContaining({ latitude: 40.43 }));
+      expect(positions.send).toHaveBeenCalledWith(
+        't1',
+        expect.objectContaining({ latitude: 40.43 }),
+      );
     });
 
     it('CA11_al_apagarlo_deja_de_vigilar', async () => {
@@ -259,7 +289,7 @@ describe('DriverPage: PWA (spec 020)', () => {
       await render();
       await flip();
 
-      (page.querySelectorAll<HTMLButtonElement>('.route-option')[1]).click();
+      page.querySelectorAll<HTMLButtonElement>('.route-option')[1].click();
       await settle();
 
       expect(geo.clearWatch).toHaveBeenCalledWith(42);
@@ -290,13 +320,25 @@ describe('DriverPage: PWA (spec 020)', () => {
       expect(api.currentTrip).toHaveBeenCalledWith('r1');
       expect(button('Iniciar viaje')).toBeDefined();
     });
-  
+
     it('CA11_una_perdida_de_senal_temporal_no_apaga_el_interruptor', async () => {
       await render();
       await flip();
 
-      geo.failure!({ code: 3, message: 'timeout', PERMISSION_DENIED: 1, POSITION_UNAVAILABLE: 2, TIMEOUT: 3 } as GeolocationPositionError);
-      geo.failure!({ code: 2, message: 'unavailable', PERMISSION_DENIED: 1, POSITION_UNAVAILABLE: 2, TIMEOUT: 3 } as GeolocationPositionError);
+      geo.failure!({
+        code: 3,
+        message: 'timeout',
+        PERMISSION_DENIED: 1,
+        POSITION_UNAVAILABLE: 2,
+        TIMEOUT: 3,
+      } as GeolocationPositionError);
+      geo.failure!({
+        code: 2,
+        message: 'unavailable',
+        PERMISSION_DENIED: 1,
+        POSITION_UNAVAILABLE: 2,
+        TIMEOUT: 3,
+      } as GeolocationPositionError);
       await settle();
 
       expect(toggle()!.checked).toBe(true);

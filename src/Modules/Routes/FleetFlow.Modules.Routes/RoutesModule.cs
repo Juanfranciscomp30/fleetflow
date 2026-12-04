@@ -63,9 +63,20 @@ public sealed class RoutesModule : IModule
         services.AddRateLimiter(options =>
         {
             options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+
+            // 30 peticiones/min por IP y enlace (CA-10): quien sondea su enlace cada 15 s va sobrado.
             options.AddPolicy(PublicTrackingRateLimit, context => RateLimitPartition.GetFixedWindowLimiter(
-                context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+                $"{ClientIp(context)}|{context.Request.RouteValues["token"]}",
                 _ => new FixedWindowRateLimiterOptions { PermitLimit = 30, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
+
+            // Y un tope por IP para toda la página pública: frena a quien prueba tokens, pero deja sitio
+            // a muchas familias detrás de la misma IP (wifi del colegio, CGNAT del operador).
+            options.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(context =>
+                context.Request.Path.StartsWithSegments("/api/public/tracking")
+                    ? RateLimitPartition.GetFixedWindowLimiter(
+                        ClientIp(context),
+                        _ => new FixedWindowRateLimiterOptions { PermitLimit = 300, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 })
+                    : RateLimitPartition.GetNoLimiter(string.Empty));
         });
 
         // GPS simulado + tiempo real (spec 007). El backplane de Redis lo configura el host.
@@ -107,4 +118,6 @@ public sealed class RoutesModule : IModule
         endpoints.MapHub<TrackingHub>(TrackingHubContract.Path, options => options.CloseOnAuthenticationExpiration = true)
             .RequireAuthorization(ManageRoutesPolicy);
     }
+
+    private static string ClientIp(HttpContext context) => context.Connection.RemoteIpAddress?.ToString() ?? "unknown";
 }

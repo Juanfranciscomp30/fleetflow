@@ -1,5 +1,15 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { AfterViewInit, Component, computed, DestroyRef, ElementRef, inject, InjectionToken, signal, viewChild } from '@angular/core';
+import {
+  AfterViewInit,
+  Component,
+  computed,
+  DestroyRef,
+  ElementRef,
+  inject,
+  InjectionToken,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { forkJoin, interval, Observable, Subscription } from 'rxjs';
 import { MapView } from './map-view';
@@ -50,7 +60,9 @@ export class LiveMapPage implements AfterViewInit {
   private readonly releaseOnLoad = new Set<string>();
   protected readonly live = computed(() => this.tracking.state() === 'connected');
   protected readonly disconnected = computed(() => this.tracking.state() === 'disconnected');
-  protected readonly connecting = computed(() => this.tracking.state() === 'connecting' || this.tracking.state() === 'reconnecting');
+  protected readonly connecting = computed(
+    () => this.tracking.state() === 'connecting' || this.tracking.state() === 'reconnecting',
+  );
   /** Rutas con una acción esperando respuesta. */
   protected readonly busy = signal<ReadonlySet<string>>(new Set());
 
@@ -72,9 +84,13 @@ export class LiveMapPage implements AfterViewInit {
       void this.tracking.disconnect();
     });
 
-    this.tracking.positions$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((position) => this.onPosition(position));
+    this.tracking.positions$
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((position) => this.onPosition(position));
     this.refresh.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.load());
-    this.tracking.reconnected$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.load());
+    this.tracking.reconnected$
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => this.load());
     this.tracking.connect().catch(() => undefined);
     this.load();
   }
@@ -94,7 +110,10 @@ export class LiveMapPage implements AfterViewInit {
   protected load(): void {
     this.loadSubscription?.unsubscribe();
     const requestedAt = this.tick;
-    this.loadSubscription = forkJoin({ routes: this.trips.routes(), active: this.trips.activeTrips() }).subscribe({
+    this.loadSubscription = forkJoin({
+      routes: this.trips.routes(),
+      active: this.trips.activeTrips(),
+    }).subscribe({
       next: ({ routes, active }) => {
         this.loadError.set(null);
         this.releaseBusy();
@@ -103,8 +122,11 @@ export class LiveMapPage implements AfterViewInit {
         const next: Record<string, ActiveMarker> = {};
         for (const trip of active) {
           this.finishedTrips.delete(trip.id);
-          const newerBySignalR = previous[trip.id] && (this.lastPositionAt.get(trip.id) ?? 0) > requestedAt;
-          next[trip.id] = newerBySignalR ? previous[trip.id] : { ...toMarker(trip), ...keptFrom(previous[trip.id], trip) };
+          const newerBySignalR =
+            previous[trip.id] && (this.lastPositionAt.get(trip.id) ?? 0) > requestedAt;
+          next[trip.id] = newerBySignalR
+            ? previous[trip.id]
+            : { ...toMarker(trip), ...keptFrom(previous[trip.id], trip) };
           this.showTrip(next[trip.id], { retryRoute: true });
         }
 

@@ -80,7 +80,8 @@ internal sealed class FamilyTrackingService(
             return null;
         }
 
-        var tenantContext = new TenantContext(new HttpContextAccessor());
+        // Sin el HttpContext de la petición: si el navegador manda el JWT de otra empresa, no debe mezclarse con la del enlace.
+        var tenantContext = new TenantContext(new DetachedHttpContextAccessor());
         tenantContext.UseTenant(tenantId);
         await using var tenantDb = new RoutesDbContext(dbOptions, tenantContext);
 
@@ -103,9 +104,11 @@ internal sealed class FamilyTrackingService(
         int? eta = null;
         PublicBusPositionDto? bus = null;
         DateTimeOffset? lastUpdateAt = null;
+        var signalLost = false;
         if (trip is { IsInProgress: true })
         {
             lastUpdateAt = trip.LastPositionAt;
+            signalLost = trip.LastPositionAt is not { } last || now - last > MaxPositionAge;
             if (stop is not null
                 && trip is { LastLatitude: { } latitude, LastLongitude: { } longitude, LastPositionAt: { } at }
                 && now - at <= MaxPositionAge)
@@ -138,7 +141,8 @@ internal sealed class FamilyTrackingService(
             lastUpdateAt,
             await tenants.GetNameAsync(tenantId, ct) ?? string.Empty,
             events.FirstOrDefault(e => e.Kind == PassengerTripStates.Boarded)?.At,
-            events.FirstOrDefault(e => e.Kind == PassengerTripStates.Alighted)?.At);
+            events.FirstOrDefault(e => e.Kind == PassengerTripStates.Alighted)?.At,
+            signalLost);
     }
 
     /// <summary>
@@ -148,7 +152,19 @@ internal sealed class FamilyTrackingService(
     internal static int? EtaMinutes(IReadOnlyList<Stop> stops, int stopIndex, (double Latitude, double Longitude) bus)
     {
         var points = stops.Select(s => (s.Latitude, s.Longitude)).ToList();
-        if (RoutePath.NextStopIndex(points, bus) is not { } next || next > stopIndex)
+        if (RoutePath.NextStopIndex(points, bus) is not { } next)
+        {
+            return null;
+        }
+
+        // NextStopIndex nunca devuelve la primera parada: si el autobús está más lejos de la segunda
+        // que la propia primera, todavía no ha llegado a la primera.
+        if (next == 1 && RoutePath.Distance(bus, points[1]) > RoutePath.Distance(points[0], points[1]))
+        {
+            next = 0;
+        }
+
+        if (next > stopIndex)
         {
             return null;
         }
@@ -188,6 +204,16 @@ internal sealed class FamilyTrackingService(
             // Antes de insertar el nuevo: el índice único parcial solo admite un enlace activo por pasajero.
             await db.SaveChangesAsync(ct);
         }
+    }
+}
+
+/// <summary>Acceso a un HttpContext que nunca existe: para un <see cref="TenantContext"/> fijado a mano, ajeno al JWT de la petición.</summary>
+internal sealed class DetachedHttpContextAccessor : IHttpContextAccessor
+{
+    public HttpContext? HttpContext
+    {
+        get => null;
+        set { }
     }
 }
 

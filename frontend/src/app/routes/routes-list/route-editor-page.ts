@@ -370,8 +370,13 @@ export class RouteEditorPage implements OnInit {
         this.passengers.update((list) =>
           list.map((p) => (p.id === passenger.id ? { ...p, hasTrackingLink: true } : p)),
         );
+        if (!navigator.clipboard) {
+          // Sin HTTPS el navegador no deja copiar: se enseña el enlace para copiarlo a mano.
+          this.toast.error(`Copia este enlace para la familia: ${full}`);
+          return;
+        }
         navigator.clipboard
-          ?.writeText(full)
+          .writeText(full)
           .then(() => this.toast.success(`Enlace de ${passenger.fullName} copiado`))
           .catch(() => this.toast.error(`No se pudo copiar. Enlace: ${full}`));
       });

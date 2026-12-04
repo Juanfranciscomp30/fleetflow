@@ -20,7 +20,8 @@ export class MapView {
     this.map = L.map(element).setView(DEFAULT_CENTER, 13);
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
       maxZoom: 19,
-      attribution: '&copy; colaboradores de <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
+      attribution:
+        '&copy; colaboradores de <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
     }).addTo(this.map);
   }
 
@@ -39,7 +40,9 @@ export class MapView {
       return;
     }
 
-    const marker = L.marker(position, { icon: vehicleIcon(label), zIndexOffset: 1000 }).bindPopup(popup).addTo(this.map);
+    const marker = L.marker(position, { icon: vehicleIcon(label), zIndexOffset: 1000 })
+      .bindPopup(popup)
+      .addTo(this.map);
     this.vehicles.set(vehicle.tripId, marker);
     if (!this.fitted) {
       this.fitted = true;
@@ -61,7 +64,12 @@ export class MapView {
     const layer = L.layerGroup([
       L.polyline(points, { color: '#2563eb', weight: 4, opacity: 0.6 }),
       ...stops.map((s) =>
-        L.circleMarker([s.latitude, s.longitude], { radius: 6, color: '#1e3a8a', fillColor: '#fff', fillOpacity: 1 }).bindTooltip(stopLabel(s)),
+        L.circleMarker([s.latitude, s.longitude], {
+          radius: 6,
+          color: '#1e3a8a',
+          fillColor: '#fff',
+          fillOpacity: 1,
+        }).bindTooltip(stopLabel(s)),
       ),
     ]).addTo(this.map);
     this.routeLayers.set(routeId, layer);
@@ -95,7 +103,10 @@ function vehicleIcon(label: string): L.DivIcon {
 }
 
 function escapeHtml(text: string): string {
-  return text.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
+  return text.replace(
+    /[&<>"']/g,
+    (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!,
+  );
 }
 
 /** Etiqueta del marcador (HTML escapado). Con posición del móvil lo indica (spec 020, CA-13). */

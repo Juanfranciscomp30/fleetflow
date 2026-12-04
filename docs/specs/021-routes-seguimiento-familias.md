@@ -121,7 +121,10 @@ Notifications lo consume y, si `NotifyBoarding` y hay `FamilyEmail`, envía el c
 | Nombre de la empresa | Nueva interfaz `ITenantDirectory` en `Tenants.Contracts`. No hay logos en el producto: se muestra la inicial del nombre en un cuadro con el color de la marca |
 | Evento | `PassengerBoardingChangedIntegrationEvent` lleva además el nombre de pila, el correo y `NotifyBoarding`, así Notifications no tiene que consultar a Routes. Se publica siempre; Notifications decide si envía |
 | Contacto | `notifyBoarding = true` sin correo da 400 |
-| Límite por IP | Rate limiter de ASP.NET Core (ventana fija, 30/min). Detrás del proxy de Render se usa `X-Forwarded-For` con `ForwardLimit = 1`: cuenta la IP que añade el proxy, no la que escriba el cliente |
+| Límite por IP | Rate limiter de ASP.NET Core con ventana fija: 30/min por IP **y enlace** (CA-10) y 300/min por IP para toda la página pública. Así muchas familias detrás de la misma IP (wifi del colegio, CGNAT) no se bloquean entre ellas y quien prueba tokens sigue frenado |
+| IP detrás del proxy | `X-Forwarded-For` con `ForwardLimit = 1` (cuenta la IP que añade el proxy de Render). Se puede desactivar con `ForwardedHeaders__Enabled=false`, y `docker-compose.yml` lo desactiva porque allí no hay proxy delante |
+| Sin señal | La respuesta lleva `signalLost` (viaje en curso sin posición o con la última de hace más de 2 min): la página no deduce "Sin señal" de que falte la ETA |
+| Sesión abierta de otra empresa | La página pública no usa el JWT de la petición (el frontend no lo envía a `/api/public/` y el servidor fija la empresa del enlace sin mirar el HttpContext) |
 | Menú | `/seguimiento/...` nunca muestra el menú, aunque el navegador tenga una sesión abierta |
 | Botón de la oficina | "Enlace para la familia" en cada pasajero del editor de rutas: genera un enlace nuevo (el anterior deja de valer) y copia la URL completa |
 

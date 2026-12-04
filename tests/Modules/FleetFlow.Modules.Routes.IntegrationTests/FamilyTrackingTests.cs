@@ -263,6 +263,52 @@ public sealed class FamilyTrackingTests(RoutesApiFactory factory)
         Assert.Equal(HttpStatusCode.NotFound, otherContact.StatusCode);
     }
 
+    [Fact]
+    public async Task CA4_si_el_pasajero_sube_en_la_primera_parada_tambien_tiene_hora_estimada()
+    {
+        var office = Office();
+        var route = await CreateRouteAsync(office, "Familias – mañana", Parada, Destino);
+        await AssignAsync(office, route.Id, Guid.NewGuid(), _driverId);
+        var passenger = await AddPassengerAsync(office, route.Id, "Lucía Pérez", route.Stops[0].Id);
+        var link = await GenerateAsync(route.Id, passenger.Id);
+        var trip = await StartTripAsync(route.Id);
+        await SetPositionAsync(trip.Id, Near, -3.7074, DateTimeOffset.UtcNow.AddSeconds(-10));
+
+        var state = await PublicStateAsync(link);
+
+        Assert.Equal(4, state.EtaMinutes);
+        Assert.False(state.SignalLost);
+    }
+
+    [Fact]
+    public async Task CA6_la_respuesta_indica_si_no_hay_senal()
+    {
+        var (route, passenger) = await ScenarioAsync();
+        var link = await GenerateAsync(route.Id, passenger.Id);
+        var trip = await StartTripAsync(route.Id);
+
+        Assert.True((await PublicStateAsync(link)).SignalLost);
+
+        await SetPositionAsync(trip.Id, Near, -3.7074, DateTimeOffset.UtcNow.AddMinutes(-3));
+        Assert.True((await PublicStateAsync(link)).SignalLost);
+
+        await SetPositionAsync(trip.Id, Near, -3.7074, DateTimeOffset.UtcNow);
+        Assert.False((await PublicStateAsync(link)).SignalLost);
+    }
+
+    [Fact]
+    public async Task CA10_el_enlace_funciona_aunque_el_navegador_tenga_sesion_de_otra_empresa()
+    {
+        var (route, passenger) = await ScenarioAsync();
+        var link = await GenerateAsync(route.Id, passenger.Id);
+        var otherCompany = factory.CreateClientFor(Guid.NewGuid());
+        otherCompany.DefaultRequestHeaders.Add("X-Forwarded-For", "10.200.0.1");
+
+        var response = await otherCompany.GetAsync(PublicUrl(link));
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+    }
+
     private HttpClient Office() => factory.CreateClientFor(_tenantA);
 
     /// <summary>Cliente anónimo con una IP propia (cabecera del proxy): el límite por IP no se cruza entre tests.</summary>
