@@ -63,6 +63,10 @@
     </form>
   </div>
 
+  @if (documentsOf(); as vehicle) {
+    <app-vehicle-documents [vehicle]="vehicle" (closed)="closeDocuments()" />
+  }
+
   <div class="card table-card">
     @if (loading()) {
       <div class="skeleton" role="status">
@@ -106,6 +110,9 @@
                 <td class="num">{{ vehicle.seats }}</td>
                 <td>
                   <div class="row-actions">
+                    <button type="button" class="secondary sm" (click)="showDocuments(vehicle)">
+                      <app-icon name="shield" [size]="16" />Documentos
+                    </button>
                     <button type="button" class="secondary sm" (click)="edit(vehicle)">
                       <app-icon name="edit" [size]="16" />Editar
                     </button>

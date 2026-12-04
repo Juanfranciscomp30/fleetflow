@@ -9,13 +9,14 @@ import {
 } from '@angular/forms';
 import { Icon } from '../../design/icon';
 import { ToastService } from '../../design/toast.service';
+import { VehicleDocuments } from '../documents/vehicle-documents';
 import { Vehicle } from './vehicle';
 import { VehiclesService } from './vehicles.service';
 
 /** Pantalla de Flota: listado de vehículos de la empresa con alta, edición y baja (spec 002, CA-12). */
 @Component({
   selector: 'app-vehicles-page',
-  imports: [ReactiveFormsModule, Icon],
+  imports: [ReactiveFormsModule, Icon, VehicleDocuments],
   templateUrl: './vehicles-page.html',
   styleUrl: './vehicles-page.scss',
 })
@@ -33,6 +34,12 @@ export class VehiclesPage implements OnInit {
   protected readonly error = signal<string | null>(null);
   /** Vehículo en edición; null = el formulario da de alta. */
   protected readonly editing = signal<Vehicle | null>(null);
+  /** Id del vehículo cuya ficha de documentos está abierta (spec 022, CA-8). */
+  private readonly documentsOfId = signal<string | null>(null);
+  /** Se toma de la lista cargada: si se edita la matrícula, la ficha muestra la nueva. */
+  protected readonly documentsOf = computed(
+    () => this.vehicles().find((v) => v.id === this.documentsOfId()) ?? null,
+  );
 
   protected readonly form = inject(NonNullableFormBuilder).group({
     plate: ['', [Validators.required, plateValidator]],
@@ -106,6 +113,14 @@ export class VehiclesPage implements OnInit {
     });
   }
 
+  protected showDocuments(vehicle: Vehicle): void {
+    this.documentsOfId.set(vehicle.id);
+  }
+
+  protected closeDocuments(): void {
+    this.documentsOfId.set(null);
+  }
+
   protected remove(vehicle: Vehicle): void {
     if (!confirm(`¿Dar de baja el vehículo ${vehicle.plate}?`)) {
       return;
@@ -116,6 +131,9 @@ export class VehiclesPage implements OnInit {
         this.toasts.success(`Vehículo ${vehicle.plate} dado de baja.`);
         if (this.editing()?.id === vehicle.id) {
           this.cancel();
+        }
+        if (this.documentsOfId() === vehicle.id) {
+          this.closeDocuments();
         }
         this.load();
       },
