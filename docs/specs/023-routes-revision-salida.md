@@ -3,7 +3,7 @@
 - **Estado:** Aprobada (04/12/2026)
 - **Módulo:** Routes, Incidents, Frontend
 - **Rama:** feature/routes-revision-salida
-- **Tests:** por definir al aprobarla
+- **Tests:** `TripInspectionTests` (Routes, integración: CA-1 a CA-7) y `driver-page.inspection.spec.ts` (Angular: CA-8)
 
 ## Contexto
 
@@ -74,3 +74,32 @@ Incidents lo consume y crea una incidencia `Breakdown` con título "Revisión de
 ## Fuera de alcance
 
 Lista personalizable por empresa, fotos del fallo, firma del conductor, revisión al terminar el viaje, bloquear el vehículo.
+
+## Decisiones de implementación
+
+- **Cuerpo de `POST /api/routes/{id}/trips`**: `{ "inspection": { "items": [{ "key", "ok", "note" }] } }`, opcional. El endpoint lo
+  lee a mano porque con `[FromBody]` opcional una petición sin `Content-Type` (la oficina inicia sin cuerpo) no encontraba el endpoint.
+- **Orden de comprobaciones**: primero la ruta (otra empresa u otro conductor → 404), después la revisión (400) y por último
+  "ya hay un viaje en curso" (409). Así no se filtra información con un 400.
+- **Errores**: `Inspection` si falta; `Inspection.Items[i].Key` si un punto es desconocido o está repetido; `Inspection.Items`
+  si faltan puntos; `Inspection.Items[i].Note` si un fallo no trae nota o supera 200 caracteres (CA-3: error en ese punto).
+- **Claves de los 8 puntos**: `lights`, `tires`, `brakes`, `mirrors`, `cleanliness`, `fireExtinguisher`, `firstAidKit`, `seatBelts`
+  (`InspectionItems` en `Routes.Contracts`). Se guardan siempre en ese orden.
+- **Oficina**: Admin/Office pueden iniciar sin revisión; si la envían, se valida y se guarda igual (con su usuario como `DriverId`).
+- **"Sin revisión" (CA-5)**: `TripDto.InspectionStatus` vale `None`, `Ok` o `WithFailures`. `GET .../inspection` de un viaje sin
+  revisión devuelve 404.
+- **Permisos de `GET .../inspection`**: los mismos que el detalle del viaje (Admin/Office de la empresa y el conductor que tiene la
+  ruta asignada ahora); al resto, 404.
+- **Persistencia**: `routes.trip_inspections` con clave `TripId` (una revisión por viaje, borrado en cascada con el viaje) y los
+  puntos en la columna jsonb `Items`; query filter por `TenantId`.
+- **Outbox de Routes**: `modelBuilder.AddOutbox()` y `OutboxProcessor<RoutesDbContext>` del SharedKernel (mismo patrón que Billing
+  y que la spec 021). El evento se guarda en la misma transacción que el viaje.
+- **Evento**: `TripInspectionFailedIntegrationEvent` lleva además `DriverId` (quién hizo la revisión), para que la incidencia salga
+  como reportada por el conductor y él también la vea en su lista. `FailedItems` lleva clave, texto y nota.
+- **Incidencia (Incidents)**: título "Revisión de salida: Neumáticos, Frenos…" (recortado a 120) y en la descripción una línea por
+  fallo "Neumáticos: rueda trasera baja". El consumidor es idempotente: la incidencia toma el `EventId` como Id, así que una
+  segunda entrega no la duplica. También publica `IncidentReportedIntegrationEvent` como un reporte manual.
+- **Pantalla Mi ruta**: los 8 puntos están copiados en el frontend (`INSPECTION_ITEMS`) para no depender de otra petición antes de
+  salir; deben coincidir con `GET /api/routes/inspection-items`. "Confirmar y salir" se desactiva mientras un fallo no tenga nota.
+
+Estado: Implementada (PR #N)
