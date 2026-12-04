@@ -7,5 +7,5 @@ namespace FleetFlow.Modules.Fleet.Application;
 internal static class VehicleMappings
 {
     public static VehicleDto ToDto(this Vehicle vehicle) =>
-        new(vehicle.Id, vehicle.Plate, vehicle.Brand, vehicle.Model, vehicle.Seats);
+        new(vehicle.Id, vehicle.Plate, vehicle.Brand, vehicle.Model, vehicle.Seats, vehicle.WheelchairSpaces);
 }
