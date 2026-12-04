@@ -3,7 +3,7 @@
 - **Estado:** Aprobada (04/12/2026)
 - **Módulo:** Billing, Notifications, Frontend
 - **Rama:** feature/billing-presupuestos
-- **Tests:** por definir al aprobarla
+- **Tests:** `tests/Modules/FleetFlow.Modules.Billing.IntegrationTests/QuotesEndpointsTests.cs` (CA-1 a CA-8), `tests/Modules/FleetFlow.Modules.Billing.UnitTests/QuoteCalculatorTests.cs` (importes) y `frontend/src/app/billing/quotes/*.spec.ts` + `frontend/src/app/billing/billing-section.spec.ts` (CA-9)
 
 ## Contexto
 
@@ -80,6 +80,23 @@ Roles: Admin y Office.
 **CA-9. Pantalla**
 - Dada la sección Facturas, entonces tiene una pestaña "Presupuestos" con listado y chips de estado, formulario con líneas y total en vivo,
   y botones Enviar, Aceptar, Rechazar y Facturar según el estado
+
+## Decisiones de implementación
+
+Tomadas durante la implementación sin esperar a Juanfran (revisables):
+
+| Tema | Decisión |
+|---|---|
+| Caducidad | `Expired` no se guarda: un `Sent` con `ValidUntil` anterior a hoy (hora de Madrid) se devuelve como `Expired` al consultarlo y el filtro `?status=Expired` lo calcula en la consulta. Así no hace falta un job de Hangfire y no hay ventana en la que se vea `Sent` estando caducado |
+| Validez | Al crear o editar, `ValidUntil` no puede ser anterior a hoy (400). Un borrador cuya validez ya pasó no se puede enviar (409) |
+| IVA | En la API de presupuestos va en porcentaje (`10` = 10 %); en la factura generada se guarda como fracción (`0,10`), igual que en la spec 004 |
+| Cliente | Debe ser un cliente de la empresa; uno de otra empresa (o inexistente) da 400 en `CustomerId` |
+| Endpoint extra | `GET /api/billing/quotes/{id}` (detalle), necesario para consultar un presupuesto concreto (CA-5, CA-6) |
+| Envío | Requiere los datos fiscales de la spec 004 (409 si faltan). Al enviar se copian emisor y cliente en el presupuesto, así el PDF no cambia aunque luego se editen. El correo va por Outbox con `QuoteSentIntegrationEvent`, asunto `Presupuesto P-AAAA-NNNN` y adjunto `presupuesto-P-AAAA-NNNN.pdf`; Notifications pide el PDF por `IQuoteDocuments` (Billing.Contracts) |
+| PDF | Solo existe una vez enviado (en borrador, 409). Se regenera en cada petición, como el de las facturas |
+| Numeración | `P-AAAA-NNNN` por empresa y año de envío, serializada con `pg_advisory_xact_lock` (clave distinta a la de facturas) e índice único `(TenantId, Number)` |
+| Factura | Mismas líneas e importes, periodo = mes de la fecha del servicio, número de la serie de facturas con el mismo bloqueo que la generación mensual. La factura guarda `QuoteId`: el índice único cliente+mes de la spec 004 solo aplica a las mensuales, y hay un índice único por `QuoteId` para que no se facture dos veces. La generación mensual ignora las facturas de presupuestos al decidir si un cliente ya está facturado. Se envía por correo como cualquier factura (`InvoiceIssuedIntegrationEvent`) |
+| Pantalla | `/facturas` pasa a ser una sección con pestañas (Facturas en `/facturas`, Presupuestos en `/facturas/presupuestos`). Los botones Enviar y Facturar piden confirmación |
 
 ## Fuera de alcance
 
