@@ -5,6 +5,7 @@ using FleetFlow.Modules.Routes.Infrastructure.Tracking;
 using FleetFlow.Modules.Routes.Infrastructure;
 using FleetFlow.Modules.Routes.Infrastructure.Persistence;
 using FleetFlow.Modules.Tenants.Contracts;
+using FleetFlow.SharedKernel.Messaging;
 using FleetFlow.SharedKernel.Modules;
 using FleetFlow.SharedKernel.MultiTenancy;
 using Microsoft.AspNetCore.Builder;
@@ -15,6 +16,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Npgsql;
+using System.Threading.RateLimiting;
 
 namespace FleetFlow.Modules.Routes;
 
@@ -29,6 +31,9 @@ public sealed class RoutesModule : IModule
 
     /// <summary>Driver con empresa: sus rutas asignadas.</summary>
     public const string DriveRoutesPolicy = "routes:drive";
+
+    /// <summary>Límite de la página pública de seguimiento: 30 peticiones por minuto y por IP (spec 021).</summary>
+    public const string PublicTrackingRateLimit = "routes:public-tracking";
 
     internal const string MigrationsHistoryTable = "__EFMigrationsHistory";
 
@@ -50,6 +55,18 @@ public sealed class RoutesModule : IModule
         services.AddScoped<TripService>();
         services.AddScoped<DevicePositionService>();
         services.AddScoped<CurrentUser>();
+        services.AddScoped<FamilyTrackingService>();
+
+        // Outbox de Routes (spec 021): después de las migraciones (los hosted services arrancan en orden).
+        services.AddHostedService<OutboxProcessor<RoutesDbContext>>();
+
+        services.AddRateLimiter(options =>
+        {
+            options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+            options.AddPolicy(PublicTrackingRateLimit, context => RateLimitPartition.GetFixedWindowLimiter(
+                context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+                _ => new FixedWindowRateLimiterOptions { PermitLimit = 30, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
+        });
 
         // GPS simulado + tiempo real (spec 007). El backplane de Redis lo configura el host.
         services.AddSignalR();
@@ -84,6 +101,7 @@ public sealed class RoutesModule : IModule
         group.MapRouteEndpoints();
         group.MapPassengerEndpoints();
         group.MapTripEndpoints();
+        endpoints.MapPublicTrackingEndpoints();
 
         // Al caducar el JWT se cierra la conexión: un usuario dado de baja no sigue viendo el mapa con la pestaña abierta.
         endpoints.MapHub<TrackingHub>(TrackingHubContract.Path, options => options.CloseOnAuthenticationExpiration = true)

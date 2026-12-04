@@ -9,6 +9,7 @@
     <ProjectReference Include="..\FleetFlow.Modules.Notifications.Contracts\FleetFlow.Modules.Notifications.Contracts.csproj" />
     <!-- Consume el evento InvoiceIssued y pide el PDF por IInvoiceDocuments. -->
     <ProjectReference Include="..\..\Billing\FleetFlow.Modules.Billing.Contracts\FleetFlow.Modules.Billing.Contracts.csproj" />
+    <ProjectReference Include="..\..\Routes\FleetFlow.Modules.Routes.Contracts\FleetFlow.Modules.Routes.Contracts.csproj" />
   </ItemGroup>
 
 </Project>

@@ -1,0 +1,55 @@
+using System.Buffers.Text;
+using System.Security.Cryptography;
+using System.Text;
+using FleetFlow.SharedKernel.MultiTenancy;
+
+namespace FleetFlow.Modules.Routes.Domain;
+
+/// <summary>
+/// Enlace privado de seguimiento de un pasajero para su familia (spec 021). Solo se guarda el hash SHA-256 del token:
+/// el token se ve una vez al generarlo. Como mucho uno activo por pasajero.
+/// </summary>
+public sealed class PassengerTrackingLink : ITenantOwned
+{
+    /// <summary>32 bytes aleatorios en base64url sin relleno.</summary>
+    public const int TokenLength = 43;
+
+    private PassengerTrackingLink()
+    {
+    }
+
+    public Guid Id { get; private set; }
+
+    public Guid TenantId { get; private set; }
+
+    public Guid PassengerId { get; private set; }
+
+    public string TokenHash { get; private set; } = string.Empty;
+
+    public DateTimeOffset CreatedAt { get; private set; }
+
+    public DateTimeOffset? RevokedAt { get; private set; }
+
+    /// <summary>Crea un enlace nuevo y devuelve también el token en claro (no se guarda).</summary>
+    public static (PassengerTrackingLink Link, string Token) Create(Guid tenantId, Guid passengerId, DateTimeOffset now)
+    {
+        var token = Base64Url.EncodeToString(RandomNumberGenerator.GetBytes(32));
+        var link = new PassengerTrackingLink
+        {
+            Id = Guid.CreateVersion7(),
+            TenantId = tenantId,
+            PassengerId = passengerId,
+            TokenHash = Hash(token),
+            CreatedAt = now,
+        };
+        return (link, token);
+    }
+
+    public static string Hash(string token) => Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(token)));
+
+    /// <summary>Forma válida de un token: 43 caracteres base64url. Lo demás ni se busca (404 igual).</summary>
+    public static bool IsWellFormed(string token) =>
+        token.Length == TokenLength && token.All(c => char.IsAsciiLetterOrDigit(c) || c is '-' or '_');
+
+    public void Revoke(DateTimeOffset now) => RevokedAt ??= now;
+}

@@ -1,8 +1,10 @@
 using FleetFlow.Modules.Routes.Contracts.Routes;
+using FleetFlow.Modules.Routes.Contracts.Tracking;
 using FleetFlow.Modules.Routes.Contracts.Trips;
 using FleetFlow.Modules.Routes.Domain;
 using FleetFlow.Modules.Routes.Infrastructure;
 using FleetFlow.Modules.Routes.Infrastructure.Persistence;
+using FleetFlow.SharedKernel.Messaging;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
 using Npgsql;
@@ -106,9 +108,23 @@ internal sealed class TripService(RoutesDbContext db, CurrentUser currentUser, T
             return ServiceResult<TripDto>.Conflict(conflict);
         }
 
+        var passenger = await db.Passengers.AsNoTracking().FirstOrDefaultAsync(p => p.Id == request.PassengerId, ct);
         foreach (var added in trip.Events.Skip(before))
         {
             db.Entry(added).State = EntityState.Added;
+
+            // Spec 021: aviso a la familia por Outbox, en la misma transacción que la subida o bajada.
+            db.OutboxMessages.Add(OutboxMessage.From(new PassengerBoardingChangedIntegrationEvent(
+                Guid.CreateVersion7(),
+                added.At,
+                trip.TenantId,
+                added.PassengerId,
+                trip.Id,
+                added.Kind,
+                added.At,
+                passenger?.FirstName ?? string.Empty,
+                passenger?.FamilyEmail,
+                passenger?.NotifyBoarding ?? false)));
         }
 
         await db.SaveChangesAsync(ct);
