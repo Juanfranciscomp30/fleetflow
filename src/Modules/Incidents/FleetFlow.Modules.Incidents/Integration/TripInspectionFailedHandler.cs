@@ -54,8 +54,16 @@ internal sealed class TripInspectionFailedHandler(IncidentsDbContext db) : IInte
         {
             await db.SaveChangesAsync(ct);
         }
-        catch (DbUpdateException ex) when (ex.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation })
+        catch (DbUpdateException ex)
         {
+            // El Outbox entrega un lote entero en el mismo scope: se suelta lo que no se pudo guardar para que el
+            // siguiente evento del lote no vuelva a intentar insertarlo.
+            db.ChangeTracker.Clear();
+            if (ex.InnerException is not PostgresException { SqlState: PostgresErrorCodes.UniqueViolation })
+            {
+                throw;
+            }
+
             // Segunda entrega del mismo evento: la incidencia (con el EventId como Id) ya existe. Sin IgnoreQueryFilters:
             // aquí no hay empresa en contexto y el filtro global ocultaría la incidencia.
         }

@@ -292,11 +292,12 @@ export class DriverPage implements OnInit {
       ),
     };
     const failed = payload.items.some((i) => !i.ok);
-    this.inspection.set(null);
+    // La revisión se mantiene hasta que el viaje arranca: si falla la petición, no hay que volver a escribir las notas.
     // 409: otro (la oficina u otro dispositivo) ya inició el viaje; se muestra ese sin dejar el aviso de error.
-    this.run(this.api.start(route.id, payload), [409], { clearError: true }, () =>
-      this.workshopNotified.set(failed),
-    );
+    this.run(this.api.start(route.id, payload), [409], { clearError: true }, () => {
+      this.inspection.set(null);
+      this.workshopNotified.set(failed);
+    });
   }
 
   protected record(passenger: TripPassenger, kind: 'Boarded' | 'Alighted'): void {
@@ -350,6 +351,10 @@ export class DriverPage implements OnInit {
         next: (trip) => {
           if (this.selectedId() === routeId) {
             this.trip.set(trip);
+            if (trip) {
+              // Ya hay un viaje en curso (por ejemplo, otro lo inició): la revisión abierta ya no sirve.
+              this.inspection.set(null);
+            }
             this.loadingTrip.set(false);
             if (options.clearError) {
               this.error.set(null);

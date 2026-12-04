@@ -1,6 +1,6 @@
 # Spec 023 · Revisión de salida del conductor
 
-- **Estado:** Aprobada (04/12/2026)
+- **Estado:** Implementada (PR #31)
 - **Módulo:** Routes, Incidents, Frontend
 - **Rama:** feature/routes-revision-salida
 - **Tests:** `TripInspectionTests` (Routes, integración: CA-1 a CA-7) y `driver-page.inspection.spec.ts` (Angular: CA-8)
@@ -101,5 +101,3 @@ Lista personalizable por empresa, fotos del fallo, firma del conductor, revisió
   segunda entrega choca con la clave primaria y se ignora (sin `IgnoreQueryFilters`). También publica `IncidentReportedIntegrationEvent` como un reporte manual.
 - **Pantalla Mi ruta**: los 8 puntos están copiados en el frontend (`INSPECTION_ITEMS`) para no depender de otra petición antes de
   salir; deben coincidir con `GET /api/routes/inspection-items`. "Confirmar y salir" se desactiva mientras un fallo no tenga nota.
-
-Estado: Implementada (PR #31)

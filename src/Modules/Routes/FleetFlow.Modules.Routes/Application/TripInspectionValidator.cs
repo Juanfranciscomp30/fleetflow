@@ -42,7 +42,7 @@ internal static class TripInspectionValidator
             {
                 errors[$"{field}.Note"] = ["Explica el fallo en la nota."];
             }
-            else if (note is { Length: > InspectionItems.MaxNoteLength })
+            else if (!item.Ok && note is { Length: > InspectionItems.MaxNoteLength })
             {
                 errors[$"{field}.Note"] = [$"La nota no puede superar {InspectionItems.MaxNoteLength} caracteres."];
             }

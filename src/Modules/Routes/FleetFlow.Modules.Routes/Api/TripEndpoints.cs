@@ -50,7 +50,7 @@ internal static class TripEndpoints
         routes.MapPost("/{routeId:guid}/trips", async (Guid routeId, HttpRequest http, TripService service, CancellationToken ct) =>
             {
                 StartTripRequest? request = null;
-                if (http.HasJsonContentType())
+                if (http.HasJsonContentType() && http.ContentLength is not 0)
                 {
                     try
                     {
