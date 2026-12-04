@@ -79,7 +79,15 @@ internal sealed class VehicleService(FleetDbContext db, ITenantContext tenantCon
             return VehicleResult.NotFound;
         }
 
-        vehicle.Delete(timeProvider.GetUtcNow());
+        var now = timeProvider.GetUtcNow();
+        vehicle.Delete(now);
+
+        // Sus documentos con caducidad se van con él (spec 022): no avisan ni ocupan el hueco del índice único.
+        foreach (var document in await db.ComplianceDocuments.Where(d => d.VehicleId == vehicle.Id).ToListAsync(ct))
+        {
+            document.Delete(now);
+        }
+
         await db.SaveChangesAsync(ct);
         return VehicleResult.Ok(vehicle.ToDto());
     }

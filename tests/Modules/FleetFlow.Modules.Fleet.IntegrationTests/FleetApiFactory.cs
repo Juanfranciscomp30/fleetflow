@@ -9,11 +9,19 @@ namespace FleetFlow.Modules.Fleet.IntegrationTests;
 /// <summary>
 /// Levanta la API completa contra un PostgreSQL real en Docker (Testcontainers).
 /// La autenticación se sustituye por <see cref="TestAuthHandler"/>: el usuario se elige con cabeceras,
-/// así estos tests no dependen de cómo emita los JWT el módulo Tenants.
+/// así estos tests no dependen de cómo emita los JWT el módulo Tenants. El reloj es <see cref="FixedTimeProvider"/>
+/// (por defecto, 15/12/2026 a las 11:00 en Madrid).
 /// </summary>
 public sealed class FleetApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
 {
+    public static readonly DateTimeOffset DefaultNow = new(2026, 12, 15, 10, 0, 0, TimeSpan.Zero);
+
+    /// <summary>Fecha de hoy en Madrid según <see cref="DefaultNow"/>.</summary>
+    public static readonly DateOnly Today = new(2026, 12, 15);
+
     private readonly PostgreSqlContainer _postgres = new PostgreSqlBuilder("postgres:17-alpine").Build();
+
+    public FixedTimeProvider Clock { get; } = new(DefaultNow);
 
     public async Task InitializeAsync() => await _postgres.StartAsync();
 
@@ -34,6 +42,8 @@ public sealed class FleetApiFactory : WebApplicationFactory<Program>, IAsyncLife
 
         builder.ConfigureServices((context, services) =>
         {
+            services.AddSingleton<TimeProvider>(Clock);
+
             // Con Testing:RealAuth=true se prueba la autenticación que trae la API, sin sustituirla.
             if (context.Configuration["Testing:RealAuth"] == "true")
             {
@@ -51,11 +61,16 @@ public sealed class FleetApiFactory : WebApplicationFactory<Program>, IAsyncLife
         });
     }
 
-    /// <summary>Cliente HTTP autenticado como un usuario de <paramref name="tenantId"/> con el rol dado.</summary>
-    public HttpClient CreateClientFor(Guid? tenantId, string role = TestRoles.Office)
+    /// <summary>Cliente HTTP autenticado como un usuario de <paramref name="tenantId"/> con el rol dado (y, si se indica, ese <c>sub</c>).</summary>
+    public HttpClient CreateClientFor(Guid? tenantId, string role = TestRoles.Office, Guid? userId = null)
     {
         var client = CreateClient();
         client.DefaultRequestHeaders.Add(TestAuthHandler.RoleHeader, role);
+        if (userId is not null)
+        {
+            client.DefaultRequestHeaders.Add(TestAuthHandler.UserHeader, userId.Value.ToString());
+        }
+
         if (tenantId is not null)
         {
             client.DefaultRequestHeaders.Add(TestAuthHandler.TenantHeader, tenantId.Value.ToString());

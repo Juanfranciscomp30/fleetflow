@@ -11,6 +11,8 @@ public sealed class FleetDbContext(DbContextOptions<FleetDbContext> options, ITe
 
     public DbSet<Vehicle> Vehicles => Set<Vehicle>();
 
+    internal DbSet<ComplianceDocument> ComplianceDocuments => Set<ComplianceDocument>();
+
     /// <summary>Lo lee el filtro global en cada consulta (EF Core lo evalúa por instancia de contexto).</summary>
     private Guid? CurrentTenantId => tenantContext.TenantId;
 
@@ -22,5 +24,7 @@ public sealed class FleetDbContext(DbContextOptions<FleetDbContext> options, ITe
         // Aislamiento multiempresa + baja lógica. Sin empresa en el contexto no se ve nada.
         modelBuilder.Entity<Vehicle>()
             .HasQueryFilter(v => v.TenantId == CurrentTenantId && v.DeletedAt == null);
+        modelBuilder.Entity<ComplianceDocument>()
+            .HasQueryFilter(d => d.TenantId == CurrentTenantId && d.DeletedAt == null);
     }
 }

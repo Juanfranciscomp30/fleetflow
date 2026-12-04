@@ -56,6 +56,7 @@ public sealed class TenantsModule : IModule
             .ValidateOnStart();
         services.AddSingleton<JwtTokenIssuer>();
         services.AddScoped<ITenantDirectory, TenantDirectory>();
+        services.AddScoped<ITenantUserDirectory, TenantUserDirectory>();
 
         services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer();
         services.AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme)
