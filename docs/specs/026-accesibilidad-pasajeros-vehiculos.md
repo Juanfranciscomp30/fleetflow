@@ -1,6 +1,6 @@
 # Spec 026 · Pasajeros con movilidad reducida y vehículos adaptados
 
-- **Estado:** Aprobada (04/12/2026)
+- **Estado:** Implementada (PR #35)
 - **Módulo:** Fleet, Routes, Frontend
 - **Rama:** feature/routes-accesibilidad
 - **Tests:** `tests/Modules/FleetFlow.Modules.Fleet.IntegrationTests/WheelchairSpacesTests.cs`, `tests/Modules/FleetFlow.Modules.Routes.IntegrationTests/AccessibilityTests.cs` y `*.accessibility.spec.ts` en `frontend/src/app`
