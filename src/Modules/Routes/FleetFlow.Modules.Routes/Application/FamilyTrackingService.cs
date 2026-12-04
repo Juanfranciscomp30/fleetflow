@@ -4,6 +4,7 @@ using FleetFlow.Modules.Routes.Domain;
 using FleetFlow.Modules.Routes.Infrastructure.Persistence;
 using FleetFlow.Modules.Tenants.Contracts;
 using FleetFlow.SharedKernel.MultiTenancy;
+
 using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 
@@ -18,6 +19,7 @@ internal sealed class FamilyTrackingService(
     RoutesDbContext db,
     DbContextOptions<RoutesDbContext> dbOptions,
     ITenantDirectory tenants,
+    TrackingTokens tokens,
     TimeProvider timeProvider)
 {
     public const string PublicPath = "/seguimiento/";
@@ -42,7 +44,7 @@ internal sealed class FamilyTrackingService(
 
         var now = timeProvider.GetUtcNow();
         await RevokeActiveAsync(passengerId, now, ct);
-        var (link, token) = PassengerTrackingLink.Create(passenger.TenantId, passenger.Id, now);
+        var (link, token) = tokens.Create(passenger.TenantId, passenger.Id, now);
         db.TrackingLinks.Add(link);
         await db.SaveChangesAsync(ct);
         await transaction.CommitAsync(ct);
@@ -81,9 +83,7 @@ internal sealed class FamilyTrackingService(
         }
 
         // Sin el HttpContext de la petición: si el navegador manda el JWT de otra empresa, no debe mezclarse con la del enlace.
-        var tenantContext = new TenantContext(new DetachedHttpContextAccessor());
-        tenantContext.UseTenant(tenantId);
-        await using var tenantDb = new RoutesDbContext(dbOptions, tenantContext);
+        await using var tenantDb = TenantRoutesDbContext.Create(dbOptions, tenantId);
 
         var link = await tenantDb.TrackingLinks.AsNoTracking().FirstOrDefaultAsync(l => l.TokenHash == hash && l.RevokedAt == null, ct);
         var passenger = link is null ? null : await tenantDb.Passengers.AsNoTracking().FirstOrDefaultAsync(p => p.Id == link.PassengerId, ct);
@@ -126,6 +126,13 @@ internal sealed class FamilyTrackingService(
             }
         }
 
+        // Spec 025: último aviso de retraso de la ruta mientras su incidencia siga abierta o en curso.
+        var notice = await tenantDb.FamilyNotices.AsNoTracking()
+            .Where(n => n.RouteId == route.Id && n.Active)
+            .OrderByDescending(n => n.At)
+            .Select(n => new PublicNoticeDto(n.Message, n.DelayMinutes, n.At))
+            .FirstOrDefaultAsync(ct);
+
         var tripStatus = trip is null ? PublicTripStatuses.NoTrip
             : trip.IsInProgress ? PublicTripStatuses.InProgress
             : PublicTripStatuses.Finished;
@@ -142,7 +149,8 @@ internal sealed class FamilyTrackingService(
             await tenants.GetNameAsync(tenantId, ct) ?? string.Empty,
             events.FirstOrDefault(e => e.Kind == PassengerTripStates.Boarded)?.At,
             events.FirstOrDefault(e => e.Kind == PassengerTripStates.Alighted)?.At,
-            signalLost);
+            signalLost,
+            notice);
     }
 
     /// <summary>

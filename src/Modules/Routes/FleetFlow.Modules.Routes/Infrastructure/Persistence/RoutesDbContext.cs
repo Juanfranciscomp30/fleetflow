@@ -1,6 +1,7 @@
 using FleetFlow.Modules.Routes.Domain;
 using FleetFlow.SharedKernel.Messaging;
 using FleetFlow.SharedKernel.MultiTenancy;
+
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
 
@@ -18,6 +19,8 @@ public sealed class RoutesDbContext(DbContextOptions<RoutesDbContext> options, I
     public DbSet<Trip> Trips => Set<Trip>();
 
     public DbSet<PassengerTrackingLink> TrackingLinks => Set<PassengerTrackingLink>();
+
+    public DbSet<RouteFamilyNotice> FamilyNotices => Set<RouteFamilyNotice>();
 
     internal DbSet<OutboxMessage> OutboxMessages => Set<OutboxMessage>();
 
@@ -55,5 +58,7 @@ public sealed class RoutesDbContext(DbContextOptions<RoutesDbContext> options, I
             .HasQueryFilter(e => e.TenantId == CurrentTenantId);
         modelBuilder.Entity<PassengerTrackingLink>()
             .HasQueryFilter(l => l.TenantId == CurrentTenantId);
+        modelBuilder.Entity<RouteFamilyNotice>()
+            .HasQueryFilter(n => n.TenantId == CurrentTenantId);
     }
 }

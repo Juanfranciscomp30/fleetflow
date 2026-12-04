@@ -224,6 +224,53 @@
           </ol>
         }
 
+        @if (canNotify(incident)) {
+          <form
+            class="family-notice"
+            [formGroup]="notice"
+            (ngSubmit)="sendNotice()"
+            aria-label="Avisar a las familias"
+          >
+            <h3>Aviso a las familias de la ruta</h3>
+            <label>
+              Mensaje
+              <textarea
+                formControlName="message"
+                name="noticeMessage"
+                rows="2"
+                maxlength="500"
+                placeholder="Retraso por tráfico en la V-21"
+              ></textarea>
+            </label>
+            @if (notice.controls.message.touched && notice.controls.message.invalid) {
+              <span class="field-error">Escribe un mensaje de 10 a 500 caracteres.</span>
+            }
+            <label>
+              Retraso estimado (minutos)
+              <input
+                type="number"
+                formControlName="delayMinutes"
+                name="noticeDelay"
+                min="5"
+                max="180"
+                placeholder="Opcional"
+              />
+            </label>
+            @if (notice.controls.delayMinutes.invalid) {
+              <span class="field-error">El retraso va de 5 a 180 minutos.</span>
+            }
+            <div class="form-actions">
+              <button type="submit">Avisar a las familias</button>
+            </div>
+            @if (noticeSent(); as sent) {
+              <p class="notice-sent" role="status">{{ sent }}</p>
+            }
+            @if (noticeError(); as message) {
+              <p class="error" role="alert">{{ message }}</p>
+            }
+          </form>
+        }
+
         @if (incident.allowedTransitions.length > 0) {
           <label>
             Comentario

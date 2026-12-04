@@ -15,6 +15,8 @@
   <ItemGroup>
     <ProjectReference Include="..\FleetFlow.Modules.Routes.Contracts\FleetFlow.Modules.Routes.Contracts.csproj" />
     <ProjectReference Include="..\..\Tenants\FleetFlow.Modules.Tenants.Contracts\FleetFlow.Modules.Tenants.Contracts.csproj" />
+    <!-- Spec 025: guarda los avisos de retraso para el banner del enlace de las familias. -->
+    <ProjectReference Include="..\..\Incidents\FleetFlow.Modules.Incidents.Contracts\FleetFlow.Modules.Incidents.Contracts.csproj" />
   </ItemGroup>
 
 </Project>

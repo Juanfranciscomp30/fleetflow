@@ -1,6 +1,9 @@
 using System.Threading.RateLimiting;
+
+using FleetFlow.Modules.Incidents.Contracts;
 using FleetFlow.Modules.Routes.Api;
 using FleetFlow.Modules.Routes.Application;
+using FleetFlow.Modules.Routes.Application.FamilyNotices;
 using FleetFlow.Modules.Routes.Contracts.Tracking;
 using FleetFlow.Modules.Routes.Infrastructure;
 using FleetFlow.Modules.Routes.Infrastructure.Persistence;
@@ -9,6 +12,7 @@ using FleetFlow.Modules.Tenants.Contracts;
 using FleetFlow.SharedKernel.Messaging;
 using FleetFlow.SharedKernel.Modules;
 using FleetFlow.SharedKernel.MultiTenancy;
+
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
@@ -16,6 +20,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+
 using Npgsql;
 
 namespace FleetFlow.Modules.Routes;
@@ -56,6 +61,12 @@ public sealed class RoutesModule : IModule
         services.AddScoped<DevicePositionService>();
         services.AddScoped<CurrentUser>();
         services.AddScoped<FamilyTrackingService>();
+
+        // Spec 025: avisos de retraso a las familias (contactos para Incidents y Notifications, banner del enlace).
+        services.AddSingleton<TrackingTokens>();
+        services.AddScoped<IFamilyContactDirectory, FamilyContactDirectory>();
+        services.AddScoped<IIntegrationEventHandler<FamilyNoticeRequestedIntegrationEvent>, FamilyNoticeRequestedHandler>();
+        services.AddScoped<IIntegrationEventHandler<IncidentStatusChangedIntegrationEvent>, IncidentStatusChangedHandler>();
 
         // Outbox de Routes (spec 021): después de las migraciones (los hosted services arrancan en orden).
         services.AddHostedService<OutboxProcessor<RoutesDbContext>>();

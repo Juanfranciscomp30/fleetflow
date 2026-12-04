@@ -15,6 +15,8 @@
     <ProjectReference Include="..\FleetFlow.Modules.Incidents.Contracts\FleetFlow.Modules.Incidents.Contracts.csproj" />
     <ProjectReference Include="..\..\Tenants\FleetFlow.Modules.Tenants.Contracts\FleetFlow.Modules.Tenants.Contracts.csproj" />
     <ProjectReference Include="..\..\Fleet\FleetFlow.Modules.Fleet.Contracts\FleetFlow.Modules.Fleet.Contracts.csproj" />
+    <!-- Spec 025: cuenta las familias con correo de la ruta (IFamilyContactDirectory). -->
+    <ProjectReference Include="..\..\Routes\FleetFlow.Modules.Routes.Contracts\FleetFlow.Modules.Routes.Contracts.csproj" />
   </ItemGroup>
 
 </Project>

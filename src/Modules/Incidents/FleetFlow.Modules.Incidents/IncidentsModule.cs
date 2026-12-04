@@ -6,6 +6,7 @@ using FleetFlow.Modules.Incidents.Infrastructure.Persistence;
 using FleetFlow.Modules.Tenants.Contracts;
 using FleetFlow.SharedKernel.Modules;
 using FleetFlow.SharedKernel.MultiTenancy;
+
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
@@ -13,6 +14,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+
 using Npgsql;
 
 namespace FleetFlow.Modules.Incidents;
@@ -46,6 +48,7 @@ public sealed class IncidentsModule : IModule
 
         services.AddScoped<CurrentUser>();
         services.AddScoped<IncidentService>();
+        services.AddScoped<FamilyNoticeService>();
 
         services.AddAuthorizationBuilder()
             .AddPolicy(ReportPolicy, policy => policy

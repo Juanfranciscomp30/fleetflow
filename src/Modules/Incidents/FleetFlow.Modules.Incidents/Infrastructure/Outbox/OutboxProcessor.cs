@@ -1,7 +1,9 @@
 using System.Text.Json;
+
 using FleetFlow.Modules.Incidents.Contracts;
 using FleetFlow.Modules.Incidents.Infrastructure.Persistence;
 using FleetFlow.SharedKernel.Messaging;
+
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -28,6 +30,7 @@ internal sealed partial class OutboxProcessor(
     {
         [nameof(IncidentReportedIntegrationEvent)] = DispatchAsync<IncidentReportedIntegrationEvent>,
         [nameof(IncidentStatusChangedIntegrationEvent)] = DispatchAsync<IncidentStatusChangedIntegrationEvent>,
+        [nameof(FamilyNoticeRequestedIntegrationEvent)] = DispatchAsync<FamilyNoticeRequestedIntegrationEvent>,
     };
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)

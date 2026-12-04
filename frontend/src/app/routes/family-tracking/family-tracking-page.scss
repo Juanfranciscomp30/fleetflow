@@ -103,3 +103,24 @@
   line-height: 36px;
   text-align: center;
 }
+
+/* Aviso de retraso de la oficina (spec 025). */
+.notice {
+  background: var(--ff-warning-bg);
+  color: var(--ff-warning-text);
+  display: grid;
+  gap: 0.25rem;
+
+  p {
+    margin: 0;
+  }
+}
+
+.notice-title {
+  font-weight: 700;
+}
+
+.notice-delay {
+  font-size: 1.15rem;
+  font-weight: 600;
+}

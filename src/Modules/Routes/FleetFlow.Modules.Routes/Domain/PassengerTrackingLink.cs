@@ -1,6 +1,7 @@
 using System.Buffers.Text;
 using System.Security.Cryptography;
 using System.Text;
+
 using FleetFlow.SharedKernel.MultiTenancy;
 
 namespace FleetFlow.Modules.Routes.Domain;
@@ -30,13 +31,21 @@ public sealed class PassengerTrackingLink : ITenantOwned
 
     public DateTimeOffset? RevokedAt { get; private set; }
 
-    /// <summary>Crea un enlace nuevo y devuelve también el token en claro (no se guarda).</summary>
-    public static (PassengerTrackingLink Link, string Token) Create(Guid tenantId, Guid passengerId, DateTimeOffset now)
+    /// <summary>Crea un enlace nuevo con un token aleatorio y devuelve también el token en claro (no se guarda).</summary>
+    public static (PassengerTrackingLink Link, string Token) Create(Guid tenantId, Guid passengerId, DateTimeOffset now) =>
+        Create(tenantId, passengerId, now, _ => Base64Url.EncodeToString(RandomNumberGenerator.GetBytes(32)));
+
+    /// <summary>
+    /// Crea un enlace nuevo cuyo token sale de <paramref name="tokenFor"/> a partir del Id del enlace (spec 025: así el servidor
+    /// puede rehacerlo para el correo de aviso sin guardarlo en claro). Devuelve también el token en claro.
+    /// </summary>
+    public static (PassengerTrackingLink Link, string Token) Create(Guid tenantId, Guid passengerId, DateTimeOffset now, Func<Guid, string> tokenFor)
     {
-        var token = Base64Url.EncodeToString(RandomNumberGenerator.GetBytes(32));
+        var id = Guid.CreateVersion7();
+        var token = tokenFor(id);
         var link = new PassengerTrackingLink
         {
-            Id = Guid.CreateVersion7(),
+            Id = id,
             TenantId = tenantId,
             PassengerId = passengerId,
             TokenHash = Hash(token),
