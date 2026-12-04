@@ -54,6 +54,25 @@
     </a>
   </div>
 
+  @if (withoutAdaptedSpace().length > 0) {
+    <div class="card accessibility-card">
+      <div class="panel-head">
+        <h2><app-icon name="wheelchair" [size]="18" />Rutas sin plaza adaptada</h2>
+      </div>
+      <ul class="pending">
+        @for (route of withoutAdaptedSpace(); track route.id) {
+          <li>
+            <span class="pending-main">
+              <a class="pending-title" [routerLink]="['/rutas', route.id]">{{ route.name }}</a>
+              <small>Faltan plazas de silla de ruedas en el vehículo asignado</small>
+            </span>
+            <span class="badge" data-tone="warning">Sin plaza adaptada</span>
+          </li>
+        }
+      </ul>
+    </div>
+  }
+
   <div class="panels">
     <div class="card trips-card">
       <div class="panel-head">

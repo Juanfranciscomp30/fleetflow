@@ -111,6 +111,16 @@
     <div class="panels">
       <div class="card card-body">
         <h2 class="card-title"><app-icon name="bus" />Vehículo y conductor</h2>
+        @if (accessibilityWarning()) {
+          <p>
+            <span
+              class="badge accessibility-warning"
+              data-tone="warning"
+              title="El vehículo tiene menos plazas de silla de ruedas que pasajeros que las necesitan"
+              ><app-icon name="wheelchair" />Sin plaza adaptada</span
+            >
+          </p>
+        }
         <div class="form-grid">
           <label>
             Vehículo
@@ -142,6 +152,14 @@
           @for (p of sortedPassengers(); track p.id) {
             <li class="passenger">
               <span class="name">{{ p.fullName }}</span>
+              @if (p.needsWheelchairSpace) {
+                <span
+                  class="wheelchair"
+                  title="Necesita plaza de silla de ruedas"
+                  aria-label="Necesita plaza de silla de ruedas"
+                  ><app-icon name="wheelchair" [size]="16"
+                /></span>
+              }
               <span class="badge">{{ p.stopName }}</span>
               <button
                 type="button"
@@ -193,6 +211,15 @@
                 </option>
               }
             </select>
+          </label>
+          <label class="checkbox">
+            <input
+              id="passenger-wheelchair"
+              type="checkbox"
+              [checked]="passengerWheelchair()"
+              (change)="passengerWheelchair.set($any($event.target).checked)"
+            />
+            Necesita plaza de silla de ruedas
           </label>
         </div>
         <div class="form-actions">
