@@ -1,9 +1,9 @@
 # Spec 022 · Caducidades de vehículos y conductores
 
-- **Estado:** Aprobada (04/12/2026) · en implementación: CRUD en PR #34; aviso diario y frontend en PR aparte
+- **Estado:** Aprobada (04/12/2026) · en implementación: CRUD en PR #34, aviso diario en PR #36; frontend en PR aparte
 - **Módulo:** Fleet, Notifications, Frontend
 - **Rama:** feature/fleet-caducidades
-- **Tests:** `tests/Modules/FleetFlow.Modules.Fleet.IntegrationTests/ComplianceDocumentsEndpointsTests.cs` (CA-1 a CA-5, CA-7), CA-6 y CA-8 pendientes (sus tests llegan con sus PR)
+- **Tests:** `tests/Modules/FleetFlow.Modules.Fleet.IntegrationTests/ComplianceDocumentsEndpointsTests.cs` (CA-1 a CA-5, CA-7), `tests/Modules/FleetFlow.Modules.Fleet.IntegrationTests/ComplianceRemindersTests.cs` (CA-6); CA-8 pendiente (frontend)
 
 ## Contexto
 
@@ -88,7 +88,8 @@ Tomadas sin esperar a Juanfran (de viaje); todas revisables.
 | Usuarios de otra empresa | Nuevo contrato `ITenantUserDirectory` en `Tenants.Contracts` (buscar usuario de la empresa actual y listar por rol de una empresa dada, abriendo un scope con esa empresa) y `ITenantDirectory.ListIdsAsync` para recorrer empresas | Fleet y Notifications solo pueden usar el `.Contracts` de Tenants; nunca `IgnoreQueryFilters` |
 | Aviso diario | Job `fleet:compliance-reminders` (`0 7 * * *`, Europe/Madrid) → un evento `ComplianceDocumentsExpiringIntegrationEvent` por empresa en el Outbox de Fleet → Notifications envía un correo a cada Admin | Comunicación asíncrona entre módulos por Outbox (CLAUDE.md) |
 | Idempotencia del aviso | El Id del evento se deriva de empresa + día: si Hangfire repite el job, el Outbox rechaza el duplicado | Nunca dos correos del mismo día |
-| Correo | Un correo por Admin (no uno con todos en copia), con tipo, referencia, titular (matrícula o nombre del conductor), días y fecha | No expone los correos de unos Admin a otros |
+| Correo | Un único envío con todos los Admin en copia oculta (CCO), con tipo, referencia, titular (matrícula o nombre del conductor), días y fecha | Cada Admin recibe un correo; no ven las direcciones de los demás, y si el SMTP falla el reintento no duplica a nadie |
+| Reintentos del job | Como mucho 3 reintentos de Hangfire; relanzar el job rearma en el Outbox el aviso del día que agotó sus intentos | Un reintento no cruza la medianoche y un SMTP caído no hace perder el aviso |
 | Entrega | Tres PR: CRUD (CA-1 a CA-5 y CA-7), aviso diario (CA-6) y frontend (CA-8) | Ninguna PR pasa de 1.500 líneas cambiadas (regla de revisión) |
 | Unicidad | Dos índices únicos parciales (vehículo y conductor) sobre documentos activos + `CHECK` de un solo titular | La base de datos garantiza la regla aunque haya dos altas a la vez |
 | Frontend | En Flota, cada fila tiene el botón "Documentos", que abre la ficha del vehículo con sus chips (rojo "Caducado", ámbar "Caduca en N días"/"Caduca hoy", verde "Al día"), alta, renovación y baja. El panel de inicio suma el indicador "Documentos por renovar", que enlaza a Flota | CA-8. Los tests de la spec 017 se actualizaron para contar el quinto indicador |

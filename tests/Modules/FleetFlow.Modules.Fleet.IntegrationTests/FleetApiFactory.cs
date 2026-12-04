@@ -9,8 +9,8 @@ namespace FleetFlow.Modules.Fleet.IntegrationTests;
 /// <summary>
 /// Levanta la API completa contra un PostgreSQL real en Docker (Testcontainers).
 /// La autenticación se sustituye por <see cref="TestAuthHandler"/>: el usuario se elige con cabeceras,
-/// así estos tests no dependen de cómo emita los JWT el módulo Tenants. El reloj es <see cref="FixedTimeProvider"/>
-/// (por defecto, 15/12/2026 a las 11:00 en Madrid).
+/// así estos tests no dependen de cómo emita los JWT el módulo Tenants. Los correos van a un SMTP falso en memoria
+/// (<see cref="FakeSmtpServer"/>) y el reloj es <see cref="FixedTimeProvider"/> (por defecto, 15/12/2026 a las 11:00 en Madrid).
 /// </summary>
 public sealed class FleetApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
 {
@@ -21,6 +21,8 @@ public sealed class FleetApiFactory : WebApplicationFactory<Program>, IAsyncLife
 
     private readonly PostgreSqlContainer _postgres = new PostgreSqlBuilder("postgres:17-alpine").Build();
 
+    public FakeSmtpServer Smtp { get; } = new();
+
     public FixedTimeProvider Clock { get; } = new(DefaultNow);
 
     public async Task InitializeAsync() => await _postgres.StartAsync();
@@ -29,6 +31,7 @@ public sealed class FleetApiFactory : WebApplicationFactory<Program>, IAsyncLife
     {
         await base.DisposeAsync();
         await _postgres.DisposeAsync();
+        await Smtp.DisposeAsync();
     }
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
@@ -39,6 +42,10 @@ public sealed class FleetApiFactory : WebApplicationFactory<Program>, IAsyncLife
         builder.UseSetting("ConnectionStrings:redis", "localhost:6379,abortConnect=false");
         // La API exige clave JWT al arrancar desde que se fusionó Tenants (aquí solo la usa Testing:RealAuth).
         builder.UseSetting("Jwt:SigningKey", "clave-de-test-con-al-menos-32-bytes-ok");
+        builder.UseSetting("Smtp:Host", "127.0.0.1");
+        builder.UseSetting("Smtp:Port", Smtp.Port.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        builder.UseSetting("Smtp:From", "avisos@fleetflow.test");
+        builder.UseSetting("Outbox:PollingIntervalMilliseconds", "500");
 
         builder.ConfigureServices((context, services) =>
         {
