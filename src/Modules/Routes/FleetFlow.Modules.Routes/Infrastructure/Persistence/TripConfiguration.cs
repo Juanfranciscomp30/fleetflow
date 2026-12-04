@@ -81,3 +81,28 @@ internal sealed class PassengerTrackingLinkConfiguration : IEntityTypeConfigurat
         builder.HasIndex(l => l.PassengerId).IsUnique().HasFilter("\"RevokedAt\" IS NULL");
     }
 }
+
+internal sealed class TripInspectionConfiguration : IEntityTypeConfiguration<TripInspection>
+{
+    public void Configure(EntityTypeBuilder<TripInspection> builder)
+    {
+        builder.ToTable("trip_inspections");
+        builder.HasKey(i => i.TripId);
+        builder.Ignore(i => i.HasFailures);
+        builder.HasIndex(i => i.TenantId);
+
+        builder.HasOne<Trip>()
+            .WithOne()
+            .HasForeignKey<TripInspection>(i => i.TripId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        // Los 8 puntos en una columna jsonb: siempre se leen y escriben juntos.
+        builder.OwnsMany(i => i.Items, item =>
+        {
+            item.ToJson("Items");
+            item.Property(p => p.Key).HasMaxLength(40);
+            item.Property(p => p.Note).HasMaxLength(InspectionItems.MaxNoteLength);
+        });
+        builder.Navigation(i => i.Items).HasField("_items");
+    }
+}

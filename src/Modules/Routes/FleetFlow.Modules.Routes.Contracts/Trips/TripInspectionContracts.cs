@@ -17,9 +17,9 @@ public static class InspectionItems
     /// <summary>Longitud máxima de la nota de un punto con fallo.</summary>
     public const int MaxNoteLength = 200;
 
-    /// <summary>Los 8 puntos en el orden en que se muestran.</summary>
-    public static readonly IReadOnlyList<InspectionItemDefinitionDto> All =
-    [
+    /// <summary>Los 8 puntos en el orden en que se muestran (array: una expresión de colección genera un tipo interno que confunde a los tests de arquitectura).</summary>
+    public static readonly IReadOnlyList<InspectionItemDefinitionDto> All = new InspectionItemDefinitionDto[]
+    {
         new(Lights, "Luces"),
         new(Tires, "Neumáticos"),
         new(Brakes, "Frenos"),
@@ -28,7 +28,7 @@ public static class InspectionItems
         new(FireExtinguisher, "Extintor"),
         new(FirstAidKit, "Botiquín"),
         new(SeatBelts, "Cinturones"),
-    ];
+    };
 
     /// <summary>Texto en español de una clave (la propia clave si no se conoce).</summary>
     public static string LabelOf(string key) => All.FirstOrDefault(i => i.Key == key)?.Label ?? key;
