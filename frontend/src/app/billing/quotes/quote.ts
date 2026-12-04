@@ -49,10 +49,41 @@ export interface QuoteInvoiced {
   number: string;
 }
 
-/** Base, IVA y total en vivo (mismo redondeo que el backend). */
+export const STATUS_LABELS: Record<QuoteStatus, string> = {
+  Draft: 'Borrador',
+  Sent: 'Enviado',
+  Accepted: 'Aceptado',
+  Rejected: 'Rechazado',
+  Expired: 'Caducado',
+  Invoiced: 'Facturado',
+};
+
+/** Color del chip de estado (tonos de .badge). */
+export const STATUS_TONES: Record<QuoteStatus, string | null> = {
+  Draft: null,
+  Sent: 'info',
+  Accepted: 'success',
+  Rejected: 'danger',
+  Expired: 'warning',
+  Invoiced: 'success',
+};
+
+/** 2 decimales alejándose de cero, como Math.Round(..., MidpointRounding.AwayFromZero) en el backend. */
+function round2(amount: number): number {
+  return (Math.sign(amount) * Math.round((Math.abs(amount) + Number.EPSILON) * 100)) / 100;
+}
+
+/** Base, IVA y total en vivo (mismo redondeo por línea que el backend). */
 export function quoteTotals(
-  _lines: { quantity: number; unitPrice: number }[],
-  _vatRate: number,
+  lines: { quantity: number; unitPrice: number }[],
+  vatRate: number,
 ): { subtotal: number; vatAmount: number; total: number } {
-  throw new Error('Sin implementar');
+  const subtotal = round2(
+    lines.reduce(
+      (sum, l) => sum + round2((Number(l.quantity) || 0) * (Number(l.unitPrice) || 0)),
+      0,
+    ),
+  );
+  const vatAmount = round2((subtotal * (Number(vatRate) || 0)) / 100);
+  return { subtotal, vatAmount, total: round2(subtotal + vatAmount) };
 }
