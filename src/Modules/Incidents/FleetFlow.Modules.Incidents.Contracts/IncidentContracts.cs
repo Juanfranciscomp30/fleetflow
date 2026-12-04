@@ -61,3 +61,13 @@ public sealed record SendFamilyNoticeRequest(string? Message, int? DelayMinutes)
 
 /// <summary>Respuesta 202 del aviso: a cuántas familias (pasajeros con correo) se va a enviar.</summary>
 public sealed record FamilyNoticeSentDto(int Recipients);
+
+/// <summary>
+/// Qué incidencias siguen abiertas o en curso (spec 025: el banner del enlace de la familia solo se ve mientras tanto).
+/// Recibe la empresa de forma explícita porque lo usa la página pública, que no tiene JWT.
+/// </summary>
+public interface IIncidentStatusDirectory
+{
+    /// <summary>Las de <paramref name="incidentIds"/> que son de esa empresa y están <c>Open</c> o <c>InProgress</c>.</summary>
+    Task<IReadOnlySet<Guid>> ActiveAmongAsync(Guid tenantId, IReadOnlyCollection<Guid> incidentIds, CancellationToken ct);
+}

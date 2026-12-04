@@ -4,6 +4,7 @@ using FleetFlow.Modules.Incidents.Infrastructure;
 using FleetFlow.Modules.Incidents.Infrastructure.Outbox;
 using FleetFlow.Modules.Incidents.Infrastructure.Persistence;
 using FleetFlow.Modules.Routes.Contracts.Tracking;
+using FleetFlow.SharedKernel.MultiTenancy;
 
 using Microsoft.EntityFrameworkCore;
 
@@ -28,6 +29,7 @@ internal sealed record FamilyNoticeResult(
 /// </summary>
 internal sealed class FamilyNoticeService(
     IncidentsDbContext db,
+    ITenantContext tenantContext,
     CurrentUser currentUser,
     IFamilyContactDirectory families,
     TimeProvider timeProvider)
@@ -39,8 +41,15 @@ internal sealed class FamilyNoticeService(
     {
         await using var transaction = await db.Database.BeginTransactionAsync(ct);
 
+        // Primero se bloquea la incidencia (solo de la empresa del JWT) y después se lee: así se ve el estado ya
+        // confirmado de un cambio simultáneo y dos avisos a la vez no pueden saltarse el antirráfaga.
+        var tenantId = tenantContext.TenantId
+            ?? throw new InvalidOperationException("No hay empresa en el contexto: el endpoint debe exigir el claim tenant_id.");
+        await db.Database.ExecuteSqlAsync(
+            $"SELECT 1 FROM incidents.incidents WHERE \"Id\" = {incidentId} AND \"TenantId\" = {tenantId} FOR UPDATE", ct);
+
         // El filtro global limita a la empresa del JWT: la incidencia de otra empresa no existe (404).
-        var incident = await db.Incidents.FirstOrDefaultAsync(i => i.Id == incidentId, ct);
+        var incident = await db.Incidents.AsNoTracking().FirstOrDefaultAsync(i => i.Id == incidentId, ct);
         if (incident is null)
         {
             return new(FamilyNoticeFailure.NotFound);
@@ -61,10 +70,6 @@ internal sealed class FamilyNoticeService(
         {
             return new(FamilyNoticeFailure.NotAllowed, Detail: "La incidencia ya está resuelta o cerrada.");
         }
-
-        // Bloquea la incidencia hasta el commit: dos avisos a la vez no pueden saltarse el antirráfaga.
-        await db.Database.ExecuteSqlAsync(
-            $"SELECT 1 FROM incidents.incidents WHERE \"Id\" = {incident.Id} AND \"TenantId\" = {incident.TenantId} FOR UPDATE", ct);
 
         var now = timeProvider.GetUtcNow();
         var since = now - IncidentFamilyNotice.MinInterval;

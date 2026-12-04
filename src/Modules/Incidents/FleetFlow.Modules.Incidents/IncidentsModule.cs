@@ -1,5 +1,6 @@
 using FleetFlow.Modules.Incidents.Api;
 using FleetFlow.Modules.Incidents.Application;
+using FleetFlow.Modules.Incidents.Contracts;
 using FleetFlow.Modules.Incidents.Infrastructure;
 using FleetFlow.Modules.Incidents.Infrastructure.Outbox;
 using FleetFlow.Modules.Incidents.Infrastructure.Persistence;
@@ -49,6 +50,7 @@ public sealed class IncidentsModule : IModule
         services.AddScoped<CurrentUser>();
         services.AddScoped<IncidentService>();
         services.AddScoped<FamilyNoticeService>();
+        services.AddScoped<IIncidentStatusDirectory, IncidentStatusDirectory>();
 
         services.AddAuthorizationBuilder()
             .AddPolicy(ReportPolicy, policy => policy

@@ -26,9 +26,12 @@ internal sealed class FamilyContactDirectory(DbContextOptions<RoutesDbContext> d
             .Select(p => new { p.Id, p.FamilyEmail })
             .ToListAsync(ct);
         var ids = passengers.Select(p => p.Id).ToList();
-        var links = await db.TrackingLinks.AsNoTracking()
-            .Where(l => ids.Contains(l.PassengerId) && l.RevokedAt == null)
-            .ToDictionaryAsync(l => l.PassengerId, ct);
+        // Debería haber como mucho uno activo por pasajero; si hubiera más, vale el más reciente.
+        var links = (await db.TrackingLinks.AsNoTracking()
+                .Where(l => ids.Contains(l.PassengerId) && l.RevokedAt == null)
+                .ToListAsync(ct))
+            .GroupBy(l => l.PassengerId)
+            .ToDictionary(g => g.Key, g => g.MaxBy(l => l.CreatedAt)!);
 
         var contacts = passengers
             .Select(p => new FamilyContactDto(

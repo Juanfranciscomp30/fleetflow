@@ -1,3 +1,4 @@
+using FleetFlow.Modules.Incidents.Contracts;
 using FleetFlow.Modules.Routes.Contracts.Tracking;
 using FleetFlow.Modules.Routes.Contracts.Trips;
 using FleetFlow.Modules.Routes.Domain;
@@ -20,6 +21,7 @@ internal sealed class FamilyTrackingService(
     DbContextOptions<RoutesDbContext> dbOptions,
     ITenantDirectory tenants,
     TrackingTokens tokens,
+    IIncidentStatusDirectory incidents,
     TimeProvider timeProvider)
 {
     public const string PublicPath = "/seguimiento/";
@@ -32,6 +34,9 @@ internal sealed class FamilyTrackingService(
 
     /// <summary>Una posición más vieja que esto no vale: sin hora estimada ni autobús ("Sin señal del autobús").</summary>
     public static readonly TimeSpan MaxPositionAge = TimeSpan.FromMinutes(2);
+
+    /// <summary>Avisos recientes de la ruta que se miran para el banner (spec 025).</summary>
+    private const int MaxNoticesChecked = 20;
 
     public async Task<ServiceResult<TrackingLinkDto>> GenerateAsync(Guid routeId, Guid passengerId, CancellationToken ct)
     {
@@ -126,12 +131,7 @@ internal sealed class FamilyTrackingService(
             }
         }
 
-        // Spec 025: último aviso de retraso de la ruta mientras su incidencia siga abierta o en curso.
-        var notice = await tenantDb.FamilyNotices.AsNoTracking()
-            .Where(n => n.RouteId == route.Id && n.Active)
-            .OrderByDescending(n => n.At)
-            .Select(n => new PublicNoticeDto(n.Message, n.DelayMinutes, n.At))
-            .FirstOrDefaultAsync(ct);
+        var notice = await LatestActiveNoticeAsync(tenantDb, tenantId, route.Id, ct);
 
         var tripStatus = trip is null ? PublicTripStatuses.NoTrip
             : trip.IsInProgress ? PublicTripStatuses.InProgress
@@ -151,6 +151,26 @@ internal sealed class FamilyTrackingService(
             events.FirstOrDefault(e => e.Kind == PassengerTripStates.Alighted)?.At,
             signalLost,
             notice);
+    }
+
+    /// <summary>
+    /// Spec 025: último aviso de retraso de la ruta cuya incidencia sigue abierta o en curso. Se miran los últimos
+    /// avisos y se pregunta a Incidents su estado actual.
+    /// </summary>
+    private async Task<PublicNoticeDto?> LatestActiveNoticeAsync(RoutesDbContext tenantDb, Guid tenantId, Guid routeId, CancellationToken ct)
+    {
+        var recent = await tenantDb.FamilyNotices.AsNoTracking()
+            .Where(n => n.RouteId == routeId)
+            .OrderByDescending(n => n.At)
+            .Take(MaxNoticesChecked)
+            .ToListAsync(ct);
+        if (recent.Count == 0)
+        {
+            return null;
+        }
+
+        var active = await incidents.ActiveAmongAsync(tenantId, recent.Select(n => n.IncidentId).Distinct().ToList(), ct);
+        return recent.Where(n => active.Contains(n.IncidentId)).Select(n => new PublicNoticeDto(n.Message, n.DelayMinutes, n.At)).FirstOrDefault();
     }
 
     /// <summary>

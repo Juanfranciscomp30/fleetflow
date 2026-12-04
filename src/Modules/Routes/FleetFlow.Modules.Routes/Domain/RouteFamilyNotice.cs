@@ -4,7 +4,8 @@ namespace FleetFlow.Modules.Routes.Domain;
 
 /// <summary>
 /// Copia en Routes del aviso de retraso a las familias de una ruta (spec 025), para el banner del enlace de seguimiento.
-/// Llega por el Outbox de Incidents; <see cref="Active"/> sigue al estado de la incidencia (Open o InProgress).
+/// Llega por el Outbox de Incidents. Si se muestra o no lo decide el estado actual de la incidencia, que se pregunta
+/// a Incidents en el momento (así no depende del orden de los eventos).
 /// </summary>
 public sealed class RouteFamilyNotice : ITenantOwned
 {
@@ -27,8 +28,6 @@ public sealed class RouteFamilyNotice : ITenantOwned
 
     public DateTimeOffset At { get; private set; }
 
-    public bool Active { get; private set; }
-
     public static RouteFamilyNotice Create(
         Guid id, Guid tenantId, Guid routeId, Guid incidentId, string message, int? delayMinutes, DateTimeOffset at) => new()
         {
@@ -39,6 +38,5 @@ public sealed class RouteFamilyNotice : ITenantOwned
             Message = message,
             DelayMinutes = delayMinutes,
             At = at,
-            Active = true,
         };
 }

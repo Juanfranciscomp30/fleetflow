@@ -66,7 +66,6 @@ public sealed class RoutesModule : IModule
         services.AddSingleton<TrackingTokens>();
         services.AddScoped<IFamilyContactDirectory, FamilyContactDirectory>();
         services.AddScoped<IIntegrationEventHandler<FamilyNoticeRequestedIntegrationEvent>, FamilyNoticeRequestedHandler>();
-        services.AddScoped<IIntegrationEventHandler<IncidentStatusChangedIntegrationEvent>, IncidentStatusChangedHandler>();
 
         // Outbox de Routes (spec 021): después de las migraciones (los hosted services arrancan en orden).
         services.AddHostedService<OutboxProcessor<RoutesDbContext>>();

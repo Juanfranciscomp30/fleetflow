@@ -78,9 +78,9 @@ Routes lo consume para el banner del enlace; Notifications obtiene los correos d
 | Orden de las respuestas | 404 (no existe o es de otra empresa) → 400 → 409 → 429 |
 | Estado de la incidencia | También 409 si está `Resolved` o `Closed`: el banner no se vería y avisar ya no tiene sentido |
 | `recipients` | Pasajeros activos de la ruta con correo de familia; un correo por pasajero (dos hermanos con el mismo correo reciben dos, cada uno con su enlace). Con 0 también es 202 y el banner sale igual |
-| Antirráfaga | Se bloquea la fila de la incidencia (`FOR UPDATE`) mientras se comprueba el último aviso: dos clics a la vez no mandan dos avisos |
-| Banner en Routes | Routes guarda una copia del aviso (`routes.route_family_notices`, Id = EventId, idempotente) y escucha `IncidentStatusChangedIntegrationEvent`: el aviso está activo solo con la incidencia `Open` o `InProgress` (si se reabre, vuelve). El enlace muestra el último aviso activo de la ruta, haya viaje o no |
-| Entrega | Al menos una vez (Outbox de Incidents): si el SMTP falla a mitad, el reintento puede repetir algún correo |
+| Antirráfaga | Se bloquea la fila de la incidencia (`FOR UPDATE`) antes de leerla: dos clics a la vez no mandan dos avisos, y un cambio de estado simultáneo ya confirmado se ve (409 si quedó resuelta) |
+| Banner en Routes | Routes guarda una copia del aviso (`routes.route_family_notices`, Id = EventId, idempotente) al consumir el evento. Si se muestra lo decide el estado **actual** de la incidencia, que Routes pregunta a Incidents en el momento (`IIncidentStatusDirectory` de `Incidents.Contracts`): así el banner no depende del orden en que lleguen los eventos y, si la incidencia se reabre, vuelve. El enlace muestra el último aviso activo de la ruta, haya viaje o no |
+| Entrega | Al menos una vez (Outbox de Incidents). Un fallo con una familia se registra en el log y no hace fallar el mensaje (si no, el reintento repetiría el correo a las demás); solo si fallan todas (SMTP caído) se reintenta entero |
 | Pantalla | El formulario (mensaje y minutos) sale en el detalle solo para retrasos o averías con ruta, abiertas o en curso, y para quien puede cambiar estados (el conductor no). Tras enviar, "Avisadas N familias" en el propio detalle |
 | Tests | Los de backend están en `Routes.IntegrationTests` porque allí ya están el SMTP falso y la página pública de la spec 021 |
 

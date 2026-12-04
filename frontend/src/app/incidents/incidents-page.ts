@@ -205,6 +205,7 @@ export class IncidentsPage implements OnInit, OnDestroy {
     }
 
     const { message, delayMinutes } = this.notice.getRawValue();
+    this.noticeSent.set(null);
     this.noticeError.set(null);
     this.service
       .sendFamilyNotice(current.id, { message: message.trim(), delayMinutes: delayMinutes ?? null })

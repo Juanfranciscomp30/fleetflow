@@ -12,7 +12,7 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace FleetFlow.Modules.Routes.Infrastructure.Persistence.Migrations
 {
     [DbContext(typeof(RoutesDbContext))]
-    [Migration("20261204170617_RouteFamilyNotices")]
+    [Migration("20261204214726_RouteFamilyNotices")]
     partial class RouteFamilyNotices
     {
         /// <inheritdoc />
@@ -144,9 +144,6 @@ namespace FleetFlow.Modules.Routes.Infrastructure.Persistence.Migrations
                 {
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid");
-
-                    b.Property<bool>("Active")
-                        .HasColumnType("boolean");
 
                     b.Property<DateTimeOffset>("At")
                         .HasColumnType("timestamp with time zone");
