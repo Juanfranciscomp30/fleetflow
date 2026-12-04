@@ -1,6 +1,6 @@
 # Spec 022 · Caducidades de vehículos y conductores
 
-- **Estado:** Implementada (PR #N)
+- **Estado:** Implementada (PR #32)
 - **Módulo:** Fleet, Notifications, Frontend
 - **Rama:** feature/fleet-caducidades
 - **Tests:** `tests/Modules/FleetFlow.Modules.Fleet.IntegrationTests/ComplianceDocumentsEndpointsTests.cs` (CA-1 a CA-7), `frontend/src/app/fleet/documents/vehicle-documents.spec.ts`, `frontend/src/app/fleet/vehicles/vehicles-page.documents.spec.ts` y `frontend/src/app/home/home-page.documents.spec.ts` (CA-8)
