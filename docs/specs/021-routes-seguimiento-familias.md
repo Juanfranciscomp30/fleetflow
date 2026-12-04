@@ -1,6 +1,6 @@
 # Spec 021 · Enlace de seguimiento para familias
 
-- **Estado:** Implementada (PR pendiente)
+- **Estado:** Implementada (PR #29)
 - **Módulo:** Routes, Notifications, Frontend
 - **Rama:** feature/routes-seguimiento-familias
 - **Tests:** `tests/Modules/FleetFlow.Modules.Routes.IntegrationTests/FamilyTrackingTests.cs`, `frontend/src/app/routes/family-tracking/family-tracking-page.spec.ts` y `route-editor-page.spec.ts` (CA12_spec021)
