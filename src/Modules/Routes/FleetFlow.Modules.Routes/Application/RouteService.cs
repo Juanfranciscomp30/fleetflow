@@ -133,7 +133,7 @@ internal sealed class RouteService(
             var needed = await db.Passengers.CountAsync(p => p.RouteId == id && p.NeedsWheelchairSpace, ct);
             if (needed > 0)
             {
-                var spaces = await vehicleDirectory.GetWheelchairSpacesAsync([vehicleId], ct);
+                var spaces = await vehicleDirectory.GetWheelchairSpacesAsync(new[] { vehicleId }, ct);
                 var available = spaces.GetValueOrDefault(vehicleId);
                 if (available < needed)
                 {
@@ -224,7 +224,7 @@ internal sealed class RouteService(
 
     private async Task<RouteDto> ToDtoAsync(Route route, CancellationToken ct)
     {
-        var warnings = await AccessibilityWarningsAsync([(route.Id, route.VehicleId)], ct);
+        var warnings = await AccessibilityWarningsAsync(new[] { (route.Id, route.VehicleId) }, ct);
         return route.ToDto(warnings.Contains(route.Id));
     }
 
