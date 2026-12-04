@@ -1,6 +1,6 @@
 # Spec 024 · Presupuestos de servicios discrecionales
 
-- **Estado:** Aprobada (04/12/2026)
+- **Estado:** Implementada (PR #30)
 - **Módulo:** Billing, Notifications, Frontend
 - **Rama:** feature/billing-presupuestos
 - **Tests:** `tests/Modules/FleetFlow.Modules.Billing.IntegrationTests/QuotesEndpointsTests.cs` (CA-1 a CA-8), `tests/Modules/FleetFlow.Modules.Billing.UnitTests/QuoteCalculatorTests.cs` (importes) y `frontend/src/app/billing/quotes/*.spec.ts` + `frontend/src/app/billing/billing-section.spec.ts` (CA-9)
