@@ -43,3 +43,32 @@ export interface DocumentFilter {
   status?: ComplianceStatus;
   vehicleId?: string;
 }
+
+/** Color del chip del semáforo: rojo, ámbar o verde. */
+export const STATUS_TONES: Record<ComplianceStatus, 'danger' | 'warning' | 'success'> = {
+  Expired: 'danger',
+  Expiring: 'warning',
+  Ok: 'success',
+};
+
+/** Texto del chip: "Caducado", "Caduca hoy", "Caduca mañana", "Caduca en N días" o "Al día". */
+export function statusText(document: Pick<ComplianceDocument, 'status' | 'daysLeft'>): string {
+  switch (document.status) {
+    case 'Expired':
+      return 'Caducado';
+    case 'Ok':
+      return 'Al día';
+    default:
+      return document.daysLeft === 0
+        ? 'Caduca hoy'
+        : document.daysLeft === 1
+          ? 'Caduca mañana'
+          : `Caduca en ${document.daysLeft} días`;
+  }
+}
+
+/** "2026-12-12" → "12/12/2026", sin pasar por Date (evita desfases de zona horaria). */
+export function formatDay(isoDate: string): string {
+  const [year, month, day] = isoDate.split('-');
+  return `${day}/${month}/${year}`;
+}

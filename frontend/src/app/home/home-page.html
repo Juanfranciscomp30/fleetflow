@@ -47,6 +47,11 @@
         <span class="stat-sub">{{ plural(list.length, 'factura', 'facturas') }}</span>
       }
     </a>
+    <a class="card stat" data-tone="warning" routerLink="/flota">
+      <span class="stat-icon"><app-icon name="shield" /></span>
+      <span class="stat-value">{{ show(documents(), toRenew()) }}</span>
+      <span class="stat-label">Documentos por renovar</span>
+    </a>
   </div>
 
   <div class="panels">
