@@ -1,9 +1,9 @@
 # Spec 022 · Caducidades de vehículos y conductores
 
-- **Estado:** Aprobada (04/12/2026) · en implementación: CRUD en PR #32; aviso diario y frontend en PR aparte
+- **Estado:** Aprobada (04/12/2026) · en implementación: CRUD en PR #34; aviso diario y frontend en PR aparte
 - **Módulo:** Fleet, Notifications, Frontend
 - **Rama:** feature/fleet-caducidades
-- **Tests:** `tests/Modules/FleetFlow.Modules.Fleet.IntegrationTests/ComplianceDocumentsEndpointsTests.cs` (CA-1 a CA-5, CA-7), `.../ComplianceRemindersTests.cs` (CA-6), `frontend/src/app/fleet/documents/vehicle-documents.spec.ts`, `frontend/src/app/fleet/vehicles/vehicles-page.documents.spec.ts` y `frontend/src/app/home/home-page.documents.spec.ts` (CA-8)
+- **Tests:** `tests/Modules/FleetFlow.Modules.Fleet.IntegrationTests/ComplianceDocumentsEndpointsTests.cs` (CA-1 a CA-5, CA-7), CA-6 y CA-8 pendientes (sus tests llegan con sus PR)
 
 ## Contexto
 
@@ -83,7 +83,8 @@ Tomadas sin esperar a Juanfran (de viaje); todas revisables.
 | Caduca hoy | `Expiring` con `daysLeft = 0` | El documento vale hasta el final del día de caducidad |
 | Edición | El PUT recibe el mismo cuerpo que el alta y vuelve a validar titular y duplicado | Renovar = cambiar la fecha; corregir un tipo o titular mal puesto también se permite |
 | Titular | El vehículo debe ser activo de la empresa; el conductor, un usuario con rol `Driver` de la empresa. Si no, 400 en `VehicleId` / `DriverUserId` | Aislamiento (CA-7) sin revelar si existe en otra empresa |
-| Vehículo dado de baja | Sus documentos dejan de verse, de editarse y de avisar | Un autocar dado de baja no sale |
+| Vehículo dado de baja | Sus documentos se dan de baja con él (y, por si acaso, los de un vehículo inactivo no se ven ni se editan) | Un autocar dado de baja no sale |
+| Conductor que cambia de rol | Su documento se puede seguir renovando o dar de baja; para asignar uno nuevo, el usuario debe ser `Driver` | No dejar documentos bloqueados |
 | Usuarios de otra empresa | Nuevo contrato `ITenantUserDirectory` en `Tenants.Contracts` (buscar usuario de la empresa actual y listar por rol de una empresa dada, abriendo un scope con esa empresa) y `ITenantDirectory.ListIdsAsync` para recorrer empresas | Fleet y Notifications solo pueden usar el `.Contracts` de Tenants; nunca `IgnoreQueryFilters` |
 | Aviso diario | Job `fleet:compliance-reminders` (`0 7 * * *`, Europe/Madrid) → un evento `ComplianceDocumentsExpiringIntegrationEvent` por empresa en el Outbox de Fleet → Notifications envía un correo a cada Admin | Comunicación asíncrona entre módulos por Outbox (CLAUDE.md) |
 | Idempotencia del aviso | El Id del evento se deriva de empresa + día: si Hangfire repite el job, el Outbox rechaza el duplicado | Nunca dos correos del mismo día |

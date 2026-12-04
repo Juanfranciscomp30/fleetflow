@@ -15,7 +15,7 @@ internal static class ComplianceDocumentValidator
 
         if (request.Type is not { } type || !Enum.IsDefined(type))
         {
-            errors[nameof(request.Type)] = ["El tipo de documento es obligatorio."];
+            errors[nameof(request.Type)] = ["El tipo de documento es obligatorio y debe ser uno de los admitidos."];
         }
         else if (ComplianceRules.IsVehicleType(type))
         {

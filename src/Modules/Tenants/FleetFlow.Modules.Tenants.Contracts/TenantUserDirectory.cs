@@ -13,5 +13,6 @@ public interface ITenantUserDirectory
     /// Usuarios de la empresa indicada con el rol dado. Para procesos sin petición HTTP (jobs, Outbox),
     /// que reciben la empresa de un evento de integración y nunca del cliente.
     /// </summary>
+    /// <remarks>Dentro de una petición autenticada solo admite la empresa del propio usuario; con otra, lanza InvalidOperationException.</remarks>
     Task<IReadOnlyList<TenantUserInfo>> ListByRoleAsync(Guid tenantId, string role, CancellationToken ct);
 }

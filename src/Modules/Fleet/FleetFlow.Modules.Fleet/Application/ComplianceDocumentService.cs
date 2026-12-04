@@ -81,7 +81,7 @@ internal sealed class ComplianceDocumentService(
             return ComplianceDocumentResult.NotFound;
         }
 
-        if (await ValidateAsync(request, ct) is { Count: > 0 } errors)
+        if (await ValidateAsync(request, ct, unchangedDriver: document.DriverUserId) is { Count: > 0 } errors)
         {
             return ComplianceDocumentResult.Invalid(errors);
         }
@@ -108,8 +108,12 @@ internal sealed class ComplianceDocumentService(
         return ComplianceDocumentResult.Ok(document.ToDto(null, FleetClock.Today(timeProvider)));
     }
 
-    /// <summary>Forma de la petición y, si es correcta, que el vehículo o el conductor sean de la empresa.</summary>
-    private async Task<Dictionary<string, string[]>> ValidateAsync(SaveComplianceDocumentRequest request, CancellationToken ct)
+    /// <summary>
+    /// Forma de la petición y, si es correcta, que el vehículo o el conductor sean de la empresa. Al renovar un documento
+    /// sin cambiar de conductor (<paramref name="unchangedDriver"/>) no se vuelve a exigir que siga siendo conductor:
+    /// si cambió de rol, su documento se puede seguir renovando o dar de baja.
+    /// </summary>
+    private async Task<Dictionary<string, string[]>> ValidateAsync(SaveComplianceDocumentRequest request, CancellationToken ct, Guid? unchangedDriver = null)
     {
         var errors = ComplianceDocumentValidator.Validate(request);
         if (errors.Count > 0)
@@ -123,6 +127,7 @@ internal sealed class ComplianceDocumentService(
         }
 
         if (request.DriverUserId is { } driverId
+            && driverId != unchangedDriver
             && await users.FindInCurrentTenantAsync(driverId, ct) is not { Role: Roles.Driver })
         {
             errors[nameof(request.DriverUserId)] = ["El conductor no existe en tu empresa."];

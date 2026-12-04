@@ -22,7 +22,9 @@ internal static class ComplianceDocumentEndpoints
             ComplianceStatus? filter = null;
             if (status is not null)
             {
-                if (!Enum.TryParse<ComplianceStatus>(status, ignoreCase: true, out var parsed) || !Enum.IsDefined(parsed) || int.TryParse(status, out _))
+                // Solo nombres exactos (sin distinguir mayúsculas): Enum.TryParse aceptaría "1" o "Expired,Ok".
+                var name = Enum.GetNames<ComplianceStatus>().FirstOrDefault(n => string.Equals(n, status, StringComparison.OrdinalIgnoreCase));
+                if (name is null)
                 {
                     return TypedResults.ValidationProblem(new Dictionary<string, string[]>
                     {
@@ -30,7 +32,7 @@ internal static class ComplianceDocumentEndpoints
                     });
                 }
 
-                filter = parsed;
+                filter = Enum.Parse<ComplianceStatus>(name);
             }
 
             return TypedResults.Ok(await service.ListAsync(filter, vehicleId, ct));
