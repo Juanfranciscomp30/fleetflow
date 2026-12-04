@@ -127,6 +127,12 @@ internal sealed class RouteService(
             return RouteResult.Invalid(errors);
         }
 
+        // Una versión atrasada es un conflicto de edición, no de plazas: se responde eso primero.
+        if (request.Version is { } clientVersion && clientVersion != route.Version)
+        {
+            return RouteResult.ConcurrentUpdate;
+        }
+
         // Spec 026: solo se comprueba al cambiar de vehículo; con el mismo, cambiar el conductor no se bloquea.
         if (request.VehicleId is { } vehicleId && vehicleId != route.VehicleId)
         {

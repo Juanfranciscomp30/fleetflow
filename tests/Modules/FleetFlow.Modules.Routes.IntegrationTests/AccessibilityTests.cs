@@ -37,6 +37,22 @@ public sealed class AccessibilityTests(RoutesApiFactory factory)
     }
 
     [Fact]
+    public async Task CA2_editar_un_pasajero_sin_indicar_la_silla_la_conserva()
+    {
+        var office = factory.CreateClientFor(_tenantA);
+        var route = await CreateRouteAsync(office, "Colegio – tarde");
+        var created = await office.PostAsJsonAsync(PassengersUrl(route.Id),
+            new SavePassengerRequest("Lucía Pérez", route.Stops[0].Id, NeedsWheelchairSpace: true));
+        var lucia = (await created.Content.ReadFromJsonAsync<PassengerDto>())!;
+
+        var edit = await office.PutAsJsonAsync($"{PassengersUrl(route.Id)}/{lucia.Id}",
+            new { fullName = "Lucía Pérez", stopId = route.Stops[1].Id });
+
+        Assert.Equal(HttpStatusCode.OK, edit.StatusCode);
+        Assert.True((await edit.Content.ReadFromJsonAsync<PassengerDto>())!.NeedsWheelchairSpace);
+    }
+
+    [Fact]
     public async Task CA3_asignar_un_autocar_con_menos_plazas_de_silla_de_las_necesarias_devuelve_409_y_no_cambia_nada()
     {
         var office = factory.CreateClientFor(_tenantA);

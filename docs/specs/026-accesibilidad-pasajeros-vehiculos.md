@@ -89,6 +89,8 @@ especiales, informes para la administración.
 - **El 409 solo se comprueba al cambiar de vehículo**: reasignar el mismo (p. ej. para cambiar solo el conductor) no se bloquea
   aunque la ruta esté avisada; así no se impide tocar una ruta que ya quedó sin plaza tras un alta (CA-5).
 - La asignación bloquea la fila de la ruta (como la edición) para que nadie apunte a otro pasajero en silla entre la comprobación y el guardado.
+- `needsWheelchairSpace` es opcional en el PUT de pasajero: si no llega, se conserva el valor actual (un cliente que solo cambia la parada no borra la marca). En el alta, si no llega, es `false`.
+- Si la asignación llega con una `version` atrasada, se responde primero el 409 de edición simultánea, no el de plazas; y en pantalla el 409 "Sin plaza adaptada" no ofrece "Recargar".
 - Mensaje con singular/plural: "1 plaza adaptada", "0 plazas adaptadas".
 - Frontend: el formulario solo envía `wheelchairSpaces` si es mayor que 0 y `needsWheelchairSpace` si es `true` (la API asume
   0/false), columna "Accesible" en Flota, casilla "Necesita plaza de silla de ruedas" al apuntar, chip ámbar también en la
