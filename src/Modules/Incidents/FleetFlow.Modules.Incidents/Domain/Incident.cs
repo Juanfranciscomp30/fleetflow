@@ -57,9 +57,14 @@ public sealed class Incident : ITenantOwned
     public IReadOnlyList<IncidentStatusChange> History => _history;
 
     public static Incident Report(
-        Guid tenantId, IncidentType type, string title, string? description, Guid? vehicleId, Guid? routeId, string reportedBy, DateTimeOffset now) => new()
+        Guid tenantId, IncidentType type, string title, string? description, Guid? vehicleId, Guid? routeId, string reportedBy, DateTimeOffset now) =>
+        Report(Guid.CreateVersion7(now), tenantId, type, title, description, vehicleId, routeId, reportedBy, now);
+
+    /// <summary>Con un Id dado: las incidencias que nacen de un evento usan el Id del evento, así no se crean dos veces.</summary>
+    public static Incident Report(
+        Guid id, Guid tenantId, IncidentType type, string title, string? description, Guid? vehicleId, Guid? routeId, string reportedBy, DateTimeOffset now) => new()
     {
-        Id = Guid.CreateVersion7(now),
+        Id = id,
         TenantId = tenantId,
         Type = type,
         Title = title.Trim(),
