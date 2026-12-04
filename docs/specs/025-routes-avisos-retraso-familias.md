@@ -3,7 +3,7 @@
 - **Estado:** Aprobada (04/12/2026)
 - **Módulo:** Routes, Incidents, Notifications, Frontend
 - **Rama:** feature/routes-avisos-retraso
-- **Tests:** por definir al aprobarla
+- **Tests:** `tests/Modules/FleetFlow.Modules.Routes.IntegrationTests/FamilyNoticeTests.cs` (CA-1 a CA-7), `frontend/src/app/routes/family-tracking/family-tracking-page.notice.spec.ts` (CA-5) y `frontend/src/app/incidents/incidents-page.family-notice.spec.ts` (CA-8)
 - **Depende de:** spec 021 (enlace y correo de la familia)
 
 ## Contexto
@@ -68,6 +68,21 @@ Routes lo consume para el banner del enlace; Notifications obtiene los correos d
 
 **CA-8. Pantalla**
 - Dada una incidencia de retraso o avería con ruta, entonces su detalle tiene el botón "Avisar a las familias", con el mensaje y los minutos, y tras enviarlo un aviso dice "Avisadas N familias"
+
+## Decisiones de implementación (04/12/2026, sin esperar a Juanfran; revisables)
+
+| Tema | Decisión |
+|---|---|
+| Enlace en el correo | En BD solo está el hash del token (spec 021), así que no se puede leer. Los enlaces nuevos usan como token `HMAC-SHA256(secreto, Id del enlace)` en base64url (43 caracteres, igual que antes): la BD sigue guardando solo el hash y sin el secreto no se puede rehacer, pero el servidor sí puede para el correo. Secreto: `Routes:TrackingLinks:Secret` o, si falta, `Jwt:SigningKey`. Los enlaces generados antes de esta spec siguen valiendo, pero su correo dice "usa el enlace que te dio la empresa" (basta regenerarlo para que vaya en el correo) |
+| URL del enlace | `Notifications:PublicBaseUrl`; si falta, `RENDER_EXTERNAL_URL` (la pone Render); si no, `http://localhost:8080` |
+| Orden de las respuestas | 404 (no existe o es de otra empresa) → 400 → 409 → 429 |
+| Estado de la incidencia | También 409 si está `Resolved` o `Closed`: el banner no se vería y avisar ya no tiene sentido |
+| `recipients` | Pasajeros activos de la ruta con correo de familia; un correo por pasajero (dos hermanos con el mismo correo reciben dos, cada uno con su enlace). Con 0 también es 202 y el banner sale igual |
+| Antirráfaga | Se bloquea la fila de la incidencia (`FOR UPDATE`) mientras se comprueba el último aviso: dos clics a la vez no mandan dos avisos |
+| Banner en Routes | Routes guarda una copia del aviso (`routes.route_family_notices`, Id = EventId, idempotente) y escucha `IncidentStatusChangedIntegrationEvent`: el aviso está activo solo con la incidencia `Open` o `InProgress` (si se reabre, vuelve). El enlace muestra el último aviso activo de la ruta, haya viaje o no |
+| Entrega | Al menos una vez (Outbox de Incidents): si el SMTP falla a mitad, el reintento puede repetir algún correo |
+| Pantalla | El formulario (mensaje y minutos) sale en el detalle solo para retrasos o averías con ruta, abiertas o en curso, y para quien puede cambiar estados (el conductor no). Tras enviar, "Avisadas N familias" en el propio detalle |
+| Tests | Los de backend están en `Routes.IntegrationTests` porque allí ya están el SMTP falso y la página pública de la spec 021 |
 
 ## Fuera de alcance
 
