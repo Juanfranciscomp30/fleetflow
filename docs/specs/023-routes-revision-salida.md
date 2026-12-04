@@ -92,13 +92,13 @@ Lista personalizable por empresa, fotos del fallo, firma del conductor, revisió
   ruta asignada ahora); al resto, 404.
 - **Persistencia**: `routes.trip_inspections` con clave `TripId` (una revisión por viaje, borrado en cascada con el viaje) y los
   puntos en la columna jsonb `Items`; query filter por `TenantId`.
-- **Outbox de Routes**: `modelBuilder.AddOutbox()` y `OutboxProcessor<RoutesDbContext>` del SharedKernel (mismo patrón que Billing
-  y que la spec 021). El evento se guarda en la misma transacción que el viaje.
+- **Outbox de Routes**: se reutiliza el que añadió la spec 021 (`AddOutbox()` + `OutboxProcessor<RoutesDbContext>`). El evento se
+  guarda en la misma transacción que el viaje. Migración `TripInspections`, después de `FamilyTracking`.
 - **Evento**: `TripInspectionFailedIntegrationEvent` lleva además `DriverId` (quién hizo la revisión), para que la incidencia salga
   como reportada por el conductor y él también la vea en su lista. `FailedItems` lleva clave, texto y nota.
 - **Incidencia (Incidents)**: título "Revisión de salida: Neumáticos, Frenos…" (recortado a 120) y en la descripción una línea por
   fallo "Neumáticos: rueda trasera baja". El consumidor es idempotente: la incidencia toma el `EventId` como Id, así que una
-  segunda entrega no la duplica. También publica `IncidentReportedIntegrationEvent` como un reporte manual.
+  segunda entrega choca con la clave primaria y se ignora (sin `IgnoreQueryFilters`). También publica `IncidentReportedIntegrationEvent` como un reporte manual.
 - **Pantalla Mi ruta**: los 8 puntos están copiados en el frontend (`INSPECTION_ITEMS`) para no depender de otra petición antes de
   salir; deben coincidir con `GET /api/routes/inspection-items`. "Confirmar y salir" se desactiva mientras un fallo no tenga nota.
 
