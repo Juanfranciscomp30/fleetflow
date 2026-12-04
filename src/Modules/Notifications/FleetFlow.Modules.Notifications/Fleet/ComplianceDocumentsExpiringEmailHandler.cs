@@ -9,7 +9,7 @@ using FleetFlow.SharedKernel.Messaging;
 namespace FleetFlow.Modules.Notifications.Fleet;
 
 /// <summary>
-/// Aviso diario de caducidades (spec 022, CA-6): un único correo para cada Admin de la empresa con todos los
+/// Aviso diario de caducidades (spec 022, CA-6): un único correo, con los Admin de la empresa en copia oculta, con todos los
 /// documentos que caducan dentro de 30, 7 o 0 días. Llega por el Outbox de Fleet; los Admin y los nombres de
 /// los conductores se piden a Tenants por su contrato <see cref="ITenantUserDirectory"/>.
 /// </summary>
@@ -48,10 +48,9 @@ internal sealed class ComplianceDocumentsExpiringEmailHandler(ITenantUserDirecto
             ? "FleetFlow: 1 documento por renovar"
             : $"FleetFlow: {integrationEvent.Documents.Count} documentos por renovar";
 
-        foreach (var admin in admins)
-        {
-            await sender.SendAsync(new EmailMessage(admin.Email, subject, $"Hola, {admin.FullName}:\n\n{body}", []), ct);
-        }
+        // Un solo envío con todos los Admin en copia oculta: si el SMTP falla y el Outbox reintenta, nadie lo recibe
+        // dos veces (con un envío por Admin, los que ya lo tenían lo recibirían de nuevo), y no ven los correos de los demás.
+        await sender.SendAsync(new EmailMessage(null, subject, $"Hola:\n\n{body}", [], admins.Select(a => a.Email).ToList()), ct);
     }
 
     private static string BuildBody(ComplianceDocumentsExpiringIntegrationEvent integrationEvent, Dictionary<Guid, string> drivers)
@@ -74,7 +73,7 @@ internal sealed class ComplianceDocumentsExpiringEmailHandler(ITenantUserDirecto
                 var days => $"caduca en {days} días",
             };
 
-            text.AppendLine(CultureInfo.InvariantCulture, $"- {TypeNames[document.Type]}{reference} del {holder}: {when}, el {document.ExpiresOn.ToString("dd/MM/yyyy", Spanish)}.");
+            text.AppendLine(CultureInfo.InvariantCulture, $"- {TypeNames.GetValueOrDefault(document.Type, document.Type.ToString())}{reference} del {holder}: {when}, el {document.ExpiresOn.ToString("dd/MM/yyyy", Spanish)}.");
         }
 
         text.AppendLine();

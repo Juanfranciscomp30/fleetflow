@@ -6,6 +6,7 @@ using FleetFlow.Modules.Fleet.Domain;
 using FleetFlow.Modules.Fleet.Infrastructure.Persistence;
 using FleetFlow.Modules.Tenants.Contracts;
 using FleetFlow.SharedKernel.Messaging;
+using Hangfire;
 
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -28,6 +29,11 @@ internal sealed class ComplianceReminderJob(
     public const string RecurringJobId = "fleet:compliance-reminders";
     public const string Cron = "0 7 * * *";
 
+    /// <remarks>
+    /// Pocos reintentos (Hangfire espera segundos o pocos minutos entre ellos): así un reintento nunca cruza la medianoche
+    /// y calcula "hoy" con el día siguiente.
+    /// </remarks>
+    [AutomaticRetry(Attempts = 3)]
     public async Task RunAsync(CancellationToken cancellationToken)
     {
         var today = FleetClock.Today(timeProvider);
@@ -103,7 +109,19 @@ internal sealed class ComplianceReminderJob(
         }
         catch (DbUpdateException ex) when (ex.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation })
         {
-            logger.LogInformation("El aviso de caducidades del {Date} de la empresa {TenantId} ya estaba publicado", today, tenantId);
+            // Ya estaba publicado. Si no se llegó a entregar (agotó sus intentos, p. ej. SMTP caído), se rearma
+            // para que el Outbox lo vuelva a intentar: relanzar el job sirve para recuperar el aviso del día.
+            var rearmed = await db.OutboxMessages
+                .Where(m => m.Id == integrationEvent.EventId && m.ProcessedAt == null && m.Attempts >= OutboxMessage.MaxAttempts)
+                .ExecuteUpdateAsync(set => set.SetProperty(m => m.Attempts, 0).SetProperty(m => m.Error, (string?)null), ct);
+            if (rearmed > 0)
+            {
+                logger.LogWarning("El aviso de caducidades del {Date} de la empresa {TenantId} no se había entregado: se reintenta", today, tenantId);
+            }
+            else
+            {
+                logger.LogInformation("El aviso de caducidades del {Date} de la empresa {TenantId} ya estaba publicado", today, tenantId);
+            }
         }
     }
 
