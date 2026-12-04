@@ -23,6 +23,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\..\src\FleetFlow.Api\FleetFlow.Api.csproj" />
     <ProjectReference Include="..\..\..\src\Modules\Routes\FleetFlow.Modules.Routes.Contracts\FleetFlow.Modules.Routes.Contracts.csproj" />
+    <ProjectReference Include="..\..\..\src\Modules\Incidents\FleetFlow.Modules.Incidents.Contracts\FleetFlow.Modules.Incidents.Contracts.csproj" />
   </ItemGroup>
 
 </Project>

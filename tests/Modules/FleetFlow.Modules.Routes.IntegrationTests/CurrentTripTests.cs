@@ -25,7 +25,7 @@ public sealed class CurrentTripTests(RoutesApiFactory factory)
 
         Assert.Equal(HttpStatusCode.NotFound, (await driver.GetAsync(Url(route.Id))).StatusCode);
 
-        var started = await (await driver.PostAsync($"/api/routes/{route.Id}/trips", null)).Content.ReadFromJsonAsync<TripDto>();
+        var started = await (await DriverStartAsync(driver, route.Id)).Content.ReadFromJsonAsync<TripDto>();
         var current = await driver.GetFromJsonAsync<TripDto>(Url(route.Id));
 
         Assert.Equal((started!.Id, TripStatuses.InProgress), (current!.Id, current.Status));
