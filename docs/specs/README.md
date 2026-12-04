@@ -25,7 +25,7 @@ Copia `_plantilla.md` como `NNN-nombre.md`.
 | 019 | [Página de inicio tras el login](019-inicio-tras-login.md) | Frontend | Implementada |
 | 020 | [App móvil instalable (PWA) y GPS del móvil](020-pwa-app-movil.md) | Frontend, Routes | Implementada |
 | 021 | [Enlace de seguimiento para familias](021-routes-seguimiento-familias.md) | Routes, Notifications | Aprobada |
-| 022 | [Caducidades de vehículos y conductores](022-fleet-caducidades.md) | Fleet, Notifications | Aprobada |
+| 022 | [Caducidades de vehículos y conductores](022-fleet-caducidades.md) | Fleet, Notifications | Implementada |
 | 023 | [Revisión de salida del conductor](023-routes-revision-salida.md) | Routes, Incidents | Aprobada |
 | 024 | [Presupuestos de servicios discrecionales](024-billing-presupuestos.md) | Billing | Aprobada |
 | 025 | [Aviso de retraso a las familias de la ruta](025-routes-avisos-retraso-familias.md) | Routes, Incidents, Notifications | Aprobada |

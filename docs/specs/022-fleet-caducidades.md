@@ -1,9 +1,9 @@
 # Spec 022 · Caducidades de vehículos y conductores
 
-- **Estado:** Aprobada (04/12/2026) · en implementación: CRUD en PR #34, aviso diario en PR #36; frontend en PR aparte
+- **Estado:** Implementada (PR #34, #36 y #37)
 - **Módulo:** Fleet, Notifications, Frontend
 - **Rama:** feature/fleet-caducidades
-- **Tests:** `tests/Modules/FleetFlow.Modules.Fleet.IntegrationTests/ComplianceDocumentsEndpointsTests.cs` (CA-1 a CA-5, CA-7), `tests/Modules/FleetFlow.Modules.Fleet.IntegrationTests/ComplianceRemindersTests.cs` (CA-6); CA-8 pendiente (frontend)
+- **Tests:** `tests/Modules/FleetFlow.Modules.Fleet.IntegrationTests/ComplianceDocumentsEndpointsTests.cs` (CA-1 a CA-5, CA-7), `tests/Modules/FleetFlow.Modules.Fleet.IntegrationTests/ComplianceRemindersTests.cs` (CA-6), `frontend/src/app/fleet/documents/vehicle-documents.spec.ts`, `frontend/src/app/fleet/vehicles/vehicles-page.documents.spec.ts` y `frontend/src/app/home/home-page.documents.spec.ts` (CA-8)
 
 ## Contexto
 
@@ -93,6 +93,7 @@ Tomadas sin esperar a Juanfran (de viaje); todas revisables.
 | Entrega | Tres PR: CRUD (CA-1 a CA-5 y CA-7), aviso diario (CA-6) y frontend (CA-8) | Ninguna PR pasa de 1.500 líneas cambiadas (regla de revisión) |
 | Unicidad | Dos índices únicos parciales (vehículo y conductor) sobre documentos activos + `CHECK` de un solo titular | La base de datos garantiza la regla aunque haya dos altas a la vez |
 | Frontend | En Flota, cada fila tiene el botón "Documentos", que abre la ficha del vehículo con sus chips (rojo "Caducado", ámbar "Caduca en N días"/"Caduca hoy", verde "Al día"), alta, renovación y baja. El panel de inicio suma el indicador "Documentos por renovar", que enlaza a Flota | CA-8. Los tests de la spec 017 se actualizaron para contar el quinto indicador |
+| Indicador del panel | Cuenta todos los documentos `Expired` + `Expiring` de la empresa, también los de conductores, como dice CA-8; enlaza a Flota | Mientras no haya pantalla de conductores, sus documentos se gestionan por API |
 | Pantallas de conductores | Sin pantalla en esta entrega: la API (`POST` con `DriverUserId`, `GET /mine`) ya está lista | Los CA solo piden la ficha del vehículo y el panel; se propone una spec aparte |
 
 ## Fuera de alcance
