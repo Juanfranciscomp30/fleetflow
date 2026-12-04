@@ -45,7 +45,16 @@ const MENU: MenuLink[] = [
 
 /** Estructura de la app (spec 014): barra lateral + cabecera con sesión; pantalla completa sin ella. */
 @Component({
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, Icon, ToastHost, OfflineBanner, InstallButton, IosInstallHelp],
+  imports: [
+    RouterOutlet,
+    RouterLink,
+    RouterLinkActive,
+    Icon,
+    ToastHost,
+    OfflineBanner,
+    InstallButton,
+    IosInstallHelp,
+  ],
   selector: 'app-root',
   styleUrl: './app.scss',
   templateUrl: './app.html',
@@ -74,6 +83,11 @@ export class App {
       map(() => this.router.url),
     ),
     { initialValue: this.router.url },
+  );
+
+  /** Página pública de la familia (spec 021): nunca lleva menú, aunque haya sesión en el navegador. */
+  protected readonly shellUser = computed(() =>
+    this.url().startsWith('/seguimiento/') ? null : this.user(),
   );
 
   protected readonly roleLabel = computed(() => {

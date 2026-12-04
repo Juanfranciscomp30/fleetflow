@@ -1,9 +1,10 @@
+using System.Threading.RateLimiting;
 using FleetFlow.Modules.Routes.Api;
 using FleetFlow.Modules.Routes.Application;
 using FleetFlow.Modules.Routes.Contracts.Tracking;
-using FleetFlow.Modules.Routes.Infrastructure.Tracking;
 using FleetFlow.Modules.Routes.Infrastructure;
 using FleetFlow.Modules.Routes.Infrastructure.Persistence;
+using FleetFlow.Modules.Routes.Infrastructure.Tracking;
 using FleetFlow.Modules.Tenants.Contracts;
 using FleetFlow.SharedKernel.Messaging;
 using FleetFlow.SharedKernel.Modules;
@@ -16,7 +17,6 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Npgsql;
-using System.Threading.RateLimiting;
 
 namespace FleetFlow.Modules.Routes;
 

@@ -1,6 +1,6 @@
 using FleetFlow.Modules.Notifications.Email;
-using FleetFlow.Modules.Routes.Contracts.Trips;
 using FleetFlow.Modules.Routes.Contracts.Tracking;
+using FleetFlow.Modules.Routes.Contracts.Trips;
 using FleetFlow.SharedKernel.Messaging;
 
 namespace FleetFlow.Modules.Notifications.Routes;

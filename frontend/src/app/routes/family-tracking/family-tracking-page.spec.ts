@@ -23,7 +23,11 @@ describe('FamilyTrackingPage (spec 021, CA-3 a CA-7 y CA-12)', () => {
   };
 
   let get: ReturnType<typeof vi.fn>;
-  let map: { init: ReturnType<typeof vi.fn>; setBus: ReturnType<typeof vi.fn>; destroy: ReturnType<typeof vi.fn> };
+  let map: {
+    init: ReturnType<typeof vi.fn>;
+    setBus: ReturnType<typeof vi.fn>;
+    destroy: ReturnType<typeof vi.fn>;
+  };
   let fixture: ComponentFixture<FamilyTrackingPage>;
   let page: HTMLElement;
 
@@ -34,10 +38,15 @@ describe('FamilyTrackingPage (spec 021, CA-3 a CA-7 y CA-12)', () => {
       imports: [FamilyTrackingPage],
       providers: [
         { provide: FamilyTrackingService, useValue: { get } },
-        { provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap({ token: 'tok' }) } } },
+        {
+          provide: ActivatedRoute,
+          useValue: { snapshot: { paramMap: convertToParamMap({ token: 'tok' }) } },
+        },
       ],
     });
-    TestBed.overrideComponent(FamilyTrackingPage, { set: { providers: [{ provide: FamilyMap, useValue: map }] } });
+    TestBed.overrideComponent(FamilyTrackingPage, {
+      set: { providers: [{ provide: FamilyMap, useValue: map }] },
+    });
     fixture = TestBed.createComponent(FamilyTrackingPage);
     page = fixture.nativeElement as HTMLElement;
     fixture.detectChanges();

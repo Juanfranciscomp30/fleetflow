@@ -59,11 +59,16 @@ export class RouteAdminService {
 
   /** Solo los usuarios con rol Driver. */
   drivers(): Observable<CompanyUser[]> {
-    return this.http.get<CompanyUser[]>('/api/users').pipe(map((users) => users.filter((u) => u.role === 'Driver')));
+    return this.http
+      .get<CompanyUser[]>('/api/users')
+      .pipe(map((users) => users.filter((u) => u.role === 'Driver')));
   }
 
-  /** Genera (o regenera) el enlace de seguimiento para la familia (spec 021). Pendiente de implementar. */
-  trackingLink(_routeId: string, _passengerId: string): Observable<{ url: string }> {
-    throw new Error('Sin implementar');
+  /** Genera (o regenera) el enlace de seguimiento para la familia (spec 021): el anterior deja de valer. */
+  trackingLink(routeId: string, passengerId: string): Observable<{ url: string }> {
+    return this.http.post<{ url: string }>(
+      `/api/routes/${routeId}/passengers/${passengerId}/tracking-link`,
+      null,
+    );
   }
 }

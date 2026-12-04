@@ -46,14 +46,16 @@ export const routes: Routes = [
     title: 'Nueva ruta · FleetFlow',
     canActivate: [authGuard],
     data: { roles: OFFICE },
-    loadComponent: () => import('./routes/routes-list/route-editor-page').then((m) => m.RouteEditorPage),
+    loadComponent: () =>
+      import('./routes/routes-list/route-editor-page').then((m) => m.RouteEditorPage),
   },
   {
     path: 'rutas/:id',
     title: 'Ruta · FleetFlow',
     canActivate: [authGuard],
     data: { roles: OFFICE },
-    loadComponent: () => import('./routes/routes-list/route-editor-page').then((m) => m.RouteEditorPage),
+    loadComponent: () =>
+      import('./routes/routes-list/route-editor-page').then((m) => m.RouteEditorPage),
   },
   {
     path: 'incidencias',
@@ -96,6 +98,13 @@ export const routes: Routes = [
     canActivate: [authGuard],
     data: { roles: OFFICE },
     loadComponent: () => import('./billing/profile/profile-page').then((m) => m.ProfilePage),
+  },
+  {
+    // Página pública para familias (spec 021): sin login, el token del enlace es la credencial.
+    path: 'seguimiento/:token',
+    title: 'Seguimiento del autobús · FleetFlow',
+    loadComponent: () =>
+      import('./routes/family-tracking/family-tracking-page').then((m) => m.FamilyTrackingPage),
   },
   { path: '**', redirectTo: '' },
 ];

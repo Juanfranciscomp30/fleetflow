@@ -1,9 +1,9 @@
 # Spec 021 · Enlace de seguimiento para familias
 
-- **Estado:** Aprobada (04/12/2026)
+- **Estado:** Implementada (PR pendiente)
 - **Módulo:** Routes, Notifications, Frontend
 - **Rama:** feature/routes-seguimiento-familias
-- **Tests:** por definir al aprobarla
+- **Tests:** `tests/Modules/FleetFlow.Modules.Routes.IntegrationTests/FamilyTrackingTests.cs`, `frontend/src/app/routes/family-tracking/family-tracking-page.spec.ts` y `route-editor-page.spec.ts` (CA12_spec021)
 
 ## Contexto
 
@@ -109,6 +109,21 @@ Notifications lo consume y, si `NotifyBoarding` y hay `FamilyEmail`, envía el c
 - Dado un enlace válido, cuando se abre `/seguimiento/{token}` en el móvil
 - Entonces se ve una página sin menú ni login, con el logo de la empresa, se refresca sola cada 15 s y funciona en modo oscuro
 - Y en la pantalla de Rutas la oficina tiene un botón "Enlace para la familia" por pasajero que copia la URL
+
+## Decisiones de implementación (04/12/2026, sin esperar a Juanfran; revisables)
+
+| Tema | Decisión |
+|---|---|
+| Respuesta pública | Añade `boardedAt` y `alightedAt` (UTC) para mostrar "Ha subido a las HH:MM"; la hora de Madrid la pone el frontend |
+| Qué viaje se muestra | El viaje en curso de la ruta; si no hay, el último que terminó hoy (hora de Madrid) como `Finished`; si no, `NoTrip` |
+| Hora estimada | Solo con el pasajero pendiente y si el autobús no ha pasado aún su parada; se redondea hacia arriba (3,6 min → 4) |
+| Página pública y empresas | El token se busca por su hash con SQL y luego se usa un DbContext fijado a esa empresa (como el simulador GPS); el filtro global nunca se desactiva |
+| Nombre de la empresa | Nueva interfaz `ITenantDirectory` en `Tenants.Contracts`. No hay logos en el producto: se muestra la inicial del nombre en un cuadro con el color de la marca |
+| Evento | `PassengerBoardingChangedIntegrationEvent` lleva además el nombre de pila, el correo y `NotifyBoarding`, así Notifications no tiene que consultar a Routes. Se publica siempre; Notifications decide si envía |
+| Contacto | `notifyBoarding = true` sin correo da 400 |
+| Límite por IP | Rate limiter de ASP.NET Core (ventana fija, 30/min). Detrás del proxy de Render se usa `X-Forwarded-For` con `ForwardLimit = 1`: cuenta la IP que añade el proxy, no la que escriba el cliente |
+| Menú | `/seguimiento/...` nunca muestra el menú, aunque el navegador tenga una sesión abierta |
+| Botón de la oficina | "Enlace para la familia" en cada pasajero del editor de rutas: genera un enlace nuevo (el anterior deja de valer) y copia la URL completa |
 
 ## Fuera de alcance
 
