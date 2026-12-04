@@ -30,7 +30,11 @@ describe('HomePage: documentos por renovar (spec 022)', () => {
       providers: [
         provideRouter([]),
         { provide: VehiclesService, useValue: { list: vi.fn(() => of([])) } },
-        { provide: HomeService, useValue: { activeTrips: vi.fn(() => of([])) } },
+        {
+          provide: HomeService,
+          // Spec 026: el panel también pide las rutas (para las que no tienen plaza adaptada).
+          useValue: { activeTrips: vi.fn(() => of([])), routes: vi.fn(() => of([])) },
+        },
         { provide: IncidentsService, useValue: { list: vi.fn(() => of([])) } },
         { provide: InvoicesService, useValue: { list: vi.fn(() => of([])) } },
         { provide: ComplianceDocumentsService, useValue: { list: vi.fn(documents) } },
