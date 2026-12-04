@@ -4,6 +4,7 @@ using FleetFlow.Modules.Fleet.Contracts.Vehicles;
 using FleetFlow.Modules.Fleet.Infrastructure;
 using FleetFlow.Modules.Fleet.Infrastructure.Persistence;
 using FleetFlow.Modules.Tenants.Contracts;
+using FleetFlow.SharedKernel.Messaging;
 using FleetFlow.SharedKernel.Modules;
 using FleetFlow.SharedKernel.MultiTenancy;
 using Microsoft.AspNetCore.Builder;
@@ -40,10 +41,15 @@ public sealed class FleetModule : IModule
                 sp.GetRequiredService<NpgsqlDataSource>(),
                 npgsql => npgsql.MigrationsHistoryTable(MigrationsHistoryTable, FleetDbContext.Schema)));
 
+        // Orden importante: primero las migraciones, luego el job y el procesador del Outbox.
         services.AddHostedService<FleetMigrationsHostedService>();
+        services.AddHostedService<FleetJobsRegistration>();
+        services.AddHostedService<OutboxProcessor<FleetDbContext>>();
+
         services.AddScoped<VehicleService>();
         services.AddScoped<IVehicleDirectory, VehicleDirectory>();
         services.AddScoped<ComplianceDocumentService>();
+        services.AddTransient<ComplianceReminderJob>();
 
         services.AddAuthorizationBuilder()
             .AddPolicy(ManageFleetPolicy, policy => policy
