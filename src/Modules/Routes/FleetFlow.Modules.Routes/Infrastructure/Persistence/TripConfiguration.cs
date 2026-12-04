@@ -14,6 +14,8 @@ internal sealed class PassengerConfiguration : IEntityTypeConfiguration<Passenge
         builder.HasKey(p => p.Id);
         builder.Property(p => p.Id).ValueGeneratedNever();
         builder.Property(p => p.FullName).HasMaxLength(PassengerService.MaxNameLength).IsRequired();
+        builder.Property(p => p.FamilyEmail).HasMaxLength(PassengerService.MaxEmailLength);
+        builder.Ignore(p => p.FirstName);
         builder.HasIndex(p => new { p.TenantId, p.RouteId });
         builder.HasIndex(p => p.StopId);
     }
@@ -62,5 +64,20 @@ internal sealed class TripEventConfiguration : IEntityTypeConfiguration<TripEven
         builder.Property(e => e.Id).ValueGeneratedNever();
         builder.Property(e => e.Kind).HasMaxLength(20).IsRequired();
         builder.HasIndex(e => new { e.TripId, e.PassengerId });
+    }
+}
+
+internal sealed class PassengerTrackingLinkConfiguration : IEntityTypeConfiguration<PassengerTrackingLink>
+{
+    public void Configure(EntityTypeBuilder<PassengerTrackingLink> builder)
+    {
+        builder.ToTable("passenger_tracking_links");
+        builder.HasKey(l => l.Id);
+        builder.Property(l => l.Id).ValueGeneratedNever();
+        builder.Property(l => l.TokenHash).HasMaxLength(64).IsRequired();
+        builder.HasIndex(l => l.TokenHash).IsUnique();
+
+        // Como mucho un enlace activo por pasajero (spec 021).
+        builder.HasIndex(l => l.PassengerId).IsUnique().HasFilter("\"RevokedAt\" IS NULL");
     }
 }

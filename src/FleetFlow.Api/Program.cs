@@ -1,6 +1,7 @@
 using FleetFlow.Api;
 using FleetFlow.Api.Hosting;
 using FleetFlow.SharedKernel.MultiTenancy;
+using Microsoft.AspNetCore.HttpOverrides;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -24,6 +25,18 @@ if (builder.Configuration.GetConnectionString("redis") is { Length: > 0 } redisC
 }
 
 builder.Services.AddOpenApi();
+
+// Detrás del proxy de Render la IP del cliente llega en X-Forwarded-For (spec 021: límite por IP de la página pública).
+// ForwardLimit = 1: solo se toma la última IP, la que añade el propio proxy; la que escriba el cliente no cuenta.
+// Sin proxy delante (docker compose expuesto directamente) hay que desactivarlo: ForwardedHeaders__Enabled=false.
+var useForwardedHeaders = builder.Configuration.GetValue("ForwardedHeaders:Enabled", true);
+builder.Services.Configure<ForwardedHeadersOptions>(options =>
+{
+    options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+    options.ForwardLimit = 1;
+    options.KnownIPNetworks.Clear();
+    options.KnownProxies.Clear();
+});
 builder.Services.AddProblemDetails();
 
 // Empresa de la petición (claim tenant_id del JWT) e interceptor de TenantId para los DbContext.
@@ -37,12 +50,19 @@ builder.Services.AddFleetFlowModules(builder.Configuration);
 
 var app = builder.Build();
 
+if (useForwardedHeaders)
+{
+    app.UseForwardedHeaders();
+}
+
 app.UseExceptionHandler();
 // Los 4xx sin cuerpo (401, 403, 404...) también salen como ProblemDetails.
 app.UseStatusCodePages();
 
 app.UseAuthentication();
 app.UseAuthorization();
+// Límites de peticiones de los endpoints anónimos (los registra cada módulo).
+app.UseRateLimiter();
 
 // Frontend Angular (wwwroot) servido por la propia API (spec 010).
 app.UseFrontendStaticFiles();

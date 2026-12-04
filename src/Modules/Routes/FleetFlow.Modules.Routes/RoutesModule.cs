@@ -1,10 +1,12 @@
+using System.Threading.RateLimiting;
 using FleetFlow.Modules.Routes.Api;
 using FleetFlow.Modules.Routes.Application;
 using FleetFlow.Modules.Routes.Contracts.Tracking;
-using FleetFlow.Modules.Routes.Infrastructure.Tracking;
 using FleetFlow.Modules.Routes.Infrastructure;
 using FleetFlow.Modules.Routes.Infrastructure.Persistence;
+using FleetFlow.Modules.Routes.Infrastructure.Tracking;
 using FleetFlow.Modules.Tenants.Contracts;
+using FleetFlow.SharedKernel.Messaging;
 using FleetFlow.SharedKernel.Modules;
 using FleetFlow.SharedKernel.MultiTenancy;
 using Microsoft.AspNetCore.Builder;
@@ -30,6 +32,9 @@ public sealed class RoutesModule : IModule
     /// <summary>Driver con empresa: sus rutas asignadas.</summary>
     public const string DriveRoutesPolicy = "routes:drive";
 
+    /// <summary>Límite de la página pública de seguimiento: 30 peticiones por minuto y por IP (spec 021).</summary>
+    public const string PublicTrackingRateLimit = "routes:public-tracking";
+
     internal const string MigrationsHistoryTable = "__EFMigrationsHistory";
 
     public string Name => "routes";
@@ -50,6 +55,29 @@ public sealed class RoutesModule : IModule
         services.AddScoped<TripService>();
         services.AddScoped<DevicePositionService>();
         services.AddScoped<CurrentUser>();
+        services.AddScoped<FamilyTrackingService>();
+
+        // Outbox de Routes (spec 021): después de las migraciones (los hosted services arrancan en orden).
+        services.AddHostedService<OutboxProcessor<RoutesDbContext>>();
+
+        services.AddRateLimiter(options =>
+        {
+            options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+
+            // 30 peticiones/min por IP y enlace (CA-10): quien sondea su enlace cada 15 s va sobrado.
+            options.AddPolicy(PublicTrackingRateLimit, context => RateLimitPartition.GetFixedWindowLimiter(
+                $"{ClientIp(context)}|{context.Request.RouteValues["token"]}",
+                _ => new FixedWindowRateLimiterOptions { PermitLimit = 30, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
+
+            // Y un tope por IP para toda la página pública: frena a quien prueba tokens, pero deja sitio
+            // a muchas familias detrás de la misma IP (wifi del colegio, CGNAT del operador).
+            options.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(context =>
+                context.Request.Path.StartsWithSegments("/api/public/tracking")
+                    ? RateLimitPartition.GetFixedWindowLimiter(
+                        ClientIp(context),
+                        _ => new FixedWindowRateLimiterOptions { PermitLimit = 300, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 })
+                    : RateLimitPartition.GetNoLimiter(string.Empty));
+        });
 
         // GPS simulado + tiempo real (spec 007). El backplane de Redis lo configura el host.
         services.AddSignalR();
@@ -84,9 +112,12 @@ public sealed class RoutesModule : IModule
         group.MapRouteEndpoints();
         group.MapPassengerEndpoints();
         group.MapTripEndpoints();
+        endpoints.MapPublicTrackingEndpoints();
 
         // Al caducar el JWT se cierra la conexión: un usuario dado de baja no sigue viendo el mapa con la pestaña abierta.
         endpoints.MapHub<TrackingHub>(TrackingHubContract.Path, options => options.CloseOnAuthenticationExpiration = true)
             .RequireAuthorization(ManageRoutesPolicy);
     }
+
+    private static string ClientIp(HttpContext context) => context.Connection.RemoteIpAddress?.ToString() ?? "unknown";
 }

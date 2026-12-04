@@ -3,7 +3,9 @@
     <div>
       <a class="back" routerLink="/rutas">← Rutas</a>
       <h1>{{ routeId() ? name() || 'Ruta' : 'Nueva ruta' }}</h1>
-      <p class="lead">Pincha en el mapa para añadir paradas en orden; cambia su nombre y hora en la lista.</p>
+      <p class="lead">
+        Pincha en el mapa para añadir paradas en orden; cambia su nombre y hora en la lista.
+      </p>
     </div>
   </header>
 
@@ -31,7 +33,14 @@
       <div class="card card-body stops-card">
         <label>
           Nombre de la ruta
-          <input id="route-name" maxlength="100" [disabled]="editLocked()" [value]="name()" (input)="setName($any($event.target).value)" placeholder="Colegio – mañana" />
+          <input
+            id="route-name"
+            maxlength="100"
+            [disabled]="editLocked()"
+            [value]="name()"
+            (input)="setName($any($event.target).value)"
+            placeholder="Colegio – mañana"
+          />
         </label>
 
         <h2 class="card-title"><app-icon name="route" />Paradas ({{ stops().length }})</h2>
@@ -59,9 +68,30 @@
                 (input)="setTime(stop.key, $any($event.target).value)"
               />
               <span class="stop-actions">
-                <button type="button" class="ghost" [disabled]="first || editLocked()" (click)="move(i, -1)">Subir</button>
-                <button type="button" class="ghost" [disabled]="last || editLocked()" (click)="move(i, 1)">Bajar</button>
-                <button type="button" class="ghost" [disabled]="editLocked()" (click)="removeStop(stop.key)">Quitar</button>
+                <button
+                  type="button"
+                  class="ghost"
+                  [disabled]="first || editLocked()"
+                  (click)="move(i, -1)"
+                >
+                  Subir
+                </button>
+                <button
+                  type="button"
+                  class="ghost"
+                  [disabled]="last || editLocked()"
+                  (click)="move(i, 1)"
+                >
+                  Bajar
+                </button>
+                <button
+                  type="button"
+                  class="ghost"
+                  [disabled]="editLocked()"
+                  (click)="removeStop(stop.key)"
+                >
+                  Quitar
+                </button>
               </span>
             </li>
           }
@@ -113,7 +143,22 @@
             <li class="passenger">
               <span class="name">{{ p.fullName }}</span>
               <span class="badge">{{ p.stopName }}</span>
-              <button type="button" class="ghost" [disabled]="busy()" (click)="removePassenger(p)">Quitar</button>
+              <button
+                type="button"
+                class="ghost"
+                [disabled]="busy()"
+                [title]="
+                  p.hasTrackingLink
+                    ? 'Genera un enlace nuevo: el anterior deja de valer'
+                    : 'Copia un enlace para que la familia siga el autobús'
+                "
+                (click)="copyTrackingLink(p)"
+              >
+                Enlace para la familia
+              </button>
+              <button type="button" class="ghost" [disabled]="busy()" (click)="removePassenger(p)">
+                Quitar
+              </button>
             </li>
           } @empty {
             @if (!passengersFailed()) {
@@ -143,13 +188,17 @@
             <select id="passenger-stop" (change)="passengerStop.set($any($event.target).value)">
               <option value="" [selected]="passengerStop() === ''">Elige parada</option>
               @for (s of savedStops(); track s.id) {
-                <option [value]="s.id" [selected]="passengerStop() === s.id">{{ s.order }}. {{ s.name }}</option>
+                <option [value]="s.id" [selected]="passengerStop() === s.id">
+                  {{ s.order }}. {{ s.name }}
+                </option>
               }
             </select>
           </label>
         </div>
         <div class="form-actions">
-          <button type="button" [disabled]="!canAddPassenger()" (click)="addPassenger()">Apuntar</button>
+          <button type="button" [disabled]="!canAddPassenger()" (click)="addPassenger()">
+            Apuntar
+          </button>
         </div>
       </div>
 
@@ -158,13 +207,17 @@
         @if (confirmingDelete()) {
           <p>La ruta dejará de aparecer en el listado y en Mi ruta del conductor. ¿Seguro?</p>
           <div class="form-actions">
-            <button type="button" class="danger" [disabled]="busy()" (click)="remove()">Sí, dar de baja</button>
+            <button type="button" class="danger" [disabled]="busy()" (click)="remove()">
+              Sí, dar de baja
+            </button>
             <button type="button" class="secondary" (click)="cancelDelete()">Cancelar</button>
           </div>
         } @else {
           <p class="muted">No se puede dar de baja mientras tenga un viaje en curso.</p>
           <div class="form-actions">
-            <button type="button" class="danger" [disabled]="busy()" (click)="askDelete()">Dar de baja</button>
+            <button type="button" class="danger" [disabled]="busy()" (click)="askDelete()">
+              Dar de baja
+            </button>
           </div>
         }
       </div>

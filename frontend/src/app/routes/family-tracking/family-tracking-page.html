@@ -1,0 +1,67 @@
+<main class="family" id="contenido">
+  <header class="family-header">
+    <span class="company-logo" aria-hidden="true">{{ companyInitial() }}</span>
+    <div>
+      <p class="company-name">{{ state()?.companyName || 'FleetFlow' }}</p>
+      <p class="muted">Seguimiento del autobús</p>
+    </div>
+  </header>
+
+  @if (invalid()) {
+    <section class="card card-body empty-state" role="alert">
+      <h2>Este enlace ya no es válido</h2>
+      <p>Pide uno nuevo a la empresa de transporte.</p>
+    </section>
+  } @else if (state(); as s) {
+    <section class="card card-body summary">
+      <h1>{{ s.passengerFirstName }}</h1>
+      <p class="route">
+        {{ s.routeName }} · Parada <strong>{{ s.stopName }}</strong>
+      </p>
+
+      <div class="status" aria-live="polite">
+        @switch (s.passengerStatus) {
+          @case ('Alighted') {
+            <p class="badge ok">Ha subido a las {{ boardedAt() }}</p>
+            <p class="badge ok">Ha bajado a las {{ alightedAt() }}</p>
+          }
+          @case ('Boarded') {
+            <p class="badge ok">Ha subido a las {{ boardedAt() }}</p>
+          }
+          @default {
+            @if (s.tripStatus === 'NoTrip') {
+              <p class="big">El viaje aún no ha empezado</p>
+            } @else if (s.tripStatus === 'Finished') {
+              <p class="big">El viaje de hoy ha terminado</p>
+            } @else if (noSignal()) {
+              <p class="big warn">Sin señal del autobús</p>
+              @if (lastUpdate()) {
+                <p class="muted">Último dato a las {{ lastUpdate() }}</p>
+              }
+            } @else if (s.etaMinutes !== null) {
+              <p class="eta">
+                <span class="eta-value">{{ s.etaMinutes }} min</span> para llegar a tu parada
+              </p>
+            } @else {
+              <p class="big">El autobús está en camino</p>
+            }
+          }
+        }
+      </div>
+    </section>
+
+    <section class="card map-card" [hidden]="!s.bus">
+      <div class="map" #map role="img" aria-label="Posición del autobús cerca de tu parada"></div>
+    </section>
+    @if (s.tripStatus === 'InProgress' && !s.bus && !noSignal()) {
+      <p class="muted center">El autobús aparecerá en el mapa cuando esté cerca de tu parada.</p>
+    }
+  } @else {
+    <p class="muted center">Cargando…</p>
+  }
+
+  @if (failed()) {
+    <p class="muted center">No se ha podido actualizar. Se vuelve a intentar en unos segundos.</p>
+  }
+  <p class="muted center small">Se actualiza solo cada 15 segundos.</p>
+</main>

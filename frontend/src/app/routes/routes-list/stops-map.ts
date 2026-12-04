@@ -26,7 +26,8 @@ export class StopsMap {
     this.map = L.map(element).setView(DEFAULT_CENTER, 13);
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
       maxZoom: 19,
-      attribution: '&copy; colaboradores de <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
+      attribution:
+        '&copy; colaboradores de <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
     }).addTo(this.map);
     this.layer = L.layerGroup().addTo(this.map);
     this.map.on('click', (event: L.LeafletMouseEvent) => {
@@ -50,7 +51,12 @@ export class StopsMap {
     }
     stops.forEach((s, i) =>
       L.marker([s.latitude, s.longitude], {
-        icon: L.divIcon({ className: 'ff-stop', html: `<span>${i + 1}</span>`, iconSize: [26, 26], iconAnchor: [13, 13] }),
+        icon: L.divIcon({
+          className: 'ff-stop',
+          html: `<span>${i + 1}</span>`,
+          iconSize: [26, 26],
+          iconAnchor: [13, 13],
+        }),
       })
         .bindTooltip(escapeHtml(s.name))
         .addTo(this.layer!),
@@ -84,5 +90,8 @@ function round(value: number): number {
 }
 
 function escapeHtml(text: string): string {
-  return text.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
+  return text.replace(
+    /[&<>"']/g,
+    (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!,
+  );
 }

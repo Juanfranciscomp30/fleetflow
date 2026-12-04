@@ -9,7 +9,9 @@ describe('RouteAdminService (spec 016)', () => {
   let http: HttpTestingController;
 
   beforeEach(() => {
-    TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] });
+    TestBed.configureTestingModule({
+      providers: [provideHttpClient(), provideHttpClientTesting()],
+    });
     service = TestBed.inject(RouteAdminService);
     http = TestBed.inject(HttpTestingController);
   });
@@ -42,7 +44,9 @@ describe('RouteAdminService (spec 016)', () => {
   });
 
   it('CA4_asigna_vehiculo_y_conductor', async () => {
-    const assign = firstValueFrom(service.assign('r1', { vehicleId: 'v1', driverId: null, version: 3 }));
+    const assign = firstValueFrom(
+      service.assign('r1', { vehicleId: 'v1', driverId: null, version: 3 }),
+    );
     const req = http.expectOne({ method: 'PUT', url: '/api/routes/r1/assignment' });
     expect(req.request.body).toEqual({ vehicleId: 'v1', driverId: null, version: 3 });
     req.flush({ id: 'r1' });
@@ -51,7 +55,9 @@ describe('RouteAdminService (spec 016)', () => {
 
   it('CA4_vehiculos_y_solo_usuarios_conductores', async () => {
     const vehicles = firstValueFrom(service.vehicles());
-    http.expectOne({ method: 'GET', url: '/api/fleet/vehicles' }).flush([{ id: 'v1', plate: '1234ABC' }]);
+    http
+      .expectOne({ method: 'GET', url: '/api/fleet/vehicles' })
+      .flush([{ id: 'v1', plate: '1234ABC' }]);
     expect(await vehicles).toEqual([{ id: 'v1', plate: '1234ABC' }]);
 
     const drivers = firstValueFrom(service.drivers());

@@ -9,7 +9,9 @@ describe('TripsService (spec 007, CA-7 y CA-8)', () => {
   let http: HttpTestingController;
 
   beforeEach(() => {
-    TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] });
+    TestBed.configureTestingModule({
+      providers: [provideHttpClient(), provideHttpClientTesting()],
+    });
     service = TestBed.inject(TripsService);
     http = TestBed.inject(HttpTestingController);
   });

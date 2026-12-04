@@ -15,8 +15,22 @@ describe('DriverPage (spec 015)', () => {
     driverId: 'd1',
     version: 1,
     stops: [
-      { id: 's1', order: 1, name: 'Plaza', latitude: 40.41, longitude: -3.7, scheduledTime: '07:45:00' },
-      { id: 's2', order: 2, name: 'Colegio', latitude: 40.43, longitude: -3.68, scheduledTime: null },
+      {
+        id: 's1',
+        order: 1,
+        name: 'Plaza',
+        latitude: 40.41,
+        longitude: -3.7,
+        scheduledTime: '07:45:00',
+      },
+      {
+        id: 's2',
+        order: 2,
+        name: 'Colegio',
+        latitude: 40.43,
+        longitude: -3.68,
+        scheduledTime: null,
+      },
     ],
   };
 
@@ -31,8 +45,20 @@ describe('DriverPage (spec 015)', () => {
       startedAt: '2026-12-01T07:45:00Z',
       finishedAt: null,
       passengers: [
-        { passengerId: 'p1', fullName: 'Lucía', stopId: 's1', stopOrder: 1, state: states['p1'] ?? 'Pending' },
-        { passengerId: 'p2', fullName: 'Mario', stopId: 's2', stopOrder: 2, state: states['p2'] ?? 'Pending' },
+        {
+          passengerId: 'p1',
+          fullName: 'Lucía',
+          stopId: 's1',
+          stopOrder: 1,
+          state: states['p1'] ?? 'Pending',
+        },
+        {
+          passengerId: 'p2',
+          fullName: 'Mario',
+          stopId: 's2',
+          stopOrder: 2,
+          state: states['p2'] ?? 'Pending',
+        },
       ],
     };
   }
@@ -42,7 +68,10 @@ describe('DriverPage (spec 015)', () => {
   let page: HTMLElement;
 
   async function render(): Promise<void> {
-    TestBed.configureTestingModule({ imports: [DriverPage], providers: [{ provide: DriverTripsService, useValue: api }] });
+    TestBed.configureTestingModule({
+      imports: [DriverPage],
+      providers: [{ provide: DriverTripsService, useValue: api }],
+    });
     await TestBed.compileComponents();
     fixture = TestBed.createComponent(DriverPage);
     page = fixture.nativeElement as HTMLElement;
@@ -52,9 +81,12 @@ describe('DriverPage (spec 015)', () => {
   }
 
   const button = (text: string, scope: ParentNode = page) =>
-    Array.from(scope.querySelectorAll('button')).find((b) => b.textContent?.trim() === text) as HTMLButtonElement | undefined;
+    Array.from(scope.querySelectorAll('button')).find((b) => b.textContent?.trim() === text) as
+      HTMLButtonElement | undefined;
   const passenger = (name: string) =>
-    Array.from(page.querySelectorAll('.passenger')).find((li) => li.textContent?.includes(name)) as HTMLElement;
+    Array.from(page.querySelectorAll('.passenger')).find((li) =>
+      li.textContent?.includes(name),
+    ) as HTMLElement;
   const click = async (b: HTMLButtonElement | undefined) => {
     b!.click();
     fixture.detectChanges();
@@ -89,7 +121,9 @@ describe('DriverPage (spec 015)', () => {
     await click(button('Iniciar viaje'));
 
     expect(api.start).toHaveBeenCalledWith('r1');
-    expect(Array.from(page.querySelectorAll('.stop-group h3')).map((h) => h.textContent?.trim())).toEqual(['1 · Plaza', '2 · Colegio']);
+    expect(
+      Array.from(page.querySelectorAll('.stop-group h3')).map((h) => h.textContent?.trim()),
+    ).toEqual(['1 · Plaza', '2 · Colegio']);
     expect(passenger('Lucía').textContent).toContain('Pendiente');
     expect(button('Iniciar viaje')).toBeUndefined();
   });
@@ -105,7 +139,9 @@ describe('DriverPage (spec 015)', () => {
 
   it('CA5_sube_y_baja_actualizan_la_lista_y_el_contador', async () => {
     api.currentTrip.mockReturnValue(of(trip()));
-    api.record.mockReturnValueOnce(of(trip({ p1: 'Boarded' }))).mockReturnValueOnce(of(trip({ p1: 'Alighted' })));
+    api.record
+      .mockReturnValueOnce(of(trip({ p1: 'Boarded' })))
+      .mockReturnValueOnce(of(trip({ p1: 'Alighted' })));
     await render();
 
     await click(button('Sube', passenger('Lucía')));
@@ -145,7 +181,15 @@ describe('DriverPage (spec 015)', () => {
 
   it('CA4_si_otro_ya_inicio_el_viaje_un_409_muestra_ese_viaje', async () => {
     api.currentTrip.mockReturnValueOnce(of(null)).mockReturnValueOnce(of(trip({ p1: 'Boarded' })));
-    api.start.mockReturnValue(throwError(() => new HttpErrorResponse({ status: 409, error: { detail: 'La ruta ya tiene un viaje en curso.' } })));
+    api.start.mockReturnValue(
+      throwError(
+        () =>
+          new HttpErrorResponse({
+            status: 409,
+            error: { detail: 'La ruta ya tiene un viaje en curso.' },
+          }),
+      ),
+    );
     await render();
 
     await click(button('Iniciar viaje'));
@@ -161,7 +205,11 @@ describe('DriverPage (spec 015)', () => {
     api.currentTrip.mockImplementation((id: string) => (id === 'r1' ? slow : of(null)));
     await render();
 
-    await click(Array.from(page.querySelectorAll<HTMLButtonElement>('.route-option')).find((b) => b.textContent?.includes('Trabajadores')));
+    await click(
+      Array.from(page.querySelectorAll<HTMLButtonElement>('.route-option')).find((b) =>
+        b.textContent?.includes('Trabajadores'),
+      ),
+    );
     slow.next(trip());
     slow.complete();
     fixture.detectChanges();
@@ -171,7 +219,9 @@ describe('DriverPage (spec 015)', () => {
   });
 
   it('CA4_si_falla_la_consulta_del_viaje_no_ofrece_iniciar_sino_reintentar', async () => {
-    api.currentTrip.mockReturnValueOnce(throwError(() => new HttpErrorResponse({ status: 500 }))).mockReturnValueOnce(of(trip()));
+    api.currentTrip
+      .mockReturnValueOnce(throwError(() => new HttpErrorResponse({ status: 500 })))
+      .mockReturnValueOnce(of(trip()));
     await render();
 
     expect(button('Iniciar viaje')).toBeUndefined();
@@ -182,7 +232,12 @@ describe('DriverPage (spec 015)', () => {
 
   it('CA6_si_la_oficina_ya_finalizo_el_viaje_un_409_recarga_y_vuelve_a_iniciar', async () => {
     api.currentTrip.mockReturnValueOnce(of(trip())).mockReturnValueOnce(of(null));
-    api.finish.mockReturnValue(throwError(() => new HttpErrorResponse({ status: 409, error: { detail: 'El viaje ya está finalizado.' } })));
+    api.finish.mockReturnValue(
+      throwError(
+        () =>
+          new HttpErrorResponse({ status: 409, error: { detail: 'El viaje ya está finalizado.' } }),
+      ),
+    );
     await render();
 
     await click(button('Finalizar viaje'));
@@ -194,13 +249,18 @@ describe('DriverPage (spec 015)', () => {
   it('CA7_un_error_se_muestra_sin_perder_la_lista', async () => {
     api.currentTrip.mockReturnValue(of(trip()));
     api.record.mockReturnValue(
-      throwError(() => new HttpErrorResponse({ status: 409, error: { detail: 'El viaje ya está finalizado.' } })),
+      throwError(
+        () =>
+          new HttpErrorResponse({ status: 409, error: { detail: 'El viaje ya está finalizado.' } }),
+      ),
     );
     await render();
 
     await click(button('Sube', passenger('Lucía')));
 
-    expect(page.querySelector('[role="alert"]')?.textContent).toContain('El viaje ya está finalizado.');
+    expect(page.querySelector('[role="alert"]')?.textContent).toContain(
+      'El viaje ya está finalizado.',
+    );
     expect(passenger('Mario')).toBeTruthy();
   });
 
@@ -215,7 +275,9 @@ describe('DriverPage (spec 015)', () => {
     expect(api.myRoutes).toHaveBeenCalledTimes(2);
     expect(page.querySelector('.route-option')).toBeNull();
     expect(button('Iniciar viaje')).toBeUndefined();
-    expect(page.querySelector('[role="alert"]')?.textContent).toContain('ya no están asignados a ti');
+    expect(page.querySelector('[role="alert"]')?.textContent).toContain(
+      'ya no están asignados a ti',
+    );
   });
 
   it('CA6_mientras_se_vuelve_a_consultar_el_viaje_los_botones_estan_desactivados', async () => {
@@ -245,7 +307,9 @@ describe('DriverPage (spec 015)', () => {
     await render();
 
     await click(button('Sube', passenger('Lucía')));
-    const option = Array.from(page.querySelectorAll<HTMLButtonElement>('.route-option')).find((b) => b.textContent?.includes('Trabajadores'));
+    const option = Array.from(page.querySelectorAll<HTMLButtonElement>('.route-option')).find((b) =>
+      b.textContent?.includes('Trabajadores'),
+    );
     await click(option);
     lateRoutes.next([route3, route2]);
     lateRoutes.complete();
@@ -256,7 +320,10 @@ describe('DriverPage (spec 015)', () => {
   });
 
   it('CA6_si_tras_un_404_falla_la_recarga_de_rutas_no_deja_el_viaje_y_ofrece_reintentar', async () => {
-    api.myRoutes.mockReturnValueOnce(of([route])).mockReturnValueOnce(throwError(() => new HttpErrorResponse({ status: 0 }))).mockReturnValue(of([]));
+    api.myRoutes
+      .mockReturnValueOnce(of([route]))
+      .mockReturnValueOnce(throwError(() => new HttpErrorResponse({ status: 0 })))
+      .mockReturnValue(of([]));
     api.currentTrip.mockReturnValue(of(trip()));
     api.finish.mockReturnValue(throwError(() => new HttpErrorResponse({ status: 404 })));
     await render();

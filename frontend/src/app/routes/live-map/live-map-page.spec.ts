@@ -32,8 +32,22 @@ describe('LiveMapPage (spec 007, CA-7 y CA-8)', () => {
     driverId: 'd1',
     version: 1,
     stops: [
-      { id: 's1', order: 1, name: 'Plaza', latitude: 40.41, longitude: -3.7, scheduledTime: '07:45:00' },
-      { id: 's2', order: 2, name: 'Colegio', latitude: 40.43, longitude: -3.68, scheduledTime: null },
+      {
+        id: 's1',
+        order: 1,
+        name: 'Plaza',
+        latitude: 40.41,
+        longitude: -3.7,
+        scheduledTime: '07:45:00',
+      },
+      {
+        id: 's2',
+        order: 2,
+        name: 'Colegio',
+        latitude: 40.43,
+        longitude: -3.68,
+        scheduledTime: null,
+      },
     ],
   };
 
@@ -88,7 +102,9 @@ describe('LiveMapPage (spec 007, CA-7 y CA-8)', () => {
         { provide: LIVE_MAP_REFRESH, useValue: refresh },
       ],
     });
-    TestBed.overrideComponent(LiveMapPage, { set: { providers: [{ provide: MapView, useValue: map }] } });
+    TestBed.overrideComponent(LiveMapPage, {
+      set: { providers: [{ provide: MapView, useValue: map }] },
+    });
     await TestBed.compileComponents();
 
     fixture = TestBed.createComponent(LiveMapPage);
@@ -103,7 +119,13 @@ describe('LiveMapPage (spec 007, CA-7 y CA-8)', () => {
     expect(tracking.connect).toHaveBeenCalledOnce();
     expect(trips.activeTrips).toHaveBeenCalled();
     expect(map.upsertVehicle).toHaveBeenCalledWith(
-      expect.objectContaining({ tripId: 't1', routeName: 'Colegio – mañana', passengersOnBoard: 2, latitude: 40.41, longitude: -3.7 }),
+      expect.objectContaining({
+        tripId: 't1',
+        routeName: 'Colegio – mañana',
+        passengersOnBoard: 2,
+        latitude: 40.41,
+        longitude: -3.7,
+      }),
     );
     expect(map.drawRoute).toHaveBeenCalledWith('r1', routeDetail.stops);
     expect(page.querySelector('.status')?.textContent).toContain('1 en curso');
@@ -126,7 +148,13 @@ describe('LiveMapPage (spec 007, CA-7 y CA-8)', () => {
     });
 
     expect(map.upsertVehicle).toHaveBeenCalledWith(
-      expect.objectContaining({ tripId: 't1', latitude: 40.42, longitude: -3.69, passengersOnBoard: 3, nextStopName: 'Colegio' }),
+      expect.objectContaining({
+        tripId: 't1',
+        latitude: 40.42,
+        longitude: -3.69,
+        passengersOnBoard: 3,
+        nextStopName: 'Colegio',
+      }),
     );
     expect(trips.activeTrips).not.toHaveBeenCalled();
   });
@@ -145,7 +173,9 @@ describe('LiveMapPage (spec 007, CA-7 y CA-8)', () => {
     });
     fixture.detectChanges();
 
-    expect(map.upsertVehicle).toHaveBeenCalledWith(expect.objectContaining({ tripId: 't9', routeName: 'Trabajadores' }));
+    expect(map.upsertVehicle).toHaveBeenCalledWith(
+      expect.objectContaining({ tripId: 't9', routeName: 'Trabajadores' }),
+    );
     expect(page.querySelector('.status')?.textContent).toContain('2 en curso');
   });
 
@@ -157,7 +187,9 @@ describe('LiveMapPage (spec 007, CA-7 y CA-8)', () => {
   it('CA8_iniciar_viaje_llama_a_la_API_y_refresca_el_panel', () => {
     const button = buttonOf('Trabajadores');
     expect(button.textContent).toContain('Iniciar viaje');
-    trips.activeTrips.mockReturnValue(of([activeTrip, { ...activeTrip, id: 't2', routeId: 'r2', routeName: 'Trabajadores' }]));
+    trips.activeTrips.mockReturnValue(
+      of([activeTrip, { ...activeTrip, id: 't2', routeId: 'r2', routeName: 'Trabajadores' }]),
+    );
 
     button.click();
     fixture.detectChanges();
@@ -179,7 +211,11 @@ describe('LiveMapPage (spec 007, CA-7 y CA-8)', () => {
     expect(buttonOf('Colegio – mañana').textContent).toContain('Iniciar viaje');
   });
 
-  const positionOf = (tripId: string, routeId = 'r1', extra: Partial<TripPosition> = {}): TripPosition => ({
+  const positionOf = (
+    tripId: string,
+    routeId = 'r1',
+    extra: Partial<TripPosition> = {},
+  ): TripPosition => ({
     tripId,
     routeId,
     routeName: 'Colegio – mañana',
@@ -201,13 +237,17 @@ describe('LiveMapPage (spec 007, CA-7 y CA-8)', () => {
   });
 
   it('CA7_sin_siguiente_parada_conocida_no_dice_fin_de_ruta_y_al_recargar_conserva_la_de_SignalR', () => {
-    expect(map.upsertVehicle).toHaveBeenCalledWith(expect.objectContaining({ tripId: 't1', nextStopName: undefined }));
+    expect(map.upsertVehicle).toHaveBeenCalledWith(
+      expect.objectContaining({ tripId: 't1', nextStopName: undefined }),
+    );
 
     positions.next(positionOf('t1', 'r1', { nextStopName: 'Colegio' }));
     map.upsertVehicle.mockClear();
     refresh.next();
 
-    expect(map.upsertVehicle).toHaveBeenCalledWith(expect.objectContaining({ tripId: 't1', nextStopName: 'Colegio' }));
+    expect(map.upsertVehicle).toHaveBeenCalledWith(
+      expect.objectContaining({ tripId: 't1', nextStopName: 'Colegio' }),
+    );
   });
 
   it('CA7_la_recarga_periodica_quita_el_viaje_que_finaliza_otro_usuario_y_su_ruta', () => {
@@ -254,7 +294,9 @@ describe('LiveMapPage (spec 007, CA-7 y CA-8)', () => {
     fixture.detectChanges();
     expect(page.querySelector('.status')?.textContent).toContain('Sin conexión');
 
-    const reconnect = Array.from(page.querySelectorAll('button')).find((b) => b.textContent?.includes('Reconectar'));
+    const reconnect = Array.from(page.querySelectorAll('button')).find((b) =>
+      b.textContent?.includes('Reconectar'),
+    );
     expect(reconnect).toBeTruthy();
     tracking.connect.mockClear();
     reconnect!.click();
@@ -287,7 +329,9 @@ describe('LiveMapPage (spec 007, CA-7 y CA-8)', () => {
     fixture.detectChanges();
 
     expect(map.removeVehicle).not.toHaveBeenCalledWith('t9');
-    expect(map.upsertVehicle).toHaveBeenCalledWith(expect.objectContaining({ tripId: 't9', latitude: 40.5 }));
+    expect(map.upsertVehicle).toHaveBeenCalledWith(
+      expect.objectContaining({ tripId: 't9', latitude: 40.5 }),
+    );
     expect(page.querySelector('.status')?.textContent).toContain('2 en curso');
   });
 
@@ -301,13 +345,17 @@ describe('LiveMapPage (spec 007, CA-7 y CA-8)', () => {
 
   it('CA8_si_la_API_responde_409_recarga_el_panel_y_mantiene_el_mensaje', () => {
     trips.startTrip.mockReturnValue(throwError(() => new HttpErrorResponse({ status: 409 })));
-    trips.activeTrips.mockReturnValue(of([activeTrip, { ...activeTrip, id: 't2', routeId: 'r2', routeName: 'Trabajadores' }]));
+    trips.activeTrips.mockReturnValue(
+      of([activeTrip, { ...activeTrip, id: 't2', routeId: 'r2', routeName: 'Trabajadores' }]),
+    );
 
     buttonOf('Trabajadores').click();
     fixture.detectChanges();
 
     expect(buttonOf('Trabajadores').textContent).toContain('Finalizar');
-    expect(page.querySelector('[role="alert"]')?.textContent).toContain('ya tiene un viaje en curso');
+    expect(page.querySelector('[role="alert"]')?.textContent).toContain(
+      'ya tiene un viaje en curso',
+    );
   });
 
   it('CA8_tras_iniciar_el_boton_sigue_desactivado_hasta_que_la_recarga_trae_el_viaje', () => {
@@ -332,7 +380,9 @@ describe('LiveMapPage (spec 007, CA-7 y CA-8)', () => {
     refresh.next();
     fixture.detectChanges();
 
-    expect(page.querySelector('[role="alert"]')?.textContent).toContain('ya tiene un viaje en curso');
+    expect(page.querySelector('[role="alert"]')?.textContent).toContain(
+      'ya tiene un viaje en curso',
+    );
   });
 
   it('CA7_mientras_conecta_o_se_reconecta_dice_conectando', () => {
@@ -340,7 +390,11 @@ describe('LiveMapPage (spec 007, CA-7 y CA-8)', () => {
     fixture.detectChanges();
 
     expect(page.querySelector('.status')?.textContent).toContain('Conectando');
-    expect(Array.from(page.querySelectorAll('button')).some((b) => b.textContent?.includes('Reconectar'))).toBe(false);
+    expect(
+      Array.from(page.querySelectorAll('button')).some((b) =>
+        b.textContent?.includes('Reconectar'),
+      ),
+    ).toBe(false);
   });
 
   it('CA7_una_recarga_pedida_antes_no_retrasa_la_posicion_ni_los_pasajeros_de_SignalR', () => {
@@ -348,19 +402,28 @@ describe('LiveMapPage (spec 007, CA-7 y CA-8)', () => {
     trips.activeTrips.mockReturnValueOnce(slow);
 
     refresh.next();
-    positions.next(positionOf('t1', 'r1', { latitude: 40.45, longitude: -3.66, passengersOnBoard: 5 }));
+    positions.next(
+      positionOf('t1', 'r1', { latitude: 40.45, longitude: -3.66, passengersOnBoard: 5 }),
+    );
     map.upsertVehicle.mockClear();
     slow.next([activeTrip]);
     slow.complete();
 
     expect(map.upsertVehicle).toHaveBeenLastCalledWith(
-      expect.objectContaining({ tripId: 't1', latitude: 40.45, longitude: -3.66, passengersOnBoard: 5 }),
+      expect.objectContaining({
+        tripId: 't1',
+        latitude: 40.45,
+        longitude: -3.66,
+        passengersOnBoard: 5,
+      }),
     );
   });
 
   it('CA7_si_falla_la_ruta_no_se_pide_en_cada_posicion_sino_en_la_siguiente_recarga', () => {
     const t9 = { ...activeTrip, id: 't9', routeId: 'r2', routeName: 'Trabajadores' };
-    trips.route.mockImplementation((id: string) => (id === 'r2' ? throwError(() => new HttpErrorResponse({ status: 500 })) : of(routeDetail)));
+    trips.route.mockImplementation((id: string) =>
+      id === 'r2' ? throwError(() => new HttpErrorResponse({ status: 500 })) : of(routeDetail),
+    );
     const r2Requests = () => trips.route.mock.calls.filter(([id]) => id === 'r2').length;
 
     positions.next(positionOf('t9', 'r2'));
@@ -394,7 +457,9 @@ describe('LiveMapPage (spec 007, CA-7 y CA-8)', () => {
     buttonOf('Trabajadores').click();
     fixture.detectChanges();
 
-    expect(page.querySelector('[role="alert"]')?.textContent).toContain('No tienes permiso para iniciar o finalizar viajes');
+    expect(page.querySelector('[role="alert"]')?.textContent).toContain(
+      'No tienes permiso para iniciar o finalizar viajes',
+    );
   });
 
   it('CA13_spec020_el_origen_de_la_posicion_llega_al_marcador', () => {
@@ -413,7 +478,9 @@ describe('LiveMapPage (spec 007, CA-7 y CA-8)', () => {
       source: 'Device',
     });
 
-    expect(map.upsertVehicle).toHaveBeenCalledWith(expect.objectContaining({ tripId: 't1', source: 'Device' }));
+    expect(map.upsertVehicle).toHaveBeenCalledWith(
+      expect.objectContaining({ tripId: 't1', source: 'Device' }),
+    );
   });
 
   it('CA13_spec020_al_cargar_usa_el_origen_de_la_ultima_posicion_de_la_API', async () => {
@@ -423,6 +490,8 @@ describe('LiveMapPage (spec 007, CA-7 y CA-8)', () => {
     refresh.next();
     await fixture.whenStable();
 
-    expect(map.upsertVehicle).toHaveBeenCalledWith(expect.objectContaining({ tripId: 't1', source: 'Device' }));
+    expect(map.upsertVehicle).toHaveBeenCalledWith(
+      expect.objectContaining({ tripId: 't1', source: 'Device' }),
+    );
   });
 });

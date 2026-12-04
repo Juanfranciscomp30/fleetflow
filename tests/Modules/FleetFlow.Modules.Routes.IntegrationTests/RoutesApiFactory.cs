@@ -18,6 +18,11 @@ public sealed class RoutesApiFactory : WebApplicationFactory<Program>, IAsyncLif
     private readonly PostgreSqlContainer _postgres = new PostgreSqlBuilder("postgres:17-alpine").Build();
     private readonly RedisContainer _redis = new RedisBuilder("redis:7-alpine").Build();
 
+    /// <summary>SMTP falso en memoria: correos a las familias (spec 021).</summary>
+    public FakeSmtpServer Smtp { get; } = new();
+
+    public string ConnectionString => _postgres.GetConnectionString();
+
     public async Task InitializeAsync() => await Task.WhenAll(_postgres.StartAsync(), _redis.StartAsync());
 
     public new async Task DisposeAsync()
@@ -25,6 +30,7 @@ public sealed class RoutesApiFactory : WebApplicationFactory<Program>, IAsyncLif
         await base.DisposeAsync();
         await _postgres.DisposeAsync();
         await _redis.DisposeAsync();
+        await Smtp.DisposeAsync();
     }
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
@@ -37,6 +43,10 @@ public sealed class RoutesApiFactory : WebApplicationFactory<Program>, IAsyncLif
         builder.UseSetting("ConnectionStrings:redis", _redis.GetConnectionString());
         // El simulador GPS no corre solo: los tests lanzan cada paso a mano (spec 007).
         builder.UseSetting("Routes:Simulation:Enabled", "false");
+        builder.UseSetting("Smtp:Host", "127.0.0.1");
+        builder.UseSetting("Smtp:Port", Smtp.Port.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        builder.UseSetting("Smtp:From", "avisos@fleetflow.test");
+        builder.UseSetting("Outbox:PollingIntervalMilliseconds", "300");
 
         builder.ConfigureTestServices(services =>
         {

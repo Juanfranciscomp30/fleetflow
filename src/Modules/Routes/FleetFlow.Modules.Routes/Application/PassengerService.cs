@@ -1,4 +1,6 @@
+using System.Net.Mail;
 using FleetFlow.Modules.Routes.Contracts.Passengers;
+using FleetFlow.Modules.Routes.Contracts.Tracking;
 using FleetFlow.Modules.Routes.Contracts.Trips;
 using FleetFlow.Modules.Routes.Domain;
 using FleetFlow.Modules.Routes.Infrastructure.Persistence;
@@ -11,6 +13,8 @@ internal sealed class PassengerService(RoutesDbContext db, TimeProvider timeProv
 {
     public const int MaxNameLength = 100;
 
+    public const int MaxEmailLength = 200;
+
     public async Task<ServiceResult<IReadOnlyList<PassengerDto>>> ListAsync(Guid routeId, CancellationToken ct)
     {
         var route = await FindRouteAsync(routeId, ct);
@@ -20,8 +24,13 @@ internal sealed class PassengerService(RoutesDbContext db, TimeProvider timeProv
         }
 
         var passengers = await db.Passengers.AsNoTracking().Where(p => p.RouteId == routeId).ToListAsync(ct);
+        var ids = passengers.Select(p => p.Id).ToList();
+        var withLink = (await db.TrackingLinks.AsNoTracking()
+            .Where(l => ids.Contains(l.PassengerId) && l.RevokedAt == null)
+            .Select(l => l.PassengerId)
+            .ToListAsync(ct)).ToHashSet();
         return ServiceResult<IReadOnlyList<PassengerDto>>.Ok(passengers
-            .Select(p => p.ToDto(route))
+            .Select(p => p.ToDto(route, withLink.Contains(p.Id)))
             .OrderBy(p => p.StopOrder)
             .ThenBy(p => p.FullName, StringComparer.CurrentCulture)
             .ToList());
@@ -90,6 +99,33 @@ internal sealed class PassengerService(RoutesDbContext db, TimeProvider timeProv
         passenger.Delete(timeProvider.GetUtcNow());
         await db.SaveChangesAsync(ct);
         await transaction.CommitAsync(ct);
+        return ServiceResult<PassengerDto>.Ok(passenger.ToDto(route));
+    }
+
+    /// <summary>Correo de la familia y aviso de subida/bajada (spec 021).</summary>
+    public async Task<ServiceResult<PassengerDto>> SetFamilyContactAsync(
+        Guid routeId, Guid passengerId, SaveFamilyContactRequest request, CancellationToken ct)
+    {
+        var route = await FindRouteAsync(routeId, ct);
+        var passenger = await db.Passengers.FirstOrDefaultAsync(p => p.Id == passengerId && p.RouteId == routeId, ct);
+        if (route is null || passenger is null)
+        {
+            return ServiceResult<PassengerDto>.NotFound();
+        }
+
+        var email = request.Email?.Trim();
+        if (!string.IsNullOrEmpty(email) && (email.Length > MaxEmailLength || !MailAddress.TryCreate(email, out var parsed) || parsed.Address != email))
+        {
+            return ServiceResult<PassengerDto>.Invalid("Email", $"El correo no es válido (máx. {MaxEmailLength}).");
+        }
+
+        if (request.NotifyBoarding && string.IsNullOrEmpty(email))
+        {
+            return ServiceResult<PassengerDto>.Invalid("Email", "Para avisar a la familia hace falta su correo.");
+        }
+
+        passenger.SetFamilyContact(email, request.NotifyBoarding);
+        await db.SaveChangesAsync(ct);
         return ServiceResult<PassengerDto>.Ok(passenger.ToDto(route));
     }
 

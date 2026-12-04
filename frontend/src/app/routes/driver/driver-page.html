@@ -45,7 +45,9 @@
       <div class="card card-body trip">
         <div class="trip-header">
           <h2 class="card-title"><app-icon name="bus" />{{ route.name }}</h2>
-          <span class="badge on-board" data-tone="success"><app-icon name="seat" />{{ onBoard() }} a bordo</span>
+          <span class="badge on-board" data-tone="success"
+            ><app-icon name="seat" />{{ onBoard() }} a bordo</span
+          >
         </div>
 
         @for (group of groups(); track group.stopId) {
@@ -55,11 +57,22 @@
               @for (p of group.passengers; track p.passengerId) {
                 <li class="passenger">
                   <span class="name">{{ p.fullName }}</span>
-                  <span class="badge" [attr.data-tone]="stateTone(p.state)">{{ stateLabel(p.state) }}</span>
+                  <span class="badge" [attr.data-tone]="stateTone(p.state)">{{
+                    stateLabel(p.state)
+                  }}</span>
                   @if (p.state === 'Pending') {
-                    <button type="button" [disabled]="locked()" (click)="record(p, 'Boarded')">Sube</button>
+                    <button type="button" [disabled]="locked()" (click)="record(p, 'Boarded')">
+                      Sube
+                    </button>
                   } @else if (p.state === 'Boarded') {
-                    <button type="button" class="secondary" [disabled]="locked()" (click)="record(p, 'Alighted')">Baja</button>
+                    <button
+                      type="button"
+                      class="secondary"
+                      [disabled]="locked()"
+                      (click)="record(p, 'Alighted')"
+                    >
+                      Baja
+                    </button>
                   }
                 </li>
               }
@@ -72,12 +85,21 @@
         @if (location.available) {
           <div class="location">
             <label class="location-toggle">
-              <input type="checkbox" role="switch" [checked]="location.sharing()" (change)="toggleLocation()" />
+              <input
+                type="checkbox"
+                role="switch"
+                [checked]="location.sharing()"
+                (change)="toggleLocation()"
+              />
               <span><app-icon name="pin" [size]="18" />Compartir mi ubicación</span>
             </label>
             @if (location.sharing()) {
               <p class="location-status" role="status">
-                Ubicación compartida{{ location.lastSentAt() ? ' · último envío ' + (location.lastSentAt() | date: 'HH:mm:ss') : '' }}
+                Ubicación compartida{{
+                  location.lastSentAt()
+                    ? ' · último envío ' + (location.lastSentAt() | date: 'HH:mm:ss')
+                    : ''
+                }}
               </p>
             }
             @if (location.error(); as message) {
@@ -91,7 +113,9 @@
         }
 
         <div class="trip-actions">
-          <button type="button" class="danger" [disabled]="locked()" (click)="finish()">Finalizar viaje</button>
+          <button type="button" class="danger" [disabled]="locked()" (click)="finish()">
+            Finalizar viaje
+          </button>
         </div>
       </div>
     } @else if (tripLoadFailed()) {

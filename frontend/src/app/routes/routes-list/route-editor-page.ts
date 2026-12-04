@@ -1,10 +1,28 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, computed, DestroyRef, effect, ElementRef, inject, OnInit, signal, untracked, viewChild } from '@angular/core';
+import {
+  Component,
+  computed,
+  DestroyRef,
+  effect,
+  ElementRef,
+  inject,
+  OnInit,
+  signal,
+  untracked,
+  viewChild,
+} from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { catchError, Observable, of, Subscription } from 'rxjs';
 import { Icon } from '../../design/icon';
-import { CompanyUser, Passenger, RouteDetail, SaveRoute, VehicleOption } from './route-admin.models';
+import { ToastService } from '../../design/toast.service';
+import {
+  CompanyUser,
+  Passenger,
+  RouteDetail,
+  SaveRoute,
+  VehicleOption,
+} from './route-admin.models';
 import { RouteAdminService } from './route-admin.service';
 import { StopsMap } from './stops-map';
 
@@ -38,6 +56,7 @@ export class RouteEditorPage implements OnInit {
   private readonly router = inject(Router);
   private readonly map = inject(StopsMap);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly toast = inject(ToastService);
   /** El mapa solo existe mientras se muestra el editor (no si falla la carga). */
   private readonly mapElement = viewChild<ElementRef<HTMLElement>>('map');
   private mapReady = false;
@@ -51,7 +70,9 @@ export class RouteEditorPage implements OnInit {
   private readonly removedDuringLoad = new Set<string>();
 
   /** Id de la ruta; null mientras es nueva. */
-  protected readonly routeId = signal<string | null>(inject(ActivatedRoute).snapshot.paramMap.get('id'));
+  protected readonly routeId = signal<string | null>(
+    inject(ActivatedRoute).snapshot.paramMap.get('id'),
+  );
   private readonly version = signal<number | undefined>(undefined);
   protected readonly loading = signal(false);
   protected readonly loadFailed = signal(false);
@@ -85,11 +106,23 @@ export class RouteEditorPage implements OnInit {
   protected readonly editLocked = computed(() => this.loading() || this.saving());
 
   /** Hay versión con la que guardar: la ruta es nueva o ya se cargó. Sin ella la API no detecta ediciones simultáneas. */
-  protected readonly ready = computed(() => !this.loading() && (!this.routeId() || this.version() !== undefined));
+  protected readonly ready = computed(
+    () => !this.loading() && (!this.routeId() || this.version() !== undefined),
+  );
 
-  protected readonly vehicleOptions = computed(() => withCurrent(this.vehicles(), this.assignedVehicleId(), (id) => ({ id, plate: 'Vehículo asignado' })));
+  protected readonly vehicleOptions = computed(() =>
+    withCurrent(this.vehicles(), this.assignedVehicleId(), (id) => ({
+      id,
+      plate: 'Vehículo asignado',
+    })),
+  );
   protected readonly driverOptions = computed(() =>
-    withCurrent(this.drivers(), this.assignedDriverId(), (id) => ({ id, email: '', fullName: 'Conductor asignado', role: 'Driver' })),
+    withCurrent(this.drivers(), this.assignedDriverId(), (id) => ({
+      id,
+      email: '',
+      fullName: 'Conductor asignado',
+      role: 'Driver',
+    })),
   );
 
   protected readonly canSave = computed(() => {
@@ -122,7 +155,8 @@ export class RouteEditorPage implements OnInit {
     const order = new Map(this.savedStops().map((s) => [s.id, s.order]));
     return [...this.passengers()].sort(
       (a, b) =>
-        (order.get(a.stopId) ?? a.stopOrder) - (order.get(b.stopId) ?? b.stopOrder) || a.fullName.localeCompare(b.fullName),
+        (order.get(a.stopId) ?? a.stopOrder) - (order.get(b.stopId) ?? b.stopOrder) ||
+        a.fullName.localeCompare(b.fullName),
     );
   });
 
@@ -135,7 +169,9 @@ export class RouteEditorPage implements OnInit {
       const element = this.mapElement();
       untracked(() => {
         if (element && !this.mapReady) {
-          this.map.init(element.nativeElement, (latitude, longitude) => this.addStop(latitude, longitude));
+          this.map.init(element.nativeElement, (latitude, longitude) =>
+            this.addStop(latitude, longitude),
+          );
           this.mapReady = true;
         } else if (!element && this.mapReady) {
           this.map.destroy();
@@ -143,7 +179,11 @@ export class RouteEditorPage implements OnInit {
         }
       });
     });
-    effect(() => this.map.setStops(this.stops().map(({ name, latitude, longitude }) => ({ name, latitude, longitude }))));
+    effect(() =>
+      this.map.setStops(
+        this.stops().map(({ name, latitude, longitude }) => ({ name, latitude, longitude })),
+      ),
+    );
     this.destroyRef.onDestroy(() => this.map.destroy());
   }
 
@@ -162,11 +202,17 @@ export class RouteEditorPage implements OnInit {
   private loadLookups(): void {
     this.api
       .vehicles()
-      .pipe(catchError(() => of([])), takeUntilDestroyed(this.destroyRef))
+      .pipe(
+        catchError(() => of([])),
+        takeUntilDestroyed(this.destroyRef),
+      )
       .subscribe((v) => this.vehicles.set(v));
     this.api
       .drivers()
-      .pipe(catchError(() => of([])), takeUntilDestroyed(this.destroyRef))
+      .pipe(
+        catchError(() => of([])),
+        takeUntilDestroyed(this.destroyRef),
+      )
       .subscribe((d) => this.drivers.set(d));
   }
 
@@ -236,7 +282,9 @@ export class RouteEditorPage implements OnInit {
         name: s.name.trim(),
         latitude: s.latitude,
         longitude: s.longitude,
-        scheduledTime: sameMinute(s.originalTime, s.scheduledTime) ? s.originalTime! : s.scheduledTime,
+        scheduledTime: sameMinute(s.originalTime, s.scheduledTime)
+          ? s.originalTime!
+          : s.scheduledTime,
       })),
     };
     if (id) {
@@ -244,16 +292,20 @@ export class RouteEditorPage implements OnInit {
     }
 
     this.saving.set(true);
-    this.run(id ? this.api.update(id, body) : this.api.create(body), (route) => {
-      if (!id) {
-        void this.router.navigate(['/rutas', route.id]);
-        return;
-      }
-      // Guardar las paradas no toca el vehículo o conductor elegidos y aún sin asignar.
-      this.apply(route, { keepSelection: true });
-      // Los nombres y el orden de las paradas han podido cambiar: se recargan los pasajeros.
-      this.loadPassengers(id);
-    }, { offerReload: !!id, onDone: () => this.saving.set(false) });
+    this.run(
+      id ? this.api.update(id, body) : this.api.create(body),
+      (route) => {
+        if (!id) {
+          void this.router.navigate(['/rutas', route.id]);
+          return;
+        }
+        // Guardar las paradas no toca el vehículo o conductor elegidos y aún sin asignar.
+        this.apply(route, { keepSelection: true });
+        // Los nombres y el orden de las paradas han podido cambiar: se recargan los pasajeros.
+        this.loadPassengers(id);
+      },
+      { offerReload: !!id, onDone: () => this.saving.set(false) },
+    );
   }
 
   protected assign(): void {
@@ -262,7 +314,11 @@ export class RouteEditorPage implements OnInit {
       return;
     }
 
-    const body = { vehicleId: this.vehicleId() || null, driverId: this.driverId() || null, version: this.version() };
+    const body = {
+      vehicleId: this.vehicleId() || null,
+      driverId: this.driverId() || null,
+      version: this.version(),
+    };
     this.run(
       this.api.assign(id, body),
       (route) => {
@@ -280,12 +336,18 @@ export class RouteEditorPage implements OnInit {
       return;
     }
 
-    this.run(this.api.addPassenger(id, { fullName: this.passengerName().trim(), stopId: this.passengerStop() }), (p) => {
-      // Si hay una recarga en marcha, su lista aún no lo trae: se añade al llegar.
-      this.addedDuringLoad.set(p.id, p);
-      this.passengers.update((list) => [...list, p]);
-      this.passengerName.set('');
-    });
+    this.run(
+      this.api.addPassenger(id, {
+        fullName: this.passengerName().trim(),
+        stopId: this.passengerStop(),
+      }),
+      (p) => {
+        // Si hay una recarga en marcha, su lista aún no lo trae: se añade al llegar.
+        this.addedDuringLoad.set(p.id, p);
+        this.passengers.update((list) => [...list, p]);
+        this.passengerName.set('');
+      },
+    );
   }
 
   protected removePassenger(passenger: Passenger): void {
@@ -295,6 +357,28 @@ export class RouteEditorPage implements OnInit {
         this.removedDuringLoad.add(passenger.id);
         this.addedDuringLoad.delete(passenger.id);
         this.passengers.update((list) => list.filter((p) => p.id !== passenger.id));
+      });
+    }
+  }
+
+  /** Spec 021: genera el enlace de la familia y copia la URL completa para compartirla. */
+  protected copyTrackingLink(passenger: Passenger): void {
+    const id = this.routeId();
+    if (id) {
+      this.run(this.api.trackingLink(id, passenger.id), ({ url }) => {
+        const full = `${location.origin}${url}`;
+        this.passengers.update((list) =>
+          list.map((p) => (p.id === passenger.id ? { ...p, hasTrackingLink: true } : p)),
+        );
+        if (!navigator.clipboard) {
+          // Sin HTTPS el navegador no deja copiar: se enseña el enlace para copiarlo a mano.
+          this.toast.error(`Copia este enlace para la familia: ${full}`);
+          return;
+        }
+        navigator.clipboard
+          .writeText(full)
+          .then(() => this.toast.success(`Enlace de ${passenger.fullName} copiado`))
+          .catch(() => this.toast.error(`No se pudo copiar. Enlace: ${full}`));
       });
     }
   }
@@ -322,7 +406,13 @@ export class RouteEditorPage implements OnInit {
     }
     this.stops.update((stops) => [
       ...stops,
-      { key: this.nextKey++, name: `Parada ${this.takeStopNumber(stops)}`, latitude, longitude, scheduledTime: null },
+      {
+        key: this.nextKey++,
+        name: `Parada ${this.takeStopNumber(stops)}`,
+        latitude,
+        longitude,
+        scheduledTime: null,
+      },
     ]);
     return true;
   }
@@ -363,7 +453,9 @@ export class RouteEditorPage implements OnInit {
         next: (list) => {
           // La lista del servidor manda (nombres de parada al día), más lo apuntado o quitado mientras llegaba.
           const fresh = list.filter((p) => !this.removedDuringLoad.has(p.id));
-          const missing = [...this.addedDuringLoad.values()].filter((p) => !fresh.some((f) => f.id === p.id));
+          const missing = [...this.addedDuringLoad.values()].filter(
+            (p) => !fresh.some((f) => f.id === p.id),
+          );
           this.passengers.set([...fresh, ...missing]);
           this.addedDuringLoad.clear();
           this.removedDuringLoad.clear();
@@ -431,7 +523,9 @@ export class RouteEditorPage implements OnInit {
         this.busy.set(false);
         options.onDone?.();
         this.error.set(describe(err));
-        this.canReload.set(!!options.offerReload && err instanceof HttpErrorResponse && err.status === 409);
+        this.canReload.set(
+          !!options.offerReload && err instanceof HttpErrorResponse && err.status === 409,
+        );
       },
     });
   }
@@ -439,12 +533,24 @@ export class RouteEditorPage implements OnInit {
 
 /** La hora no se ha tocado y la original lleva segundos que el campo "HH:mm" perdería. */
 function sameMinute(original: string | null | undefined, edited: string | null): boolean {
-  return !!original && !!edited && original.slice(0, 5) === edited && original.length > 5 && !original.endsWith(':00');
+  return (
+    !!original &&
+    !!edited &&
+    original.slice(0, 5) === edited &&
+    original.length > 5 &&
+    !original.endsWith(':00')
+  );
 }
 
 /** Añade la opción ya asignada si no está en la lista (no se cargó o ya no existe), para no enviar otra sin querer. */
-function withCurrent<T extends { id: string }>(options: T[], current: string, placeholder: (id: string) => T): T[] {
-  return current && !options.some((o) => o.id === current) ? [placeholder(current), ...options] : options;
+function withCurrent<T extends { id: string }>(
+  options: T[],
+  current: string,
+  placeholder: (id: string) => T,
+): T[] {
+  return current && !options.some((o) => o.id === current)
+    ? [placeholder(current), ...options]
+    : options;
 }
 
 /** Mensaje para la oficina: el `detail` del ProblemDetails, los errores de validación o uno genérico. */

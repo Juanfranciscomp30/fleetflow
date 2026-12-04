@@ -1,11 +1,11 @@
 <app-offline-banner />
 
-@if (user()) {
+@if (shellUser()) {
   <a class="skip-link" href="#contenido" (click)="skipToContent($event)">Saltar al contenido</a>
 }
 
-<div class="shell" [class.no-shell]="!user()">
-  @if (user(); as user) {
+<div class="shell" [class.no-shell]="!shellUser()">
+  @if (shellUser(); as user) {
     <nav id="menu-principal" class="sidebar" [class.open]="menuOpen()" aria-label="Menú principal">
       <div class="brand">
         <span class="logo" aria-hidden="true">
@@ -59,7 +59,7 @@
 
   <!-- Con el cajón abierto (móvil), el resto de la página no recibe foco ni clics. -->
   <div class="main-col" [attr.inert]="menuOpen() ? '' : null">
-    @if (user(); as user) {
+    @if (shellUser(); as user) {
       <header class="app-header">
         <button
           #menuToggle

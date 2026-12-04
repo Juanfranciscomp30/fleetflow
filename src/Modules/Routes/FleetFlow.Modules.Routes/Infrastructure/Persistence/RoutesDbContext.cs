@@ -1,4 +1,5 @@
 using FleetFlow.Modules.Routes.Domain;
+using FleetFlow.SharedKernel.Messaging;
 using FleetFlow.SharedKernel.MultiTenancy;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
@@ -15,6 +16,10 @@ public sealed class RoutesDbContext(DbContextOptions<RoutesDbContext> options, I
     public DbSet<Passenger> Passengers => Set<Passenger>();
 
     public DbSet<Trip> Trips => Set<Trip>();
+
+    public DbSet<PassengerTrackingLink> TrackingLinks => Set<PassengerTrackingLink>();
+
+    internal DbSet<OutboxMessage> OutboxMessages => Set<OutboxMessage>();
 
     /// <summary>
     /// Abre una transacción y bloquea la fila de la ruta (<c>SELECT ... FOR UPDATE</c>) hasta que termine.
@@ -37,6 +42,7 @@ public sealed class RoutesDbContext(DbContextOptions<RoutesDbContext> options, I
     {
         modelBuilder.HasDefaultSchema(Schema);
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(RoutesDbContext).Assembly);
+        modelBuilder.AddOutbox();
 
         // Aislamiento multiempresa + baja lógica. Sin empresa en el contexto no se ve nada.
         modelBuilder.Entity<Route>()
@@ -47,5 +53,7 @@ public sealed class RoutesDbContext(DbContextOptions<RoutesDbContext> options, I
             .HasQueryFilter(t => t.TenantId == CurrentTenantId);
         modelBuilder.Entity<TripEvent>()
             .HasQueryFilter(e => e.TenantId == CurrentTenantId);
+        modelBuilder.Entity<PassengerTrackingLink>()
+            .HasQueryFilter(l => l.TenantId == CurrentTenantId);
     }
 }

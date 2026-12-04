@@ -21,6 +21,15 @@ public sealed class Passenger : ITenantOwned
 
     public DateTimeOffset? DeletedAt { get; private set; }
 
+    /// <summary>Correo de la familia (spec 021). Opcional.</summary>
+    public string? FamilyEmail { get; private set; }
+
+    /// <summary>Avisar a la familia por correo al subir y bajar (spec 021).</summary>
+    public bool NotifyBoarding { get; private set; }
+
+    /// <summary>Nombre de pila: lo único que ve la familia en la página pública (spec 021, CA-9).</summary>
+    public string FirstName => FullName.Split(' ', 2, StringSplitOptions.RemoveEmptyEntries).FirstOrDefault() ?? string.Empty;
+
     public static Passenger Create(Guid tenantId, Guid routeId, Guid stopId, string fullName) => new()
     {
         Id = Guid.CreateVersion7(),
@@ -34,6 +43,12 @@ public sealed class Passenger : ITenantOwned
     {
         StopId = stopId;
         FullName = fullName.Trim();
+    }
+
+    public void SetFamilyContact(string? email, bool notifyBoarding)
+    {
+        FamilyEmail = string.IsNullOrWhiteSpace(email) ? null : email.Trim();
+        NotifyBoarding = notifyBoarding;
     }
 
     public void Delete(DateTimeOffset now) => DeletedAt ??= now;

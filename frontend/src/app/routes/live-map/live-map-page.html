@@ -3,7 +3,8 @@
     <header>
       <h1>Mapa en tiempo real</h1>
       <p class="status" [class.status--live]="live()">
-        {{ live() ? 'En directo' : connecting() ? 'Conectando…' : 'Sin conexión en tiempo real' }} · {{ activeCount() }} en curso
+        {{ live() ? 'En directo' : connecting() ? 'Conectando…' : 'Sin conexión en tiempo real' }} ·
+        {{ activeCount() }} en curso
       </p>
       @if (disconnected()) {
         <button type="button" class="reconnect" (click)="reconnect()">Reconectar</button>
@@ -22,9 +23,18 @@
             <small>{{ route.stopCount }} paradas</small>
           </div>
           @if (activeByRoute()[route.id]) {
-            <button type="button" class="danger" [disabled]="isBusy(route.id)" (click)="finish(route)">Finalizar</button>
+            <button
+              type="button"
+              class="danger"
+              [disabled]="isBusy(route.id)"
+              (click)="finish(route)"
+            >
+              Finalizar
+            </button>
           } @else {
-            <button type="button" [disabled]="isBusy(route.id)" (click)="start(route)">Iniciar viaje</button>
+            <button type="button" [disabled]="isBusy(route.id)" (click)="start(route)">
+              Iniciar viaje
+            </button>
           }
         </li>
       } @empty {

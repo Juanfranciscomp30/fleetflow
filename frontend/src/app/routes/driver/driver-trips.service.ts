@@ -15,9 +15,13 @@ export class DriverTripsService {
 
   /** Viaje en curso de la ruta, o null si no hay ninguno (la API responde 404). */
   currentTrip(routeId: string): Observable<Trip | null> {
-    return this.http.get<Trip>(`/api/routes/${routeId}/trips/current`).pipe(
-      catchError((err: unknown) => (err instanceof HttpErrorResponse && err.status === 404 ? of(null) : throwError(() => err))),
-    );
+    return this.http
+      .get<Trip>(`/api/routes/${routeId}/trips/current`)
+      .pipe(
+        catchError((err: unknown) =>
+          err instanceof HttpErrorResponse && err.status === 404 ? of(null) : throwError(() => err),
+        ),
+      );
   }
 
   start(routeId: string): Observable<Trip> {

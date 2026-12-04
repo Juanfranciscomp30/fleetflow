@@ -28,7 +28,9 @@ export class RoutesPage implements OnInit {
 
   /** Matrícula y nombre por Id; si no se pudieron cargar, el listado se muestra igual sin ellos. */
   protected readonly plateOf = computed(() => new Map(this.vehicles().map((v) => [v.id, v.plate])));
-  protected readonly driverOf = computed(() => new Map(this.drivers().map((d) => [d.id, d.fullName])));
+  protected readonly driverOf = computed(
+    () => new Map(this.drivers().map((d) => [d.id, d.fullName])),
+  );
 
   ngOnInit(): void {
     this.load();

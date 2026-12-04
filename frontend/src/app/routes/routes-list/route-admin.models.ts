@@ -31,6 +31,10 @@ export interface Passenger {
   stopId: string;
   stopOrder: number;
   stopName: string;
+  /** Spec 021: contacto de la familia y si ya tiene enlace de seguimiento. */
+  familyEmail?: string | null;
+  notifyBoarding?: boolean;
+  hasTrackingLink?: boolean;
 }
 
 export interface SavePassenger {

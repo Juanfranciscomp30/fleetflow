@@ -27,6 +27,16 @@ internal static class TripEndpoints
 
         group.MapDelete("/{passengerId:guid}", async (Guid routeId, Guid passengerId, PassengerService service, CancellationToken ct) =>
             ToHttp(await service.DeleteAsync(routeId, passengerId, ct), _ => TypedResults.NoContent()));
+
+        // Spec 021: enlace de seguimiento y contacto de la familia.
+        group.MapPost("/{passengerId:guid}/tracking-link", async (Guid routeId, Guid passengerId, FamilyTrackingService service, CancellationToken ct) =>
+            ToHttp(await service.GenerateAsync(routeId, passengerId, ct), TypedResults.Ok));
+
+        group.MapDelete("/{passengerId:guid}/tracking-link", async (Guid routeId, Guid passengerId, FamilyTrackingService service, CancellationToken ct) =>
+            ToHttp(await service.RevokeAsync(routeId, passengerId, ct), _ => TypedResults.NoContent()));
+
+        group.MapPut("/{passengerId:guid}/family-contact", async (Guid routeId, Guid passengerId, SaveFamilyContactRequest request, PassengerService service, CancellationToken ct) =>
+            ToHttp(await service.SetFamilyContactAsync(routeId, passengerId, request, ct), _ => TypedResults.NoContent()));
     }
 
     public static void MapTripEndpoints(this RouteGroupBuilder routes)
@@ -67,6 +77,16 @@ internal static class TripEndpoints
                     _ => Results.NoContent(),
                 })
             .RequireAuthorization(RoutesModule.DriveRoutesPolicy);
+    }
+
+    /// <summary>Página pública de la familia (spec 021): anónima y limitada por IP.</summary>
+    public static void MapPublicTrackingEndpoints(this IEndpointRouteBuilder endpoints)
+    {
+        endpoints.MapGet("/api/public/tracking/{token}", async (string token, FamilyTrackingService service, CancellationToken ct) =>
+                await service.GetPublicAsync(token, ct) is { } state ? Results.Ok(state) : Results.NotFound())
+            .AllowAnonymous()
+            .RequireRateLimiting(RoutesModule.PublicTrackingRateLimit)
+            .WithTags("Routes");
     }
 
     private static IResult ToHttp<T>(ServiceResult<T> result, Func<T, IResult> onSuccess)

@@ -28,14 +28,19 @@ describe('RoutesPage (spec 016, CA-1)', () => {
     fixture.detectChanges();
   }
 
-  const row = (name: string) => Array.from(page.querySelectorAll('.route-row')).find((r) => r.textContent?.includes(name));
-  const button = (text: string) => Array.from(page.querySelectorAll('a, button')).find((b) => b.textContent?.trim() === text) as HTMLElement | undefined;
+  const row = (name: string) =>
+    Array.from(page.querySelectorAll('.route-row')).find((r) => r.textContent?.includes(name));
+  const button = (text: string) =>
+    Array.from(page.querySelectorAll('a, button')).find((b) => b.textContent?.trim() === text) as
+      HTMLElement | undefined;
 
   beforeEach(() => {
     api = {
       list: vi.fn(() => of(routes)),
       vehicles: vi.fn(() => of([{ id: 'v1', plate: '1234ABC' }])),
-      drivers: vi.fn(() => of([{ id: 'u2', email: 'c@x.es', fullName: 'Carlos Ruiz', role: 'Driver' }])),
+      drivers: vi.fn(() =>
+        of([{ id: 'u2', email: 'c@x.es', fullName: 'Carlos Ruiz', role: 'Driver' }]),
+      ),
     };
   });
 
@@ -58,7 +63,10 @@ describe('RoutesPage (spec 016, CA-1)', () => {
   });
 
   it('CA1_si_falla_la_carga_muestra_el_error_y_reintentar', async () => {
-    api.list = vi.fn().mockReturnValueOnce(throwError(() => new HttpErrorResponse({ status: 0 }))).mockReturnValue(of(routes));
+    api.list = vi
+      .fn()
+      .mockReturnValueOnce(throwError(() => new HttpErrorResponse({ status: 0 })))
+      .mockReturnValue(of(routes));
     await render();
 
     expect(page.querySelector('[role="alert"]')).toBeTruthy();
@@ -80,8 +88,16 @@ describe('RoutesPage (spec 016, CA-1)', () => {
   it('CA1_reintentar_vuelve_a_pedir_vehiculos_y_conductores', async () => {
     const down = () => throwError(() => new HttpErrorResponse({ status: 0 }));
     api.list = vi.fn().mockReturnValueOnce(down()).mockReturnValue(of(routes));
-    api.vehicles = vi.fn().mockReturnValueOnce(down()).mockReturnValue(of([{ id: 'v1', plate: '1234ABC' }]));
-    api.drivers = vi.fn().mockReturnValueOnce(down()).mockReturnValue(of([{ id: 'u2', email: 'c@x.es', fullName: 'Carlos Ruiz', role: 'Driver' }]));
+    api.vehicles = vi
+      .fn()
+      .mockReturnValueOnce(down())
+      .mockReturnValue(of([{ id: 'v1', plate: '1234ABC' }]));
+    api.drivers = vi
+      .fn()
+      .mockReturnValueOnce(down())
+      .mockReturnValue(
+        of([{ id: 'u2', email: 'c@x.es', fullName: 'Carlos Ruiz', role: 'Driver' }]),
+      );
     await render();
 
     button('Reintentar')!.click();

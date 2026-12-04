@@ -1,3 +1,4 @@
+using FleetFlow.Modules.Tenants.Application;
 using FleetFlow.Modules.Tenants.Auth;
 using FleetFlow.Modules.Tenants.Contracts;
 using FleetFlow.Modules.Tenants.Domain;
@@ -54,6 +55,7 @@ public sealed class TenantsModule : IModule
             .ValidateDataAnnotations()
             .ValidateOnStart();
         services.AddSingleton<JwtTokenIssuer>();
+        services.AddScoped<ITenantDirectory, TenantDirectory>();
 
         services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer();
         services.AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme)
