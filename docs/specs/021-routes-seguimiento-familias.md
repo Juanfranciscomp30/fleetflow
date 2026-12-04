@@ -1,6 +1,6 @@
 # Spec 021 · Enlace de seguimiento para familias
 
-- **Estado:** Propuesta (pendiente de que Juanfran la apruebe)
+- **Estado:** Aprobada (04/12/2026)
 - **Módulo:** Routes, Notifications, Frontend
 - **Rama:** feature/routes-seguimiento-familias
 - **Tests:** por definir al aprobarla

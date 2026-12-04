@@ -1,6 +1,6 @@
 # Spec 023 · Revisión de salida del conductor
 
-- **Estado:** Propuesta (pendiente de que Juanfran la apruebe)
+- **Estado:** Aprobada (04/12/2026)
 - **Módulo:** Routes, Incidents, Frontend
 - **Rama:** feature/routes-revision-salida
 - **Tests:** por definir al aprobarla

@@ -1,6 +1,6 @@
 # Spec 022 · Caducidades de vehículos y conductores
 
-- **Estado:** Propuesta (pendiente de que Juanfran la apruebe)
+- **Estado:** Aprobada (04/12/2026)
 - **Módulo:** Fleet, Notifications, Frontend
 - **Rama:** feature/fleet-caducidades
 - **Tests:** por definir al aprobarla

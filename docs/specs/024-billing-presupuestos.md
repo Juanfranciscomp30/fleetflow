@@ -1,6 +1,6 @@
 # Spec 024 · Presupuestos de servicios discrecionales
 
-- **Estado:** Propuesta (pendiente de que Juanfran la apruebe)
+- **Estado:** Aprobada (04/12/2026)
 - **Módulo:** Billing, Notifications, Frontend
 - **Rama:** feature/billing-presupuestos
 - **Tests:** por definir al aprobarla
