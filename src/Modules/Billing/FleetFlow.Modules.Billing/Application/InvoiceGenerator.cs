@@ -41,7 +41,7 @@ internal sealed class InvoiceGenerator(BillingDbContext db, TimeProvider timePro
         await using var transaction = await db.Database.BeginTransactionAsync(ct);
 
         // Serializa las generaciones de una misma empresa (job y botón a la vez): numeración sin huecos ni duplicados.
-        await db.Database.ExecuteSqlAsync($"SELECT pg_advisory_xact_lock(hashtextextended({tenantId.ToString()}, 0))", ct);
+        await db.LockInvoiceSeriesAsync(tenantId, ct);
 
         var issuer = await db.Profiles.AsNoTracking().FirstOrDefaultAsync(ct);
         if (issuer is null)
@@ -51,7 +51,7 @@ internal sealed class InvoiceGenerator(BillingDbContext db, TimeProvider timePro
 
         var customers = await db.Customers.AsNoTracking().OrderBy(c => c.NormalizedName).ToListAsync(ct);
         var alreadyInvoiced = (await db.Invoices
-                .Where(i => i.Year == year && i.Month == month)
+                .Where(i => i.Year == year && i.Month == month && i.QuoteId == null)
                 .Select(i => i.CustomerId)
                 .ToListAsync(ct))
             .ToHashSet();

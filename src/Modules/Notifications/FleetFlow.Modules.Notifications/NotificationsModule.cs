@@ -1,4 +1,5 @@
 using FleetFlow.Modules.Billing.Contracts.Invoices;
+using FleetFlow.Modules.Billing.Contracts.Quotes;
 using FleetFlow.Modules.Notifications.Billing;
 using FleetFlow.Modules.Notifications.Email;
 using FleetFlow.Modules.Notifications.Routes;
@@ -26,6 +27,7 @@ public sealed class NotificationsModule : IModule
         // Manejadores de eventos que llegan por el Outbox de otros módulos.
         services.AddScoped<IIntegrationEventHandler<InvoiceIssuedIntegrationEvent>, InvoiceIssuedEmailHandler>();
         services.AddScoped<IIntegrationEventHandler<PassengerBoardingChangedIntegrationEvent>, PassengerBoardingEmailHandler>();
+        services.AddScoped<IIntegrationEventHandler<QuoteSentIntegrationEvent>, QuoteSentEmailHandler>();
     }
 
     public void MapEndpoints(IEndpointRouteBuilder endpoints)

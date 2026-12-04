@@ -59,6 +59,9 @@ internal sealed class Invoice : ITenantOwned
 
     public decimal Total { get; private set; }
 
+    /// <summary>Presupuesto del que sale la factura (spec 024); null en las mensuales.</summary>
+    public Guid? QuoteId { get; private set; }
+
     public static string FormatNumber(int issueYear, int sequence) => $"{issueYear}-{sequence:D4}";
 
     public static Invoice Issue(
@@ -87,5 +90,36 @@ internal sealed class Invoice : ITenantOwned
             VatRate = InvoiceCalculator.VatRate,
             VatAmount = amounts.VatAmount,
             Total = amounts.Total,
+        };
+
+    /// <summary>
+    /// Factura de un presupuesto aceptado (spec 024, CA-6): mismas líneas, IVA e importes; el periodo es el mes del servicio.
+    /// </summary>
+    public static Invoice FromQuote(BillingProfile issuer, Quote quote, int issueYear, int sequence, DateTimeOffset issuedAt) =>
+        new()
+        {
+            Id = Guid.CreateVersion7(),
+            TenantId = issuer.TenantId,
+            CustomerId = quote.CustomerId,
+            QuoteId = quote.Id,
+            Year = quote.ServiceDate.Year,
+            Month = quote.ServiceDate.Month,
+            IssueYear = issueYear,
+            Sequence = sequence,
+            Number = FormatNumber(issueYear, sequence),
+            IssuedAt = issuedAt,
+            IssuerName = issuer.LegalName,
+            IssuerTaxId = issuer.TaxId,
+            IssuerAddress = issuer.Address,
+            IssuerEmail = issuer.Email,
+            CustomerName = quote.CustomerName,
+            CustomerTaxId = quote.CustomerTaxId,
+            CustomerAddress = quote.CustomerAddress,
+            CustomerEmail = quote.CustomerEmail!,
+            Lines = quote.Lines.Select(l => new InvoiceLine(l.Concept, l.Quantity, l.UnitPrice, l.Amount)).ToList(),
+            Subtotal = quote.Subtotal,
+            VatRate = quote.VatRate / 100m,
+            VatAmount = quote.VatAmount,
+            Total = quote.Total,
         };
 }

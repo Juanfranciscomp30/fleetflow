@@ -2,6 +2,7 @@ using System.Net.Mail;
 
 using FleetFlow.Modules.Billing.Contracts.Customers;
 using FleetFlow.Modules.Billing.Contracts.Profile;
+using FleetFlow.Modules.Billing.Contracts.Quotes;
 
 namespace FleetFlow.Modules.Billing.Application;
 
@@ -15,6 +16,11 @@ internal static class BillingValidator
     public const int MaxTariffs = 20;
     public const int MaxPassengers = 1000;
     public const decimal MaxAmount = 1_000_000m;
+    public const int MaxPlaceLength = 200;
+    public const int MaxQuoteLines = 20;
+    public const int MaxQuotePassengers = 90;
+    public const decimal MaxQuantity = 10_000m;
+    public const decimal MaxVatRate = 21m;
 
     public static Dictionary<string, string[]> Validate(SaveBillingProfileRequest request)
     {
@@ -54,6 +60,73 @@ internal static class BillingValidator
         for (var i = 0; i < tariffs.Count; i++)
         {
             ValidateTariff(errors, $"{nameof(request.Tariffs)}[{i}]", tariffs[i]);
+        }
+
+        return errors;
+    }
+
+    /// <summary>Presupuesto (spec 024, CA-2). <paramref name="today"/> es la fecha de Madrid.</summary>
+    public static Dictionary<string, string[]> Validate(SaveQuoteRequest request, DateOnly today)
+    {
+        var errors = new Dictionary<string, string[]>();
+        if (request.CustomerId is null || request.CustomerId == Guid.Empty)
+        {
+            errors[nameof(request.CustomerId)] = ["El cliente es obligatorio."];
+        }
+
+        if (request.ServiceDate is null)
+        {
+            errors[nameof(request.ServiceDate)] = ["La fecha del servicio es obligatoria."];
+        }
+
+        Required(errors, nameof(request.Origin), request.Origin, MaxPlaceLength, "El origen");
+        Required(errors, nameof(request.Destination), request.Destination, MaxPlaceLength, "El destino");
+        if (request.Passengers is < 1 or > MaxQuotePassengers)
+        {
+            errors[nameof(request.Passengers)] = [$"Los pasajeros deben estar entre 1 y {MaxQuotePassengers}."];
+        }
+
+        var lines = request.Lines ?? [];
+        if (lines.Count == 0)
+        {
+            errors[nameof(request.Lines)] = ["El presupuesto necesita al menos una línea."];
+        }
+        else if (lines.Count > MaxQuoteLines)
+        {
+            errors[nameof(request.Lines)] = [$"Un presupuesto admite como máximo {MaxQuoteLines} líneas."];
+        }
+
+        for (var i = 0; i < lines.Count; i++)
+        {
+            var prefix = $"{nameof(request.Lines)}[{i}]";
+            var line = lines[i];
+            if (line is null)
+            {
+                errors[prefix] = ["La línea está vacía."];
+                continue;
+            }
+
+            Required(errors, $"{prefix}.{nameof(line.Concept)}", line.Concept, MaxNameLength, "El concepto");
+            if (line.Quantity <= 0 || line.Quantity > MaxQuantity)
+            {
+                errors[$"{prefix}.{nameof(line.Quantity)}"] = [$"La cantidad debe ser mayor que 0 y como mucho {MaxQuantity:0}."];
+            }
+            else if (decimal.Round(line.Quantity, 2) != line.Quantity)
+            {
+                errors[$"{prefix}.{nameof(line.Quantity)}"] = ["La cantidad admite como máximo 2 decimales."];
+            }
+
+            Amount(errors, $"{prefix}.{nameof(line.UnitPrice)}", line.UnitPrice, "El precio unitario");
+        }
+
+        if (request.VatRate is { } vat && (vat < 0 || vat > MaxVatRate || decimal.Round(vat, 2) != vat))
+        {
+            errors[nameof(request.VatRate)] = [$"El IVA debe estar entre 0 y {MaxVatRate:0} %."];
+        }
+
+        if (request.ValidUntil is { } validUntil && validUntil < today)
+        {
+            errors[nameof(request.ValidUntil)] = ["La validez no puede ser anterior a hoy."];
         }
 
         return errors;

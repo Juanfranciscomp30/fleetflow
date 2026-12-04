@@ -2,6 +2,7 @@ using FleetFlow.Modules.Billing.Application;
 using FleetFlow.Modules.Billing.Contracts.Customers;
 using FleetFlow.Modules.Billing.Contracts.Invoices;
 using FleetFlow.Modules.Billing.Contracts.Profile;
+using FleetFlow.Modules.Billing.Contracts.Quotes;
 
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
@@ -44,6 +45,25 @@ internal static class BillingEndpoints
         invoices.MapPost("/generate", async Task<IResult> (GenerateInvoicesRequest request, InvoiceGenerator generator, CancellationToken ct) =>
                 ToResult(await generator.GenerateAsync(request.Year, request.Month, ct), TypedResults.Ok))
             .RequireAuthorization(BillingModule.AdminPolicy);
+
+        // Presupuestos de servicios discrecionales (spec 024).
+        var quotes = billing.MapGroup("/quotes").RequireAuthorization(BillingModule.ReadPolicy);
+        quotes.MapGet("/", async (QuoteStatus? status, QuoteService service, CancellationToken ct) =>
+            TypedResults.Ok(await service.ListAsync(status, ct)));
+        quotes.MapGet("/{id:guid}", async Task<Results<Ok<QuoteDto>, NotFound>> (Guid id, QuoteService service, CancellationToken ct) =>
+            await service.GetAsync(id, ct) is { } dto ? TypedResults.Ok(dto) : TypedResults.NotFound());
+        quotes.MapPost("/", async Task<IResult> (SaveQuoteRequest request, QuoteService service, CancellationToken ct) =>
+            ToResult(await service.CreateAsync(request, ct), dto => TypedResults.Created($"/api/billing/quotes/{dto.Id}", dto)));
+        quotes.MapPut("/{id:guid}", async Task<IResult> (Guid id, SaveQuoteRequest request, QuoteService service, CancellationToken ct) =>
+            ToResult(await service.UpdateAsync(id, request, ct), TypedResults.Ok));
+        quotes.MapPost("/{id:guid}/send", async Task<IResult> (Guid id, QuoteService service, CancellationToken ct) =>
+            ToResult(await service.SendAsync(id, ct), TypedResults.Ok));
+        quotes.MapPost("/{id:guid}/status", async Task<IResult> (Guid id, ChangeQuoteStatusRequest request, QuoteService service, CancellationToken ct) =>
+            ToResult(await service.ChangeStatusAsync(id, request, ct), TypedResults.Ok));
+        quotes.MapPost("/{id:guid}/invoice", async Task<IResult> (Guid id, QuoteService service, CancellationToken ct) =>
+            ToResult(await service.InvoiceAsync(id, ct), result => TypedResults.Created($"/api/billing/invoices/{result.InvoiceId}", result)));
+        quotes.MapGet("/{id:guid}/pdf", async Task<IResult> (Guid id, QuoteService service, CancellationToken ct) =>
+            ToResult(await service.GetPdfAsync(id, ct), pdf => TypedResults.File(pdf.Content, InvoiceDocument.ContentType, pdf.FileName)));
     }
 
     private static IResult ToResult<T>(BillingResult<T> result, Func<T, IResult> onSuccess) => result.Failure switch

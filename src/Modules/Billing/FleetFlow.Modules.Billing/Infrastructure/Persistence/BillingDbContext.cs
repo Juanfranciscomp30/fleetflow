@@ -19,6 +19,8 @@ public sealed class BillingDbContext(DbContextOptions<BillingDbContext> options,
 
     internal DbSet<Invoice> Invoices => Set<Invoice>();
 
+    internal DbSet<Quote> Quotes => Set<Quote>();
+
     internal DbSet<OutboxMessage> OutboxMessages => Set<OutboxMessage>();
 
     /// <summary>Empresa con la que filtra el contexto: la fijada a mano (jobs, Outbox) o la del JWT.</summary>
@@ -48,5 +50,6 @@ public sealed class BillingDbContext(DbContextOptions<BillingDbContext> options,
         modelBuilder.Entity<BillingProfile>().HasQueryFilter(p => p.TenantId == CurrentTenantId);
         modelBuilder.Entity<Customer>().HasQueryFilter(c => c.TenantId == CurrentTenantId);
         modelBuilder.Entity<Invoice>().HasQueryFilter(i => i.TenantId == CurrentTenantId);
+        modelBuilder.Entity<Quote>().HasQueryFilter(q => q.TenantId == CurrentTenantId);
     }
 }

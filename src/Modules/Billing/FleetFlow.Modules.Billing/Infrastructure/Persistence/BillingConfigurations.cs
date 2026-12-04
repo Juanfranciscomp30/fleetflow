@@ -64,7 +64,41 @@ internal sealed class InvoiceConfiguration : IEntityTypeConfiguration<Invoice>
         builder.OwnsMany(i => i.Lines, l => l.ToJson("lines"));
 
         // Una factura por cliente y mes (idempotencia, S-4) y número único por empresa (S-3).
-        builder.HasIndex(i => new { i.TenantId, i.CustomerId, i.Year, i.Month }).IsUnique();
+        // Las facturas de presupuestos (spec 024) quedan fuera: un cliente puede tener la mensual y varias de servicios.
+        builder.HasIndex(i => new { i.TenantId, i.CustomerId, i.Year, i.Month }).IsUnique().HasFilter("\"QuoteId\" IS NULL");
         builder.HasIndex(i => new { i.TenantId, i.Number }).IsUnique();
+        builder.HasIndex(i => i.QuoteId).IsUnique().HasFilter("\"QuoteId\" IS NOT NULL");
+    }
+}
+
+internal sealed class QuoteConfiguration : IEntityTypeConfiguration<Quote>
+{
+    public void Configure(EntityTypeBuilder<Quote> builder)
+    {
+        builder.ToTable("quotes");
+        builder.HasKey(q => q.Id);
+        builder.Property(q => q.Id).ValueGeneratedNever();
+        builder.Property(q => q.CustomerName).HasMaxLength(BillingValidator.MaxNameLength).IsRequired();
+        builder.Property(q => q.Number).HasMaxLength(20);
+        builder.Property(q => q.Origin).HasMaxLength(BillingValidator.MaxPlaceLength).IsRequired();
+        builder.Property(q => q.Destination).HasMaxLength(BillingValidator.MaxPlaceLength).IsRequired();
+        builder.Property(q => q.Status).HasConversion<string>().HasMaxLength(20);
+        builder.Property(q => q.VatRate).HasPrecision(5, 2);
+        builder.Property(q => q.Subtotal).HasPrecision(12, 2);
+        builder.Property(q => q.VatAmount).HasPrecision(12, 2);
+        builder.Property(q => q.Total).HasPrecision(12, 2);
+        builder.Property(q => q.IssuerName).HasMaxLength(BillingValidator.MaxNameLength);
+        builder.Property(q => q.IssuerTaxId).HasMaxLength(BillingValidator.MaxTaxIdLength);
+        builder.Property(q => q.IssuerAddress).HasMaxLength(BillingValidator.MaxAddressLength);
+        builder.Property(q => q.IssuerEmail).HasMaxLength(BillingValidator.MaxEmailLength);
+        builder.Property(q => q.CustomerTaxId).HasMaxLength(BillingValidator.MaxTaxIdLength);
+        builder.Property(q => q.CustomerAddress).HasMaxLength(BillingValidator.MaxAddressLength);
+        builder.Property(q => q.CustomerEmail).HasMaxLength(BillingValidator.MaxEmailLength);
+
+        builder.OwnsMany(q => q.Lines, l => l.ToJson("lines"));
+
+        // Serie P-AAAA-NNNN sin duplicados por empresa (spec 024, CA-7).
+        builder.HasIndex(q => new { q.TenantId, q.Number }).IsUnique().HasFilter("\"Number\" IS NOT NULL");
+        builder.HasIndex(q => new { q.TenantId, q.CreatedAt });
     }
 }
