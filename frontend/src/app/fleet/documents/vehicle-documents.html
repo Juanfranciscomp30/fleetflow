@@ -77,7 +77,9 @@
       <input formControlName="reference" name="reference" maxlength="50" />
     </label>
     <div class="form-actions">
-      <button type="submit">{{ editing() ? 'Guardar renovación' : 'Añadir documento' }}</button>
+      <button type="submit" [disabled]="saving()">
+        {{ editing() ? 'Guardar renovación' : 'Añadir documento' }}
+      </button>
       @if (editing()) {
         <button type="button" class="secondary" (click)="cancel()">Cancelar</button>
       }

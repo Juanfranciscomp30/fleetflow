@@ -64,7 +64,7 @@
   </div>
 
   @if (documentsOf(); as vehicle) {
-    <app-vehicle-documents [vehicle]="vehicle" (closed)="documentsOf.set(null)" />
+    <app-vehicle-documents [vehicle]="vehicle" (closed)="closeDocuments()" />
   }
 
   <div class="card table-card">

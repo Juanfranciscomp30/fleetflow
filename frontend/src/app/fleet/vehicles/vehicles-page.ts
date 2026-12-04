@@ -34,8 +34,12 @@ export class VehiclesPage implements OnInit {
   protected readonly error = signal<string | null>(null);
   /** Vehículo en edición; null = el formulario da de alta. */
   protected readonly editing = signal<Vehicle | null>(null);
-  /** Vehículo cuya ficha de documentos está abierta (spec 022, CA-8). */
-  protected readonly documentsOf = signal<Vehicle | null>(null);
+  /** Id del vehículo cuya ficha de documentos está abierta (spec 022, CA-8). */
+  private readonly documentsOfId = signal<string | null>(null);
+  /** Se toma de la lista cargada: si se edita la matrícula, la ficha muestra la nueva. */
+  protected readonly documentsOf = computed(
+    () => this.vehicles().find((v) => v.id === this.documentsOfId()) ?? null,
+  );
 
   protected readonly form = inject(NonNullableFormBuilder).group({
     plate: ['', [Validators.required, plateValidator]],
@@ -110,7 +114,11 @@ export class VehiclesPage implements OnInit {
   }
 
   protected showDocuments(vehicle: Vehicle): void {
-    this.documentsOf.set(vehicle);
+    this.documentsOfId.set(vehicle.id);
+  }
+
+  protected closeDocuments(): void {
+    this.documentsOfId.set(null);
   }
 
   protected remove(vehicle: Vehicle): void {
@@ -124,8 +132,8 @@ export class VehiclesPage implements OnInit {
         if (this.editing()?.id === vehicle.id) {
           this.cancel();
         }
-        if (this.documentsOf()?.id === vehicle.id) {
-          this.documentsOf.set(null);
+        if (this.documentsOfId() === vehicle.id) {
+          this.closeDocuments();
         }
         this.load();
       },

@@ -1,5 +1,6 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, effect, inject, input, output, signal, untracked } from '@angular/core';
+import { Subscription } from 'rxjs';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Icon } from '../../design/icon';
 import { ToastService } from '../../design/toast.service';
@@ -41,6 +42,10 @@ export class VehicleDocuments {
   protected readonly error = signal<string | null>(null);
   /** Documento que se está renovando; null = el formulario da de alta. */
   protected readonly editing = signal<ComplianceDocument | null>(null);
+  /** Guardado en curso: evita enviar dos veces el mismo alta. */
+  protected readonly saving = signal(false);
+  /** Carga en curso: se cancela si cambia el vehículo, para no mostrar los documentos de otro. */
+  private loadSubscription?: Subscription;
 
   protected readonly form = inject(NonNullableFormBuilder).group({
     type: ['Itv' as VehicleDocumentType, Validators.required],
@@ -60,15 +65,17 @@ export class VehicleDocuments {
   }
 
   protected load(vehicleId = this.vehicle().id): void {
+    this.loadSubscription?.unsubscribe();
     this.loading.set(true);
     this.failed.set(false);
-    this.service.list({ vehicleId }).subscribe({
+    this.error.set(null);
+    this.loadSubscription = this.service.list({ vehicleId }).subscribe({
       next: (documents) => {
         this.documents.set(documents);
         this.loading.set(false);
       },
-      error: (err: unknown) => {
-        this.error.set(describe(err));
+      error: () => {
+        // El estado "No se han podido cargar" ya lo explica y ofrece Reintentar.
         this.failed.set(true);
         this.loading.set(false);
       },
@@ -83,24 +90,28 @@ export class VehicleDocuments {
       expiresOn: document.expiresOn,
       reference: document.reference ?? '',
     });
+    // Renovar es cambiar la fecha (o la referencia): el tipo no se toca.
+    this.form.controls.type.disable();
   }
 
   protected cancel(): void {
     this.editing.set(null);
     this.error.set(null);
     this.form.reset();
+    this.form.controls.type.enable();
   }
 
   protected save(): void {
-    if (this.form.invalid) {
+    if (this.form.invalid || this.saving()) {
       this.form.markAllAsTouched();
       return;
     }
 
     const current = this.editing();
     const value = this.form.getRawValue();
+    const type = current ? (current.type as VehicleDocumentType) : value.type;
     const request = {
-      type: value.type,
+      type,
       vehicleId: this.vehicle().id,
       driverUserId: null,
       reference: value.reference.trim() || null,
@@ -108,28 +119,37 @@ export class VehicleDocuments {
     };
     const call = current ? this.service.update(current.id, request) : this.service.create(request);
 
+    this.saving.set(true);
     call.subscribe({
       next: () => {
+        this.saving.set(false);
         this.toasts.success(
           current
-            ? `${DOCUMENT_TYPES[value.type]} renovada hasta el ${formatDay(value.expiresOn)}.`
-            : `${DOCUMENT_TYPES[value.type]} añadida a ${this.vehicle().plate}.`,
+            ? `Documento ${DOCUMENT_TYPES[type]} renovado hasta el ${formatDay(value.expiresOn)}.`
+            : `Documento ${DOCUMENT_TYPES[type]} añadido a ${this.vehicle().plate}.`,
         );
         this.cancel();
         this.load();
       },
-      error: (err: unknown) => this.error.set(describe(err)),
+      error: (err: unknown) => {
+        this.saving.set(false);
+        this.error.set(describe(err));
+      },
     });
   }
 
   protected remove(document: ComplianceDocument): void {
-    if (!confirm(`¿Dar de baja ${DOCUMENT_TYPES[document.type]} de ${this.vehicle().plate}?`)) {
+    if (
+      !confirm(
+        `¿Dar de baja el documento ${DOCUMENT_TYPES[document.type]} de ${this.vehicle().plate}?`,
+      )
+    ) {
       return;
     }
 
     this.service.delete(document.id).subscribe({
       next: () => {
-        this.toasts.success(`${DOCUMENT_TYPES[document.type]} dada de baja.`);
+        this.toasts.success(`Documento ${DOCUMENT_TYPES[document.type]} dado de baja.`);
         if (this.editing()?.id === document.id) {
           this.cancel();
         }
