@@ -9,6 +9,9 @@
     <ProjectReference Include="..\FleetFlow.Modules.Notifications.Contracts\FleetFlow.Modules.Notifications.Contracts.csproj" />
     <!-- Consume el evento InvoiceIssued y pide el PDF por IInvoiceDocuments. -->
     <ProjectReference Include="..\..\Billing\FleetFlow.Modules.Billing.Contracts\FleetFlow.Modules.Billing.Contracts.csproj" />
+    <!-- Consume el aviso diario de caducidades de Fleet y pide los Admin de la empresa a Tenants (spec 022). -->
+    <ProjectReference Include="..\..\Fleet\FleetFlow.Modules.Fleet.Contracts\FleetFlow.Modules.Fleet.Contracts.csproj" />
+    <ProjectReference Include="..\..\Tenants\FleetFlow.Modules.Tenants.Contracts\FleetFlow.Modules.Tenants.Contracts.csproj" />
   </ItemGroup>
 
 </Project>

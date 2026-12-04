@@ -1,4 +1,5 @@
 using System.Text.Json.Serialization;
+
 using FleetFlow.SharedKernel.Messaging;
 
 namespace FleetFlow.Modules.Fleet.Contracts.Documents;
