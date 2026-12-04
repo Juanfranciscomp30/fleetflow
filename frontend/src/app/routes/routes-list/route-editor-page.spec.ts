@@ -77,6 +77,7 @@ describe('RouteEditorPage (spec 016, CA-2 a CA-6)', () => {
       passengers: vi.fn(() => of(passengers)),
       addPassenger: vi.fn((_id, body) => of({ id: 'p3', routeId: 'r1', stopOrder: 2, stopName: 'Parque', ...body })),
       removePassenger: vi.fn(() => of(null)),
+      trackingLink: vi.fn(() => of({ url: '/seguimiento/abc' })),
       vehicles: vi.fn(() => of([{ id: 'v1', plate: '1234ABC' }])),
       drivers: vi.fn(() => of([{ id: 'u2', email: 'c@x.es', fullName: 'Carlos Ruiz', role: 'Driver' }])),
     };
@@ -478,5 +479,18 @@ describe('RouteEditorPage (spec 016, CA-2 a CA-6)', () => {
     await settle();
 
     expect(stop(0).querySelector<HTMLInputElement>('.stop-name')!.disabled).toBe(false);
+  });
+
+  it('CA12_spec021_el boton Enlace para la familia genera el enlace y copia la URL completa', async () => {
+    const writeText = vi.fn(() => Promise.resolve());
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
+    await render('r1');
+
+    const row = Array.from(page.querySelectorAll('.passenger')).find((li) => li.textContent?.includes('Lucía'))!;
+    button('Enlace para la familia', row)!.click();
+    await settle();
+
+    expect(api['trackingLink']).toHaveBeenCalledWith('r1', 'p1');
+    expect(writeText).toHaveBeenCalledWith(`${location.origin}/seguimiento/abc`);
   });
 });

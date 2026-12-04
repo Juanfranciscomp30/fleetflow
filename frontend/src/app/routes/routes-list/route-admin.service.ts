@@ -61,4 +61,9 @@ export class RouteAdminService {
   drivers(): Observable<CompanyUser[]> {
     return this.http.get<CompanyUser[]>('/api/users').pipe(map((users) => users.filter((u) => u.role === 'Driver')));
   }
+
+  /** Genera (o regenera) el enlace de seguimiento para la familia (spec 021). Pendiente de implementar. */
+  trackingLink(_routeId: string, _passengerId: string): Observable<{ url: string }> {
+    throw new Error('Sin implementar');
+  }
 }
