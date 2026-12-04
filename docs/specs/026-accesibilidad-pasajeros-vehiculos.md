@@ -3,7 +3,7 @@
 - **Estado:** Aprobada (04/12/2026)
 - **Módulo:** Fleet, Routes, Frontend
 - **Rama:** feature/routes-accesibilidad
-- **Tests:** por definir al aprobarla
+- **Tests:** `tests/Modules/FleetFlow.Modules.Fleet.IntegrationTests/WheelchairSpacesTests.cs`, `tests/Modules/FleetFlow.Modules.Routes.IntegrationTests/AccessibilityTests.cs` y `*.accessibility.spec.ts` en `frontend/src/app`
 
 ## Contexto
 
@@ -65,3 +65,32 @@ Roles: Admin y Office.
 
 Revisión del estado de la rampa (puede ir como punto de la revisión de salida, spec 023), acompañantes, otras necesidades
 especiales, informes para la administración.
+
+## Tests
+
+| CA | Test |
+|---|---|
+| CA-1 | `WheelchairSpacesTests.CA1_*` (alta con 2, por defecto 0 y edición, 11 y -1 → 400); `vehicles-page.accessibility.spec.ts` CA1_* |
+| CA-2 | `AccessibilityTests.CA2_pasajero_dado_de_alta_con_silla_de_ruedas_sale_indicado_en_el_listado`; `route-editor-page.accessibility.spec.ts` CA2_* |
+| CA-3 | `AccessibilityTests.CA3_asignar_un_autocar_con_menos_plazas_de_silla_de_las_necesarias_devuelve_409_y_no_cambia_nada` |
+| CA-4 | `AccessibilityTests.CA4_asignar_un_autocar_con_plazas_de_silla_suficientes_se_guarda` |
+| CA-5 | `AccessibilityTests.CA5_alta_de_un_pasajero_con_silla_que_ya_no_cabe_se_guarda_y_la_ruta_queda_avisada_hasta_cambiar_vehiculo_o_pasajero` |
+| CA-6 | `AccessibilityTests.CA6_*` y `WheelchairSpacesTests.CA6_*` |
+| CA-7 | `vehicles-page.accessibility.spec.ts`, `routes-page.accessibility.spec.ts`, `route-editor-page.accessibility.spec.ts`, `home-page.accessibility.spec.ts` (CA7_*) |
+
+## Decisiones de implementación
+
+- **El aviso se calcula al leer**, no se guarda: `GET /api/routes` y `/api/routes/{id}` cuentan los pasajeros activos con
+  `needsWheelchairSpace` y preguntan a Fleet por las plazas del vehículo. Así desaparece solo al cambiar el vehículo, sus
+  plazas en Flota o los pasajeros, sin eventos entre módulos.
+- **Contrato**: `IVehicleDirectory.GetWheelchairSpacesAsync(ids)` en `Fleet.Contracts` (Routes ya solo depende de ese `.Contracts`).
+  Un vehículo que no existe, está de baja o es de otra empresa cuenta como 0 plazas.
+- **Sin vehículo asignado no hay aviso** (la ruta ya sale "Sin asignar").
+- **El 409 solo se comprueba al cambiar de vehículo**: reasignar el mismo (p. ej. para cambiar solo el conductor) no se bloquea
+  aunque la ruta esté avisada; así no se impide tocar una ruta que ya quedó sin plaza tras un alta (CA-5).
+- La asignación bloquea la fila de la ruta (como la edición) para que nadie apunte a otro pasajero en silla entre la comprobación y el guardado.
+- Mensaje con singular/plural: "1 plaza adaptada", "0 plazas adaptadas".
+- Frontend: el formulario solo envía `wheelchairSpaces` si es mayor que 0 y `needsWheelchairSpace` si es `true` (la API asume
+  0/false), columna "Accesible" en Flota, casilla "Necesita plaza de silla de ruedas" al apuntar, chip ámbar también en la
+  ficha de la ruta y bloque "Rutas sin plaza adaptada" en el inicio (solo si hay alguna). Icono `wheelchair` propio.
+- La edición de un pasajero existente desde la pantalla no existe todavía (solo alta y baja); la API sí acepta el campo en el PUT.
