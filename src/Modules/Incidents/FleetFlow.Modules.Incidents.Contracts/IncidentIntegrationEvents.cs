@@ -21,3 +21,16 @@ public sealed record IncidentStatusChangedIntegrationEvent(
     Guid IncidentId,
     IncidentStatus From,
     IncidentStatus To) : IIntegrationEvent;
+
+/// <summary>
+/// La oficina ha avisado a las familias de la ruta de una incidencia (spec 025). Lo publica Incidents por Outbox:
+/// Routes lo guarda para el banner del enlace de seguimiento y Notifications envía un correo a cada familia.
+/// </summary>
+public sealed record FamilyNoticeRequestedIntegrationEvent(
+    Guid EventId,
+    DateTimeOffset OccurredAt,
+    Guid TenantId,
+    Guid IncidentId,
+    Guid RouteId,
+    string Message,
+    int? DelayMinutes) : IIntegrationEvent;

@@ -2,7 +2,14 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import { Vehicle } from '../fleet/vehicles/vehicle';
-import { Incident, IncidentStatus, IncidentSummary, ReportIncident } from './incident';
+import {
+  FamilyNotice,
+  FamilyNoticeSent,
+  Incident,
+  IncidentStatus,
+  IncidentSummary,
+  ReportIncident,
+} from './incident';
 
 /** Cliente HTTP de /api/incidents (spec 005). */
 @Injectable({ providedIn: 'root' })
@@ -30,5 +37,10 @@ export class IncidentsService {
 
   changeStatus(id: string, status: IncidentStatus, comment: string | null): Observable<Incident> {
     return this.http.post<Incident>(`${this.url}/${id}/status`, { status, comment });
+  }
+
+  /** Avisa a las familias de la ruta de la incidencia (spec 025). */
+  sendFamilyNotice(id: string, notice: FamilyNotice): Observable<FamilyNoticeSent> {
+    return this.http.post<FamilyNoticeSent>(`${this.url}/${id}/family-notice`, notice);
   }
 }

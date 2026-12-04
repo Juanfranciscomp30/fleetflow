@@ -55,3 +55,9 @@ public sealed record IncidentDto(
     DateTimeOffset ReportedAt,
     IReadOnlyList<IncidentStatusChangeDto> History,
     IReadOnlyList<IncidentStatus> AllowedTransitions);
+
+/// <summary>Aviso a las familias de la ruta de una incidencia (spec 025, POST /api/incidents/{id}/family-notice).</summary>
+public sealed record SendFamilyNoticeRequest(string? Message, int? DelayMinutes);
+
+/// <summary>Respuesta 202 del aviso: a cuántas familias (pasajeros con correo) se va a enviar.</summary>
+public sealed record FamilyNoticeSentDto(int Recipients);
