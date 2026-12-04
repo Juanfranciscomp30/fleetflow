@@ -1,8 +1,9 @@
 namespace FleetFlow.Modules.Routes.Contracts.Passengers;
 
-public sealed record SavePassengerRequest(string? FullName, Guid StopId);
+/// <summary>Alta o edición de un pasajero. <paramref name="NeedsWheelchairSpace"/>: va en silla de ruedas (spec 026).</summary>
+public sealed record SavePassengerRequest(string? FullName, Guid StopId, bool NeedsWheelchairSpace = false);
 
-/// <summary>Pasajero de una ruta. Spec 021: contacto de la familia y si tiene enlace de seguimiento activo.</summary>
+/// <summary>Pasajero de una ruta. Spec 021: contacto de la familia y si tiene enlace de seguimiento activo. Spec 026: si necesita plaza de silla de ruedas.</summary>
 public sealed record PassengerDto(
     Guid Id,
     Guid RouteId,
@@ -12,4 +13,5 @@ public sealed record PassengerDto(
     string StopName,
     string? FamilyEmail = null,
     bool NotifyBoarding = false,
-    bool HasTrackingLink = false);
+    bool HasTrackingLink = false,
+    bool NeedsWheelchairSpace = false);
