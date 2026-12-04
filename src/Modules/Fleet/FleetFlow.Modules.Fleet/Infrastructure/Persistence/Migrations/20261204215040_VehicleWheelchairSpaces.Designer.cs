@@ -12,7 +12,7 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace FleetFlow.Modules.Fleet.Infrastructure.Persistence.Migrations
 {
     [DbContext(typeof(FleetDbContext))]
-    [Migration("20261204170601_VehicleWheelchairSpaces")]
+    [Migration("20261204215040_VehicleWheelchairSpaces")]
     partial class VehicleWheelchairSpaces
     {
         /// <inheritdoc />
@@ -25,6 +25,56 @@ namespace FleetFlow.Modules.Fleet.Infrastructure.Persistence.Migrations
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
+
+            modelBuilder.Entity("FleetFlow.Modules.Fleet.Domain.ComplianceDocument", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset?>("DeletedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("DriverUserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateOnly>("ExpiresOn")
+                        .HasColumnType("date");
+
+                    b.Property<string>("Reference")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Type")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)");
+
+                    b.Property<Guid?>("VehicleId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ExpiresOn")
+                        .HasFilter("\"DeletedAt\" IS NULL");
+
+                    b.HasIndex("TenantId", "Type", "DriverUserId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_compliance_documents_driver_type")
+                        .HasFilter("\"DeletedAt\" IS NULL AND \"DriverUserId\" IS NOT NULL");
+
+                    b.HasIndex("TenantId", "Type", "VehicleId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_compliance_documents_vehicle_type")
+                        .HasFilter("\"DeletedAt\" IS NULL AND \"VehicleId\" IS NOT NULL");
+
+                    b.ToTable("compliance_documents", "fleet", t =>
+                        {
+                            t.HasCheckConstraint("ck_compliance_documents_one_holder", "(\"VehicleId\" IS NULL) <> (\"DriverUserId\" IS NULL)");
+                        });
+                });
 
             modelBuilder.Entity("FleetFlow.Modules.Fleet.Domain.Vehicle", b =>
                 {
