@@ -1,6 +1,6 @@
 # Spec 025 · Aviso de retraso a las familias de la ruta
 
-- **Estado:** Aprobada (04/12/2026)
+- **Estado:** Implementada (PR #33)
 - **Módulo:** Routes, Incidents, Notifications, Frontend
 - **Rama:** feature/routes-avisos-retraso
 - **Tests:** `tests/Modules/FleetFlow.Modules.Routes.IntegrationTests/FamilyNoticeTests.cs` (CA-1 a CA-7), `frontend/src/app/routes/family-tracking/family-tracking-page.notice.spec.ts` (CA-5) y `frontend/src/app/incidents/incidents-page.family-notice.spec.ts` (CA-8)
