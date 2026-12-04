@@ -28,3 +28,5 @@ Copia `_plantilla.md` como `NNN-nombre.md`.
 | 022 | [Caducidades de vehículos y conductores](022-fleet-caducidades.md) | Fleet, Notifications | Aprobada |
 | 023 | [Revisión de salida del conductor](023-routes-revision-salida.md) | Routes, Incidents | Aprobada |
 | 024 | [Presupuestos de servicios discrecionales](024-billing-presupuestos.md) | Billing | Aprobada |
+| 025 | [Aviso de retraso a las familias de la ruta](025-routes-avisos-retraso-familias.md) | Routes, Incidents, Notifications | Aprobada |
+| 026 | [Pasajeros con movilidad reducida y vehículos adaptados](026-accesibilidad-pasajeros-vehiculos.md) | Fleet, Routes | Aprobada |
