@@ -65,11 +65,23 @@ export const routes: Routes = [
     loadComponent: () => import('./incidents/incidents-page').then((m) => m.IncidentsPage),
   },
   {
+    // Sección Facturas con pestañas: facturas y presupuestos (spec 024).
     path: 'facturas',
-    title: 'Facturas · FleetFlow',
     canActivate: [authGuard],
     data: { roles: OFFICE },
-    loadComponent: () => import('./billing/invoices/invoices-page').then((m) => m.InvoicesPage),
+    loadComponent: () => import('./billing/billing-section').then((m) => m.BillingSection),
+    children: [
+      {
+        path: '',
+        title: 'Facturas · FleetFlow',
+        loadComponent: () => import('./billing/invoices/invoices-page').then((m) => m.InvoicesPage),
+      },
+      {
+        path: 'presupuestos',
+        title: 'Presupuestos · FleetFlow',
+        loadComponent: () => import('./billing/quotes/quotes-page').then((m) => m.QuotesPage),
+      },
+    ],
   },
   {
     path: 'mapa',

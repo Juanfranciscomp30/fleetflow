@@ -1,0 +1,253 @@
+<section class="page">
+  <header class="page-header">
+    <div>
+      <h1>Presupuestos</h1>
+      <p class="lead">
+        Excursiones, bodas y traslados: prepara el presupuesto, envíalo por correo con el PDF y
+        factúralo cuando el cliente lo acepte.
+      </p>
+    </div>
+  </header>
+
+  @if (error(); as message) {
+    <p class="error" role="alert">{{ message }}</p>
+  }
+
+  <div class="card card-body">
+    <h2 class="card-title">
+      <app-icon [name]="editing() ? 'edit' : 'plus'" />
+      {{ editing() ? 'Editar presupuesto' : 'Nuevo presupuesto' }}
+    </h2>
+    <form [formGroup]="form" (ngSubmit)="save()" aria-label="Datos del presupuesto" novalidate>
+      <div class="form-grid">
+        <label class="wide">
+          Cliente
+          <select formControlName="customerId" name="customerId">
+            <option value="" disabled>Elige un cliente</option>
+            @for (customer of customers(); track customer.id) {
+              <option [value]="customer.id">{{ customer.name }}</option>
+            }
+          </select>
+        </label>
+        <label>
+          Fecha del servicio
+          <input formControlName="serviceDate" name="serviceDate" type="date" />
+        </label>
+        <label>
+          Pasajeros
+          <input formControlName="passengers" name="passengers" type="number" min="1" max="90" />
+        </label>
+        <label>
+          Origen
+          <input formControlName="origin" name="origin" placeholder="Valencia" />
+        </label>
+        <label>
+          Destino
+          <input formControlName="destination" name="destination" placeholder="Teruel" />
+        </label>
+        <label>
+          IVA (%)
+          <input
+            formControlName="vatRate"
+            name="vatRate"
+            type="number"
+            min="0"
+            max="21"
+            step="0.01"
+          />
+        </label>
+        <label>
+          Válido hasta
+          <input formControlName="validUntil" name="validUntil" type="date" />
+          <span class="hint">Vacío: 30 días.</span>
+        </label>
+      </div>
+
+      <fieldset class="quote-lines">
+        <legend>Líneas</legend>
+        @for (line of lines.controls; track line; let i = $index) {
+          <div class="line-row" [formGroup]="line">
+            <label class="grow">
+              Concepto
+              <input
+                formControlName="concept"
+                [name]="'lineConcept-' + i"
+                placeholder="Autocar 55 plazas · día completo"
+              />
+            </label>
+            <label>
+              Cantidad
+              <input
+                formControlName="quantity"
+                [name]="'lineQuantity-' + i"
+                type="number"
+                min="0.01"
+                step="0.01"
+              />
+            </label>
+            <label>
+              Precio unitario (€)
+              <input
+                formControlName="unitPrice"
+                [name]="'lineUnitPrice-' + i"
+                type="number"
+                min="0"
+                step="0.01"
+              />
+            </label>
+            <button type="button" class="ghost sm" (click)="removeLine(i)">
+              <app-icon name="trash" [size]="16" />Quitar
+            </button>
+          </div>
+        }
+        <button type="button" class="secondary sm add" (click)="addLine()">
+          <app-icon name="plus" [size]="16" />Añadir línea
+        </button>
+      </fieldset>
+
+      <dl class="quote-totals" aria-live="polite">
+        <div>
+          <dt>Base imponible</dt>
+          <dd>{{ money(totals().subtotal) }}</dd>
+        </div>
+        <div>
+          <dt>IVA</dt>
+          <dd>{{ money(totals().vatAmount) }}</dd>
+        </div>
+        <div class="grand">
+          <dt>Total</dt>
+          <dd>{{ money(totals().total) }}</dd>
+        </div>
+      </dl>
+
+      <div class="form-actions">
+        <button type="submit" [disabled]="saving()">Guardar borrador</button>
+        @if (editing()) {
+          <button type="button" class="secondary" (click)="cancel()">Cancelar</button>
+        }
+      </div>
+    </form>
+  </div>
+
+  <div class="card table-card">
+    <div class="table-toolbar">
+      <h2>Listado</h2>
+      <label>
+        Estado
+        <select name="statusFilter" #statusInput (change)="filter(statusInput.value)">
+          <option value="">Todos</option>
+          @for (status of statuses; track status) {
+            <option [value]="status">{{ label(status) }}</option>
+          }
+        </select>
+      </label>
+    </div>
+
+    @if (loading()) {
+      <div class="skeleton" role="status">
+        <span class="visually-hidden">Cargando…</span>
+        <span class="bar"></span><span class="bar"></span><span class="bar"></span>
+      </div>
+    } @else if (failed()) {
+      <div class="empty-state">
+        <span class="empty-icon"><app-icon name="alert" [size]="28" /></span>
+        <h2>No se ha podido cargar</h2>
+        <p>Revisa la conexión y vuelve a intentarlo.</p>
+        <button type="button" class="secondary" (click)="load()">Reintentar</button>
+      </div>
+    } @else if (quotes().length === 0) {
+      <div class="empty-state">
+        <span class="empty-icon"><app-icon name="inbox" [size]="28" /></span>
+        <h2>Todavía no hay presupuestos{{ statusFilter() ? ' en ese estado' : '' }}</h2>
+        <p>Crea el primero con el formulario: se guarda en borrador hasta que lo envías.</p>
+      </div>
+    } @else {
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Número</th>
+              <th scope="col">Cliente</th>
+              <th scope="col">Servicio</th>
+              <th scope="col">Estado</th>
+              <th scope="col" class="num">Total</th>
+              <th scope="col"><span class="visually-hidden">Acciones</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (quote of quotes(); track quote.id) {
+              <tr>
+                <td class="mono">{{ quote.number ?? '—' }}</td>
+                <td class="customer">{{ quote.customerName }}</td>
+                <td class="muted">
+                  {{ date(quote.serviceDate) }} · {{ quote.origin }} → {{ quote.destination }}
+                </td>
+                <td>
+                  <span
+                    class="badge"
+                    [attr.data-status]="quote.status"
+                    [attr.data-tone]="tone(quote.status)"
+                    >{{ label(quote.status) }}</span
+                  >
+                </td>
+                <td class="num amount">{{ money(quote.total) }}</td>
+                <td>
+                  <div class="row-actions">
+                    @switch (quote.status) {
+                      @case ('Draft') {
+                        <button type="button" class="secondary sm" (click)="edit(quote)">
+                          <app-icon name="edit" [size]="16" />Editar
+                        </button>
+                        <button
+                          type="button"
+                          class="sm"
+                          [disabled]="busy() === quote.id"
+                          (click)="send(quote)"
+                        >
+                          <app-icon name="share" [size]="16" />Enviar
+                        </button>
+                      }
+                      @case ('Sent') {
+                        <button
+                          type="button"
+                          class="sm"
+                          [disabled]="busy() === quote.id"
+                          (click)="answer(quote, 'Accepted')"
+                        >
+                          <app-icon name="check" [size]="16" />Aceptar
+                        </button>
+                        <button
+                          type="button"
+                          class="secondary sm"
+                          [disabled]="busy() === quote.id"
+                          (click)="answer(quote, 'Rejected')"
+                        >
+                          <app-icon name="close" [size]="16" />Rechazar
+                        </button>
+                      }
+                      @case ('Accepted') {
+                        <button
+                          type="button"
+                          class="sm"
+                          [disabled]="busy() === quote.id"
+                          (click)="invoice(quote)"
+                        >
+                          <app-icon name="receipt" [size]="16" />Facturar
+                        </button>
+                      }
+                    }
+                    @if (quote.number) {
+                      <button type="button" class="secondary sm" (click)="download(quote)">
+                        <app-icon name="download" [size]="16" />PDF
+                      </button>
+                    }
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </div>
+</section>
