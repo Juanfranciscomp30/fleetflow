@@ -1,6 +1,7 @@
 using FleetFlow.Modules.Incidents.Domain;
 using FleetFlow.Modules.Incidents.Infrastructure.Outbox;
 using FleetFlow.SharedKernel.MultiTenancy;
+
 using Microsoft.EntityFrameworkCore;
 
 namespace FleetFlow.Modules.Incidents.Infrastructure.Persistence;
@@ -11,6 +12,8 @@ public sealed class IncidentsDbContext(DbContextOptions<IncidentsDbContext> opti
     public const string Schema = "incidents";
 
     public DbSet<Incident> Incidents => Set<Incident>();
+
+    public DbSet<IncidentFamilyNotice> FamilyNotices => Set<IncidentFamilyNotice>();
 
     internal DbSet<OutboxMessage> OutboxMessages => Set<OutboxMessage>();
 
@@ -24,5 +27,6 @@ public sealed class IncidentsDbContext(DbContextOptions<IncidentsDbContext> opti
 
         // Aislamiento multiempresa. Sin empresa en el contexto no se ve nada.
         modelBuilder.Entity<Incident>().HasQueryFilter(i => i.TenantId == CurrentTenantId);
+        modelBuilder.Entity<IncidentFamilyNotice>().HasQueryFilter(n => n.TenantId == CurrentTenantId);
     }
 }

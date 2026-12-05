@@ -63,6 +63,15 @@ export class IncidentsPage implements OnInit, OnDestroy {
   protected readonly statusFilter = new FormControl<IncidentStatus | ''>('', { nonNullable: true });
   protected readonly comment = new FormControl('', { nonNullable: true });
 
+  /** Aviso a las familias de la ruta (spec 025). */
+  protected readonly notice = this.fb.group({
+    message: ['', [Validators.required, Validators.minLength(10), Validators.maxLength(500)]],
+    delayMinutes: this.fb.control<number | null>(null, [Validators.min(5), Validators.max(180)]),
+  });
+  /** Texto tras enviar el aviso: "Avisadas N familias". */
+  protected readonly noticeSent = signal<string | null>(null);
+  protected readonly noticeError = signal<string | null>(null);
+
   protected readonly form = this.fb.group(
     {
       type: this.fb.control<IncidentType | ''>('', Validators.required),
@@ -136,6 +145,7 @@ export class IncidentsPage implements OnInit, OnDestroy {
 
   protected open(incident: IncidentSummary): void {
     this.comment.reset();
+    this.resetNotice();
     this.opening = incident.id;
     this.service.get(incident.id).subscribe({
       next: (detail) => {
@@ -171,6 +181,51 @@ export class IncidentsPage implements OnInit, OnDestroy {
     });
   }
 
+  /**
+   * Solo retrasos o averías con ruta, aún abiertos o en curso, y para quien gestiona incidencias
+   * (al conductor no se le ofrecen transiciones). Las mismas reglas que el backend (spec 025).
+   */
+  protected canNotify(incident: Incident): boolean {
+    return (
+      (incident.type === 'Delay' || incident.type === 'Breakdown') &&
+      !!incident.routeId &&
+      (incident.status === 'Open' || incident.status === 'InProgress') &&
+      incident.allowedTransitions.length > 0
+    );
+  }
+
+  protected sendNotice(): void {
+    const current = this.selected();
+    if (!current) {
+      return;
+    }
+    if (this.notice.invalid) {
+      this.notice.markAllAsTouched();
+      return;
+    }
+
+    const { message, delayMinutes } = this.notice.getRawValue();
+    this.noticeSent.set(null);
+    this.noticeError.set(null);
+    this.service
+      .sendFamilyNotice(current.id, { message: message.trim(), delayMinutes: delayMinutes ?? null })
+      .subscribe({
+        next: ({ recipients }) => {
+          this.noticeSent.set(
+            recipients === 1 ? 'Avisada 1 familia' : `Avisadas ${recipients} familias`,
+          );
+          this.notice.reset();
+        },
+        error: (err: unknown) => this.noticeError.set(describeNotice(err)),
+      });
+  }
+
+  private resetNotice(): void {
+    this.notice.reset();
+    this.noticeSent.set(null);
+    this.noticeError.set(null);
+  }
+
   /** Incidencias del listado en ese estado (resumen, spec 014 CA-8). */
   protected count(status: IncidentStatus): number {
     return this.incidents().filter((incident) => incident.status === status).length;
@@ -187,6 +242,19 @@ const GUID = /^\s*[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0
 function vehicleOrRoute(group: AbstractControl): ValidationErrors | null {
   const { vehicleId, routeId } = group.value as { vehicleId: string; routeId: string };
   return vehicleId || routeId?.trim() ? null : { vehicleOrRoute: true };
+}
+
+/** Errores propios del aviso a las familias (spec 025); el resto, como siempre. */
+function describeNotice(err: unknown): string {
+  if (err instanceof HttpErrorResponse) {
+    if (err.status === 429) {
+      return 'Ya se avisó a las familias hace menos de 15 minutos. Espera un poco antes de repetir el aviso.';
+    }
+    if (err.status === 409) {
+      return 'Esta incidencia ya no admite avisos: debe ser un retraso o una avería con ruta, abierta o en curso.';
+    }
+  }
+  return describe(err);
 }
 
 /** Traduce los errores de la API (ProblemDetails) a un mensaje para la oficina o el conductor. */

@@ -13,6 +13,18 @@
       <p>Pide uno nuevo a la empresa de transporte.</p>
     </section>
   } @else if (state(); as s) {
+    @if (s.notice; as notice) {
+      <section class="card card-body notice" role="alert">
+        <p class="notice-title">Aviso de la empresa</p>
+        <p class="notice-message">{{ notice.message }}</p>
+        @if (notice.delayMinutes) {
+          <p class="notice-delay">
+            El autobús llegará con unos {{ notice.delayMinutes }} minutos de retraso
+          </p>
+        }
+        <p class="muted small">Enviado a las {{ noticeAt() }}</p>
+      </section>
+    }
     <section class="card card-body summary">
       <h1>{{ s.passengerFirstName }}</h1>
       <p class="route">

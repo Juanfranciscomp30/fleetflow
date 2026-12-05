@@ -1,5 +1,6 @@
 using FleetFlow.Modules.Incidents.Application;
 using FleetFlow.Modules.Incidents.Contracts;
+
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
@@ -36,6 +37,24 @@ internal static class IncidentEndpoints
         {
             var result = await service.ChangeStatusAsync(id, request, ct);
             return result is { Failure: IncidentFailure.None, Incident: { } incident } ? TypedResults.Ok(incident) : ToError(result);
+        })
+        .RequireAuthorization(IncidentsModule.ManagePolicy);
+
+        // Spec 025: avisar a las familias de la ruta. Solo Admin y Office.
+        group.MapPost("/{id:guid}/family-notice", async Task<IResult> (Guid id, SendFamilyNoticeRequest request, FamilyNoticeService service, CancellationToken ct) =>
+        {
+            var result = await service.SendAsync(id, request, ct);
+            return result.Failure switch
+            {
+                FamilyNoticeFailure.None => TypedResults.Accepted((string?)null, result.Sent!),
+                FamilyNoticeFailure.NotFound => TypedResults.NotFound(),
+                FamilyNoticeFailure.Invalid => TypedResults.ValidationProblem(result.Errors!),
+                FamilyNoticeFailure.NotAllowed => TypedResults.Problem(
+                    title: "No se puede avisar a las familias", detail: result.Detail, statusCode: StatusCodes.Status409Conflict),
+                FamilyNoticeFailure.TooSoon => TypedResults.Problem(
+                    title: "Aviso demasiado seguido", detail: result.Detail, statusCode: StatusCodes.Status429TooManyRequests),
+                _ => throw new InvalidOperationException($"Resultado inesperado: {result.Failure}"),
+            };
         })
         .RequireAuthorization(IncidentsModule.ManagePolicy);
     }

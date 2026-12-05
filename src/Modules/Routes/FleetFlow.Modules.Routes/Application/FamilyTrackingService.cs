@@ -1,9 +1,11 @@
+using FleetFlow.Modules.Incidents.Contracts;
 using FleetFlow.Modules.Routes.Contracts.Tracking;
 using FleetFlow.Modules.Routes.Contracts.Trips;
 using FleetFlow.Modules.Routes.Domain;
 using FleetFlow.Modules.Routes.Infrastructure.Persistence;
 using FleetFlow.Modules.Tenants.Contracts;
 using FleetFlow.SharedKernel.MultiTenancy;
+
 using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 
@@ -18,6 +20,8 @@ internal sealed class FamilyTrackingService(
     RoutesDbContext db,
     DbContextOptions<RoutesDbContext> dbOptions,
     ITenantDirectory tenants,
+    TrackingTokens tokens,
+    IIncidentStatusDirectory incidents,
     TimeProvider timeProvider)
 {
     public const string PublicPath = "/seguimiento/";
@@ -31,6 +35,9 @@ internal sealed class FamilyTrackingService(
     /// <summary>Una posición más vieja que esto no vale: sin hora estimada ni autobús ("Sin señal del autobús").</summary>
     public static readonly TimeSpan MaxPositionAge = TimeSpan.FromMinutes(2);
 
+    /// <summary>Avisos recientes de la ruta que se miran para el banner (spec 025).</summary>
+    private const int MaxNoticesChecked = 20;
+
     public async Task<ServiceResult<TrackingLinkDto>> GenerateAsync(Guid routeId, Guid passengerId, CancellationToken ct)
     {
         await using var transaction = await db.LockRouteAsync(routeId, ct);
@@ -42,7 +49,7 @@ internal sealed class FamilyTrackingService(
 
         var now = timeProvider.GetUtcNow();
         await RevokeActiveAsync(passengerId, now, ct);
-        var (link, token) = PassengerTrackingLink.Create(passenger.TenantId, passenger.Id, now);
+        var (link, token) = tokens.Create(passenger.TenantId, passenger.Id, now);
         db.TrackingLinks.Add(link);
         await db.SaveChangesAsync(ct);
         await transaction.CommitAsync(ct);
@@ -81,9 +88,7 @@ internal sealed class FamilyTrackingService(
         }
 
         // Sin el HttpContext de la petición: si el navegador manda el JWT de otra empresa, no debe mezclarse con la del enlace.
-        var tenantContext = new TenantContext(new DetachedHttpContextAccessor());
-        tenantContext.UseTenant(tenantId);
-        await using var tenantDb = new RoutesDbContext(dbOptions, tenantContext);
+        await using var tenantDb = TenantRoutesDbContext.Create(dbOptions, tenantId);
 
         var link = await tenantDb.TrackingLinks.AsNoTracking().FirstOrDefaultAsync(l => l.TokenHash == hash && l.RevokedAt == null, ct);
         var passenger = link is null ? null : await tenantDb.Passengers.AsNoTracking().FirstOrDefaultAsync(p => p.Id == link.PassengerId, ct);
@@ -126,6 +131,8 @@ internal sealed class FamilyTrackingService(
             }
         }
 
+        var notice = await LatestActiveNoticeAsync(tenantDb, tenantId, route.Id, ct);
+
         var tripStatus = trip is null ? PublicTripStatuses.NoTrip
             : trip.IsInProgress ? PublicTripStatuses.InProgress
             : PublicTripStatuses.Finished;
@@ -142,7 +149,28 @@ internal sealed class FamilyTrackingService(
             await tenants.GetNameAsync(tenantId, ct) ?? string.Empty,
             events.FirstOrDefault(e => e.Kind == PassengerTripStates.Boarded)?.At,
             events.FirstOrDefault(e => e.Kind == PassengerTripStates.Alighted)?.At,
-            signalLost);
+            signalLost,
+            notice);
+    }
+
+    /// <summary>
+    /// Spec 025: último aviso de retraso de la ruta cuya incidencia sigue abierta o en curso. Se miran los últimos
+    /// avisos y se pregunta a Incidents su estado actual.
+    /// </summary>
+    private async Task<PublicNoticeDto?> LatestActiveNoticeAsync(RoutesDbContext tenantDb, Guid tenantId, Guid routeId, CancellationToken ct)
+    {
+        var recent = await tenantDb.FamilyNotices.AsNoTracking()
+            .Where(n => n.RouteId == routeId)
+            .OrderByDescending(n => n.At)
+            .Take(MaxNoticesChecked)
+            .ToListAsync(ct);
+        if (recent.Count == 0)
+        {
+            return null;
+        }
+
+        var active = await incidents.ActiveAmongAsync(tenantId, recent.Select(n => n.IncidentId).Distinct().ToList(), ct);
+        return recent.Where(n => active.Contains(n.IncidentId)).Select(n => new PublicNoticeDto(n.Message, n.DelayMinutes, n.At)).FirstOrDefault();
     }
 
     /// <summary>

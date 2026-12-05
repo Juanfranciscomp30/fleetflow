@@ -51,3 +51,14 @@ export interface ReportIncident {
   vehicleId: string | null;
   routeId: string | null;
 }
+
+/** Cuerpo de POST /api/incidents/{id}/family-notice (spec 025). */
+export interface FamilyNotice {
+  message: string;
+  delayMinutes: number | null;
+}
+
+/** Respuesta 202 del aviso: cuántas familias lo van a recibir. */
+export interface FamilyNoticeSent {
+  recipients: number;
+}

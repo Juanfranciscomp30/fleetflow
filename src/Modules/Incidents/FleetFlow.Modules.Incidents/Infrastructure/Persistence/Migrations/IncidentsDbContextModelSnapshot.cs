@@ -77,6 +77,40 @@ namespace FleetFlow.Modules.Incidents.Infrastructure.Persistence.Migrations
                     b.ToTable("incidents", "incidents");
                 });
 
+            modelBuilder.Entity("FleetFlow.Modules.Incidents.Domain.IncidentFamilyNotice", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<int?>("DelayMinutes")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("IncidentId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Message")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<DateTimeOffset>("SentAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("SentBy")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("IncidentId", "SentAt");
+
+                    b.ToTable("incident_family_notices", "incidents");
+                });
+
             modelBuilder.Entity("FleetFlow.Modules.Incidents.Domain.IncidentStatusChange", b =>
                 {
                     b.Property<Guid>("Id")
@@ -147,6 +181,15 @@ namespace FleetFlow.Modules.Incidents.Infrastructure.Persistence.Migrations
                         .HasFilter("\"ProcessedAt\" IS NULL");
 
                     b.ToTable("outbox_messages", "incidents");
+                });
+
+            modelBuilder.Entity("FleetFlow.Modules.Incidents.Domain.IncidentFamilyNotice", b =>
+                {
+                    b.HasOne("FleetFlow.Modules.Incidents.Domain.Incident", null)
+                        .WithMany()
+                        .HasForeignKey("IncidentId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("FleetFlow.Modules.Incidents.Domain.IncidentStatusChange", b =>

@@ -21,6 +21,8 @@ public sealed class RoutesApiFactory : WebApplicationFactory<Program>, IAsyncLif
     /// <summary>SMTP falso en memoria: correos a las familias (spec 021).</summary>
     public FakeSmtpServer Smtp { get; } = new();
 
+    public const string PublicBaseUrl = "https://fleetflow.test";
+
     public string ConnectionString => _postgres.GetConnectionString();
 
     public async Task InitializeAsync() => await Task.WhenAll(_postgres.StartAsync(), _redis.StartAsync());
@@ -47,6 +49,9 @@ public sealed class RoutesApiFactory : WebApplicationFactory<Program>, IAsyncLif
         builder.UseSetting("Smtp:Port", Smtp.Port.ToString(System.Globalization.CultureInfo.InvariantCulture));
         builder.UseSetting("Smtp:From", "avisos@fleetflow.test");
         builder.UseSetting("Outbox:PollingIntervalMilliseconds", "300");
+        // Spec 025: el Outbox propio de Incidents y la URL pública de los enlaces que van en los correos.
+        builder.UseSetting("Incidents:Outbox:PollIntervalMilliseconds", "300");
+        builder.UseSetting("Notifications:PublicBaseUrl", PublicBaseUrl);
 
         builder.ConfigureTestServices(services =>
         {

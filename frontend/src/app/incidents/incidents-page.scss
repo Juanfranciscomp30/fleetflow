@@ -128,3 +128,20 @@ table {
     position: static;
   }
 }
+
+/* Aviso a las familias (spec 025). */
+.family-notice {
+  display: grid;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+
+  h3 {
+    margin-bottom: 0;
+  }
+}
+
+.notice-sent {
+  margin: 0;
+  color: var(--ff-success-text);
+  font-weight: 600;
+}

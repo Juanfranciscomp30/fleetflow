@@ -140,6 +140,40 @@ namespace FleetFlow.Modules.Routes.Infrastructure.Persistence.Migrations
                     b.ToTable("routes", "routes");
                 });
 
+            modelBuilder.Entity("FleetFlow.Modules.Routes.Domain.RouteFamilyNotice", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("At")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int?>("DelayMinutes")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("IncidentId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Message")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<Guid>("RouteId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("IncidentId");
+
+                    b.HasIndex("RouteId", "At");
+
+                    b.ToTable("route_family_notices", "routes");
+                });
+
             modelBuilder.Entity("FleetFlow.Modules.Routes.Domain.Stop", b =>
                 {
                     b.Property<Guid>("Id")

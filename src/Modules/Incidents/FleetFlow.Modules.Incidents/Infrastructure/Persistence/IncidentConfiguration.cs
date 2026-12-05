@@ -1,5 +1,6 @@
 using FleetFlow.Modules.Incidents.Domain;
 using FleetFlow.Modules.Incidents.Infrastructure.Outbox;
+
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
@@ -59,5 +60,21 @@ internal sealed class OutboxMessageConfiguration : IEntityTypeConfiguration<Outb
 
         // El procesador solo busca los pendientes.
         builder.HasIndex(m => m.OccurredAt).HasFilter("\"ProcessedAt\" IS NULL");
+    }
+}
+
+internal sealed class IncidentFamilyNoticeConfiguration : IEntityTypeConfiguration<IncidentFamilyNotice>
+{
+    public void Configure(EntityTypeBuilder<IncidentFamilyNotice> builder)
+    {
+        builder.ToTable("incident_family_notices");
+        builder.HasKey(n => n.Id);
+        builder.Property(n => n.Id).ValueGeneratedNever();
+        builder.Property(n => n.Message).HasMaxLength(IncidentFamilyNotice.MaxMessageLength).IsRequired();
+        builder.Property(n => n.SentBy).HasMaxLength(100).IsRequired();
+
+        // Antirráfaga: último aviso de la incidencia.
+        builder.HasIndex(n => new { n.IncidentId, n.SentAt });
+        builder.HasOne<Incident>().WithMany().HasForeignKey(n => n.IncidentId).OnDelete(DeleteBehavior.Cascade);
     }
 }

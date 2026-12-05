@@ -72,6 +72,7 @@ export class FamilyTrackingPage implements AfterViewInit {
   });
   protected readonly boardedAt = computed(() => madridTime(this.state()?.boardedAt ?? null));
   protected readonly alightedAt = computed(() => madridTime(this.state()?.alightedAt ?? null));
+  protected readonly noticeAt = computed(() => madridTime(this.state()?.notice?.at ?? null));
   protected readonly lastUpdate = computed(() => madridTime(this.state()?.lastUpdateAt ?? null));
 
   constructor() {
