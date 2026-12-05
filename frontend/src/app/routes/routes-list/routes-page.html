@@ -42,6 +42,14 @@
                 <small>{{ route.stopCount }} paradas</small>
               </span>
               <span class="route-meta">
+                @if (route.accessibilityWarning) {
+                  <span
+                    class="badge"
+                    data-tone="warning"
+                    title="El vehículo tiene menos plazas de silla de ruedas que pasajeros que las necesitan"
+                    ><app-icon name="wheelchair" />Sin plaza adaptada</span
+                  >
+                }
                 <span class="badge" [attr.data-tone]="route.vehicleId ? 'info' : null">
                   <app-icon name="bus" />{{
                     route.vehicleId ? (plateOf().get(route.vehicleId) ?? 'Vehículo') : 'Sin asignar'

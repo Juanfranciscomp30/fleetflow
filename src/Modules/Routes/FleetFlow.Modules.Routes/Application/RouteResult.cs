@@ -11,10 +11,13 @@ internal enum RouteFailure
     ConcurrentUpdate,
     StopInUse,
     TripInProgress,
+
+    /// <summary>El vehículo no tiene plazas de silla suficientes para los pasajeros que las necesitan (spec 026).</summary>
+    NotEnoughWheelchairSpaces,
 }
 
 /// <summary>Resultado de un caso de uso de rutas. Los endpoints lo traducen a códigos HTTP.</summary>
-internal sealed record RouteResult(RouteFailure Failure, RouteDto? Route = null, Dictionary<string, string[]>? Errors = null)
+internal sealed record RouteResult(RouteFailure Failure, RouteDto? Route = null, Dictionary<string, string[]>? Errors = null, string? Detail = null)
 {
     public static RouteResult Ok(RouteDto route) => new(RouteFailure.None, route);
 
@@ -29,4 +32,8 @@ internal sealed record RouteResult(RouteFailure Failure, RouteDto? Route = null,
     public static readonly RouteResult StopInUse = new(RouteFailure.StopInUse);
 
     public static readonly RouteResult TripInProgress = new(RouteFailure.TripInProgress);
+
+    public static RouteResult NotEnoughWheelchairSpaces(int available, int needed) => new(
+        RouteFailure.NotEnoughWheelchairSpaces,
+        Detail: $"El vehículo tiene {available} {(available == 1 ? "plaza adaptada" : "plazas adaptadas")} y la ruta necesita {needed}");
 }

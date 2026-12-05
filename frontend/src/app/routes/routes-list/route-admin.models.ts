@@ -35,11 +35,15 @@ export interface Passenger {
   familyEmail?: string | null;
   notifyBoarding?: boolean;
   hasTrackingLink?: boolean;
+  /** Spec 026: necesita plaza de silla de ruedas. */
+  needsWheelchairSpace?: boolean;
 }
 
 export interface SavePassenger {
   fullName: string;
   stopId: string;
+  /** Spec 026: solo se envía cuando es true (la API asume false). */
+  needsWheelchairSpace?: boolean;
 }
 
 /** Vehículo de Fleet para elegir por matrícula. */

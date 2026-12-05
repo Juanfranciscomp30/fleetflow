@@ -109,3 +109,20 @@
     min-height: 320px;
   }
 }
+
+/* Spec 026: pasajero en silla de ruedas. */
+.passenger .wheelchair {
+  display: inline-flex;
+  color: var(--ff-info-text);
+}
+
+label.checkbox {
+  flex-direction: row;
+  align-items: center;
+  gap: var(--ff-space-2);
+
+  input {
+    width: auto;
+    min-height: auto;
+  }
+}

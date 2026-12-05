@@ -7,7 +7,7 @@ using Microsoft.Extensions.Options;
 namespace FleetFlow.Modules.Fleet.IntegrationTests;
 
 /// <summary>
-/// Autenticación falsa para tests: construye el usuario a partir de las cabeceras X-Test-Role y X-Test-Tenant,
+/// Autenticación falsa para tests: construye el usuario a partir de las cabeceras X-Test-Role, X-Test-Tenant y X-Test-User (opcional),
 /// con los mismos claims que el JWT real (<c>sub</c>, <c>role</c> y <c>tenant_id</c>). Sin cabecera de rol, la petición es anónima.
 /// </summary>
 public sealed class TestAuthHandler(
@@ -19,6 +19,7 @@ public sealed class TestAuthHandler(
     public const string SchemeName = "Test";
     public const string RoleHeader = "X-Test-Role";
     public const string TenantHeader = "X-Test-Tenant";
+    public const string UserHeader = "X-Test-User";
     private const string SubClaim = "sub";
     private const string RoleClaim = "role";
 
@@ -31,7 +32,7 @@ public sealed class TestAuthHandler(
 
         var claims = new List<Claim>
         {
-            new(SubClaim, Guid.NewGuid().ToString()),
+            new(SubClaim, Request.Headers.TryGetValue(UserHeader, out var user) ? user.ToString() : Guid.NewGuid().ToString()),
             new(RoleClaim, role.ToString()),
         };
 

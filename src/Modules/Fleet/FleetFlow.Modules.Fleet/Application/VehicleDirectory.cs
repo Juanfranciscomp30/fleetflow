@@ -12,4 +12,16 @@ internal sealed class VehicleDirectory(FleetDbContext db) : IVehicleDirectory
 
     public async Task<IReadOnlyList<VehicleDto>> ListActiveAsync(CancellationToken ct) =>
         await db.Vehicles.AsNoTracking().OrderBy(v => v.Plate).Select(v => v.ToDto()).ToListAsync(ct);
+
+    public async Task<IReadOnlyDictionary<Guid, int>> GetWheelchairSpacesAsync(IReadOnlyCollection<Guid> vehicleIds, CancellationToken ct)
+    {
+        if (vehicleIds.Count == 0)
+        {
+            return new Dictionary<Guid, int>();
+        }
+
+        return await db.Vehicles.AsNoTracking()
+            .Where(v => vehicleIds.Contains(v.Id))
+            .ToDictionaryAsync(v => v.Id, v => v.WheelchairSpaces, ct);
+    }
 }

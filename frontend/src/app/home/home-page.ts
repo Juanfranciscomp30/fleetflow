@@ -11,10 +11,13 @@ import {
 } from '../billing/invoices/invoice';
 import { InvoicesService } from '../billing/invoices/invoices.service';
 import { Icon } from '../design/icon';
+import { ComplianceDocument } from '../fleet/documents/compliance-document';
+import { ComplianceDocumentsService } from '../fleet/documents/compliance-documents.service';
 import { Vehicle } from '../fleet/vehicles/vehicle';
 import { VehiclesService } from '../fleet/vehicles/vehicles.service';
 import { INCIDENT_STATUSES, IncidentSummary } from '../incidents/incident';
 import { IncidentsService } from '../incidents/incidents.service';
+import { RouteSummary } from '../routes/live-map/tracking.models';
 import { ActiveTrip } from './active-trip';
 import { HomeService } from './home.service';
 
@@ -33,12 +36,19 @@ export class HomePage implements OnInit {
   private readonly homeService = inject(HomeService);
   private readonly incidentsService = inject(IncidentsService);
   private readonly invoicesService = inject(InvoicesService);
+  private readonly documentsService = inject(ComplianceDocumentsService);
 
   protected readonly statusLabel = INCIDENT_STATUSES;
   protected readonly vehicles = signal<Source<Vehicle>>(undefined);
   protected readonly trips = signal<Source<ActiveTrip>>(undefined);
   protected readonly incidents = signal<Source<IncidentSummary>>(undefined);
   protected readonly invoices = signal<Source<InvoiceSummary>>(undefined);
+  protected readonly documents = signal<Source<ComplianceDocument>>(undefined);
+  protected readonly routes = signal<Source<RouteSummary>>(undefined);
+  /** Spec 026: rutas cuyo vehículo no tiene plazas de silla suficientes. */
+  protected readonly withoutAdaptedSpace = computed(() =>
+    (this.routes() ?? []).filter((r) => r.accessibilityWarning),
+  );
 
   private readonly now = new Date();
   protected readonly period = previousMonthInMadrid(this.now);
@@ -56,6 +66,10 @@ export class HomePage implements OnInit {
   protected readonly inProgressCount = computed(() =>
     count(this.incidents(), (i) => i.status === 'InProgress'),
   );
+  /** Documentos caducados o que caducan en 30 días o menos (spec 022, CA-8). */
+  protected readonly toRenew = computed(() =>
+    count(this.documents(), (d) => d.status === 'Expired' || d.status === 'Expiring'),
+  );
   protected readonly billed = computed(() => sum(this.invoices(), (i) => i.total));
   /** Abiertas o en curso, más recientes primero, como mucho 5 (CA-5). */
   protected readonly pending = computed(() =>
@@ -70,6 +84,8 @@ export class HomePage implements OnInit {
     this.load(this.homeService.activeTrips(), this.trips);
     this.load(this.incidentsService.list(), this.incidents);
     this.load(this.invoicesService.list(this.period), this.invoices);
+    this.load(this.documentsService.list(), this.documents);
+    this.load(this.homeService.routes(), this.routes);
   }
 
   /** Valor de un indicador: "…" cargando, "—" si su fuente falló. */

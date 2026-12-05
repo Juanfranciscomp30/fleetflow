@@ -1,9 +1,9 @@
 # Spec 022 · Caducidades de vehículos y conductores
 
-- **Estado:** Aprobada (04/12/2026)
+- **Estado:** Implementada (PR #34, #36 y #37)
 - **Módulo:** Fleet, Notifications, Frontend
 - **Rama:** feature/fleet-caducidades
-- **Tests:** por definir al aprobarla
+- **Tests:** `tests/Modules/FleetFlow.Modules.Fleet.IntegrationTests/ComplianceDocumentsEndpointsTests.cs` (CA-1 a CA-5, CA-7), `tests/Modules/FleetFlow.Modules.Fleet.IntegrationTests/ComplianceRemindersTests.cs` (CA-6), `frontend/src/app/fleet/documents/vehicle-documents.spec.ts`, `frontend/src/app/fleet/vehicles/vehicles-page.documents.spec.ts` y `frontend/src/app/home/home-page.documents.spec.ts` (CA-8)
 
 ## Contexto
 
@@ -71,6 +71,30 @@ Roles: Admin y Office gestionan los documentos y ven el semáforo. El conductor 
 - Dado documentos caducados o por caducar
 - Entonces la ficha del vehículo muestra sus documentos con chip rojo, ámbar o verde
 - Y el panel de inicio (spec 017) suma el indicador "Documentos por renovar" con el número de `Expired` + `Expiring`
+
+## Decisiones de implementación
+
+Tomadas sin esperar a Juanfran (de viaje); todas revisables.
+
+| Tema | Decisión | Motivo |
+|---|---|---|
+| Endpoints extra | `GET /api/fleet/documents/{id}` (Admin, Office) y filtro opcional `vehicleId` en el listado | CA-7 habla de "ver" un documento; la ficha del vehículo pide solo los suyos |
+| Estado `status` no válido | 400 con error en `status` | Un filtro mal escrito no debe devolver todo como si nada |
+| Caduca hoy | `Expiring` con `daysLeft = 0` | El documento vale hasta el final del día de caducidad |
+| Edición | El PUT recibe el mismo cuerpo que el alta y vuelve a validar titular y duplicado | Renovar = cambiar la fecha; corregir un tipo o titular mal puesto también se permite |
+| Titular | El vehículo debe ser activo de la empresa; el conductor, un usuario con rol `Driver` de la empresa. Si no, 400 en `VehicleId` / `DriverUserId` | Aislamiento (CA-7) sin revelar si existe en otra empresa |
+| Vehículo dado de baja | Sus documentos se dan de baja con él (y, por si acaso, los de un vehículo inactivo no se ven ni se editan) | Un autocar dado de baja no sale |
+| Conductor que cambia de rol | Su documento se puede seguir renovando o dar de baja; para asignar uno nuevo, el usuario debe ser `Driver` | No dejar documentos bloqueados |
+| Usuarios de otra empresa | Nuevo contrato `ITenantUserDirectory` en `Tenants.Contracts` (buscar usuario de la empresa actual y listar por rol de una empresa dada, abriendo un scope con esa empresa) y `ITenantDirectory.ListIdsAsync` para recorrer empresas | Fleet y Notifications solo pueden usar el `.Contracts` de Tenants; nunca `IgnoreQueryFilters` |
+| Aviso diario | Job `fleet:compliance-reminders` (`0 7 * * *`, Europe/Madrid) → un evento `ComplianceDocumentsExpiringIntegrationEvent` por empresa en el Outbox de Fleet → Notifications envía un correo a cada Admin | Comunicación asíncrona entre módulos por Outbox (CLAUDE.md) |
+| Idempotencia del aviso | El Id del evento se deriva de empresa + día: si Hangfire repite el job, el Outbox rechaza el duplicado | Nunca dos correos del mismo día |
+| Correo | Un único envío con todos los Admin en copia oculta (CCO), con tipo, referencia, titular (matrícula o nombre del conductor), días y fecha | Cada Admin recibe un correo; no ven las direcciones de los demás, y si el SMTP falla el reintento no duplica a nadie |
+| Reintentos del job | Como mucho 3 reintentos de Hangfire; relanzar el job rearma en el Outbox el aviso del día que agotó sus intentos | Un reintento no cruza la medianoche y un SMTP caído no hace perder el aviso |
+| Entrega | Tres PR: CRUD (CA-1 a CA-5 y CA-7), aviso diario (CA-6) y frontend (CA-8) | Ninguna PR pasa de 1.500 líneas cambiadas (regla de revisión) |
+| Unicidad | Dos índices únicos parciales (vehículo y conductor) sobre documentos activos + `CHECK` de un solo titular | La base de datos garantiza la regla aunque haya dos altas a la vez |
+| Frontend | En Flota, cada fila tiene el botón "Documentos", que abre la ficha del vehículo con sus chips (rojo "Caducado", ámbar "Caduca en N días"/"Caduca hoy", verde "Al día"), alta, renovación y baja. El panel de inicio suma el indicador "Documentos por renovar", que enlaza a Flota | CA-8. Los tests de la spec 017 se actualizaron para contar el quinto indicador |
+| Indicador del panel | Cuenta todos los documentos `Expired` + `Expiring` de la empresa, también los de conductores, como dice CA-8; enlaza a Flota | Mientras no haya pantalla de conductores, sus documentos se gestionan por API |
+| Pantallas de conductores | Sin pantalla en esta entrega: la API (`POST` con `DriverUserId`, `GET /mine`) ya está lista | Los CA solo piden la ficha del vehículo y el panel; se propone una spec aparte |
 
 ## Fuera de alcance
 
