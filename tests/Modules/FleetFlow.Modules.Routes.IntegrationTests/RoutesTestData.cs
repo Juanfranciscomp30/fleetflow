@@ -1,6 +1,7 @@
 using System.Net.Http.Json;
 using FleetFlow.Modules.Routes.Contracts.Passengers;
 using FleetFlow.Modules.Routes.Contracts.Routes;
+using FleetFlow.Modules.Routes.Contracts.Trips;
 
 namespace FleetFlow.Modules.Routes.IntegrationTests;
 
@@ -36,4 +37,20 @@ internal static class RoutesTestData
         response.EnsureSuccessStatusCode();
         return (await response.Content.ReadFromJsonAsync<PassengerDto>())!;
     }
+
+    /// <summary>Cuerpo para iniciar un viaje con la revisión de salida (spec 023) con los 8 puntos en OK.</summary>
+    public static StartTripRequest AllOk() =>
+        new(new TripInspectionRequest(InspectionItems.All.Select(i => new InspectionItemRequest(i.Key, true)).ToList()));
+
+    /// <summary>Revisión con los 8 puntos en OK salvo los indicados, que van con fallo y su nota.</summary>
+    public static StartTripRequest WithFailures(params (string Key, string? Note)[] failures) =>
+        new(new TripInspectionRequest(InspectionItems.All
+            .Select(i => failures.FirstOrDefault(f => f.Key == i.Key) is { Key: not null } f
+                ? new InspectionItemRequest(i.Key, false, f.Note)
+                : new InspectionItemRequest(i.Key, true))
+            .ToList()));
+
+    /// <summary>Inicia un viaje como conductor: con la revisión de salida en OK (spec 023).</summary>
+    public static Task<HttpResponseMessage> DriverStartAsync(HttpClient driver, Guid routeId) =>
+        driver.PostAsJsonAsync($"/api/routes/{routeId}/trips", AllOk());
 }

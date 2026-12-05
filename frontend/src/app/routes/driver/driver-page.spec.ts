@@ -5,7 +5,7 @@ import { RouteDetail } from '../live-map/tracking.models';
 import { emptyState } from '../../design/page.test-helpers';
 import { DriverPage } from './driver-page';
 import { DriverTripsService } from './driver-trips.service';
-import { Trip } from './driver.models';
+import { INSPECTION_ITEMS, Trip } from './driver.models';
 
 describe('DriverPage (spec 015)', () => {
   const route: RouteDetail = {
@@ -119,8 +119,12 @@ describe('DriverPage (spec 015)', () => {
   it('CA4_iniciar_viaje_muestra_los_pasajeros_por_parada_pendientes', async () => {
     await render();
     await click(button('Iniciar viaje'));
+    // Spec 023: antes de salir se confirma la revisión (todo en OK por defecto).
+    await click(button('Confirmar y salir'));
 
-    expect(api.start).toHaveBeenCalledWith('r1');
+    expect(api.start).toHaveBeenCalledWith('r1', {
+      items: INSPECTION_ITEMS.map((i) => ({ key: i.key, ok: true })),
+    });
     expect(
       Array.from(page.querySelectorAll('.stop-group h3')).map((h) => h.textContent?.trim()),
     ).toEqual(['1 · Plaza', '2 · Colegio']);
@@ -193,6 +197,7 @@ describe('DriverPage (spec 015)', () => {
     await render();
 
     await click(button('Iniciar viaje'));
+    await click(button('Confirmar y salir'));
 
     expect(api.currentTrip).toHaveBeenCalledTimes(2);
     expect(passenger('Lucía').textContent).toContain('A bordo');

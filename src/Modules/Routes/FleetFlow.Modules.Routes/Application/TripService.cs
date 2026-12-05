@@ -30,7 +30,11 @@ internal sealed class TripService(RoutesDbContext db, CurrentUser currentUser, T
         return routes.Select(r => r.ToDto()).ToList();
     }
 
-    public async Task<ServiceResult<TripDto>> StartAsync(Guid routeId, CancellationToken ct)
+    /// <summary>
+    /// Inicia el viaje de la ruta. Spec 023: un Driver debe enviar la revisión de salida; si lleva fallos, se publica
+    /// <see cref="TripInspectionFailedIntegrationEvent"/> por Outbox en la misma transacción (Incidents abre la avería).
+    /// </summary>
+    public async Task<ServiceResult<TripDto>> StartAsync(Guid routeId, StartTripRequest? request, CancellationToken ct)
     {
         await using var transaction = await db.LockRouteAsync(routeId, ct);
         var route = await db.Routes.AsNoTracking().Include(r => r.Stops).FirstOrDefaultAsync(r => r.Id == routeId, ct);
@@ -39,14 +43,54 @@ internal sealed class TripService(RoutesDbContext db, CurrentUser currentUser, T
             return ServiceResult<TripDto>.NotFound();
         }
 
+        // Después de comprobar la ruta: otra empresa o un conductor ajeno reciben 404, no 400.
+        // La oficina puede iniciar sin revisión (caso excepcional); si la envía, se valida y se guarda igual.
+        List<TripInspectionItem>? items = null;
+        if (currentUser.IsDriverOnly || request?.Inspection is not null)
+        {
+            var errors = TripInspectionValidator.Validate(request?.Inspection, out var validItems);
+            if (errors.Count > 0)
+            {
+                return ServiceResult<TripDto>.Invalid(errors);
+            }
+
+            items = validItems;
+        }
+
         if (await db.Trips.AnyAsync(t => t.RouteId == routeId && t.Status == TripStatuses.InProgress, ct))
         {
             return ServiceResult<TripDto>.Conflict(AlreadyInProgress);
         }
 
+        var now = timeProvider.GetUtcNow();
         var passengers = await db.Passengers.AsNoTracking().Where(p => p.RouteId == routeId).ToListAsync(ct);
-        var trip = Trip.Start(route, passengers, timeProvider.GetUtcNow());
+        var trip = Trip.Start(route, passengers, now);
         db.Trips.Add(trip);
+
+        TripInspection? inspection = null;
+        if (items is not null)
+        {
+            var submittedBy = currentUser.UserId
+                ?? throw new InvalidOperationException("La revisión de salida necesita el usuario (claim sub).");
+            inspection = TripInspection.Submit(trip, submittedBy, items, now);
+            db.TripInspections.Add(inspection);
+            if (inspection.HasFailures)
+            {
+                db.OutboxMessages.Add(OutboxMessage.From(new TripInspectionFailedIntegrationEvent(
+                    Guid.CreateVersion7(now),
+                    now,
+                    trip.TenantId,
+                    trip.Id,
+                    trip.VehicleId,
+                    trip.RouteId,
+                    submittedBy,
+                    inspection.Items
+                        .Where(i => !i.Ok)
+                        .Select(i => new FailedInspectionItem(i.Key, InspectionItems.LabelOf(i.Key), i.Note ?? string.Empty))
+                        .ToList())));
+            }
+        }
+
         try
         {
             await db.SaveChangesAsync(ct);
@@ -58,7 +102,28 @@ internal sealed class TripService(RoutesDbContext db, CurrentUser currentUser, T
             return ServiceResult<TripDto>.Conflict(AlreadyInProgress);
         }
 
-        return ServiceResult<TripDto>.Ok(ToDto(trip, route));
+        return ServiceResult<TripDto>.Ok(ToDto(trip, route, inspection));
+    }
+
+    /// <summary>Revisión de salida del viaje (spec 023). 404 si el viaje no es visible para el usuario o no tiene revisión.</summary>
+    public async Task<ServiceResult<TripInspectionDto>> InspectionAsync(Guid tripId, CancellationToken ct)
+    {
+        var trip = await FindAsync(tripId, ct);
+        if (trip is null)
+        {
+            return ServiceResult<TripInspectionDto>.NotFound();
+        }
+
+        var inspection = await db.TripInspections.AsNoTracking().FirstOrDefaultAsync(i => i.TripId == tripId, ct);
+        return inspection is null
+            ? ServiceResult<TripInspectionDto>.NotFound()
+            : ServiceResult<TripInspectionDto>.Ok(new TripInspectionDto(
+                inspection.TripId,
+                inspection.DriverId,
+                inspection.VehicleId,
+                inspection.SubmittedAt,
+                inspection.HasFailures,
+                inspection.Items.Select(i => new InspectionItemDto(i.Key, InspectionItems.LabelOf(i.Key), i.Ok, i.Note)).ToList()));
     }
 
     /// <summary>Viaje en curso de la ruta (spec 015). 404 si no hay o si la ruta no es del conductor.</summary>
@@ -73,7 +138,7 @@ internal sealed class TripService(RoutesDbContext db, CurrentUser currentUser, T
         var trip = await db.Trips.AsNoTracking()
             .Include(t => t.Events)
             .FirstOrDefaultAsync(t => t.RouteId == routeId && t.Status == TripStatuses.InProgress, ct);
-        return trip is null ? ServiceResult<TripDto>.NotFound() : ServiceResult<TripDto>.Ok(ToDto(trip, route));
+        return trip is null ? ServiceResult<TripDto>.NotFound() : ServiceResult<TripDto>.Ok(ToDto(trip, route, await InspectionOfAsync(trip.Id, ct)));
     }
 
     public async Task<ServiceResult<TripDto>> GetAsync(Guid tripId, CancellationToken ct)
@@ -206,11 +271,14 @@ internal sealed class TripService(RoutesDbContext db, CurrentUser currentUser, T
     private async Task<TripDto> ToDtoAsync(Trip trip, CancellationToken ct)
     {
         var route = await db.Routes.AsNoTracking().Include(r => r.Stops).FirstOrDefaultAsync(r => r.Id == trip.RouteId, ct);
-        return ToDto(trip, route);
+        return ToDto(trip, route, await InspectionOfAsync(trip.Id, ct));
     }
 
+    private Task<TripInspection?> InspectionOfAsync(Guid tripId, CancellationToken ct) =>
+        db.TripInspections.AsNoTracking().FirstOrDefaultAsync(i => i.TripId == tripId, ct);
+
     /// <summary>Pasajeros del viaje con su estado. <paramref name="route"/> es null si la ruta se dio de baja.</summary>
-    private static TripDto ToDto(Trip trip, Route? route)
+    private static TripDto ToDto(Trip trip, Route? route, TripInspection? inspection)
     {
         var tripPassengers = trip.Passengers
             .Select(p => new TripPassengerDto(p.PassengerId, p.FullName, p.StopId, p.StopOrder, trip.StateOf(p.PassengerId)))
@@ -218,6 +286,14 @@ internal sealed class TripService(RoutesDbContext db, CurrentUser currentUser, T
             .ThenBy(p => p.FullName, StringComparer.CurrentCulture)
             .ToList();
 
-        return new TripDto(trip.Id, trip.RouteId, route?.Name ?? string.Empty, trip.VehicleId, trip.DriverId, trip.Status, trip.StartedAt, trip.FinishedAt, tripPassengers);
+        return new TripDto(trip.Id, trip.RouteId, route?.Name ?? string.Empty, trip.VehicleId, trip.DriverId, trip.Status, trip.StartedAt, trip.FinishedAt, tripPassengers, InspectionStatusOf(inspection));
     }
+
+    /// <summary>"Sin revisión" (None) si la oficina inició el viaje sin ella (spec 023, CA-5).</summary>
+    private static string InspectionStatusOf(TripInspection? inspection) => inspection switch
+    {
+        null => TripInspectionStates.None,
+        { HasFailures: true } => TripInspectionStates.WithFailures,
+        _ => TripInspectionStates.Ok,
+    };
 }

@@ -16,6 +16,8 @@ internal sealed record ServiceResult<T>(ServiceFailure Failure, T? Value = defau
 
     public static ServiceResult<T> Invalid(string field, string message) => new(ServiceFailure.Invalid, Errors: new() { [field] = [message] });
 
+    public static ServiceResult<T> Invalid(Dictionary<string, string[]> errors) => new(ServiceFailure.Invalid, Errors: errors);
+
     public static ServiceResult<T> NotFound() => new(ServiceFailure.NotFound);
 
     public static ServiceResult<T> Conflict(string detail) => new(ServiceFailure.Conflict, Detail: detail);

@@ -37,7 +37,7 @@ public sealed class TripsEndpointsTests(RoutesApiFactory factory)
     {
         var (route, _, _) = await RouteWithPassengersAsync();
 
-        var response = await Driver().PostAsync($"/api/routes/{route.Id}/trips", null);
+        var response = await DriverStartAsync(Driver(), route.Id);
 
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
         var trip = await response.Content.ReadFromJsonAsync<TripDto>();
@@ -55,7 +55,7 @@ public sealed class TripsEndpointsTests(RoutesApiFactory factory)
         var (route, _, _) = await RouteWithPassengersAsync();
         await StartAsync(Driver(), route.Id);
 
-        var second = await Driver().PostAsync($"/api/routes/{route.Id}/trips", null);
+        var second = await DriverStartAsync(Driver(), route.Id);
         var otherDriver = await factory.CreateClientFor(_tenantA, TestRoles.Driver, Guid.NewGuid())
             .PostAsync($"/api/routes/{route.Id}/trips", null);
 
@@ -118,7 +118,7 @@ public sealed class TripsEndpointsTests(RoutesApiFactory factory)
         Assert.NotNull(finished.FinishedAt);
         Assert.Equal(HttpStatusCode.Conflict, (await RecordAsync(driver, trip.Id, lucia, PassengerTripStates.Boarded)).StatusCode);
         Assert.Equal(HttpStatusCode.Conflict, (await driver.PostAsync($"{TripsUrl}/{trip.Id}/finish", null)).StatusCode);
-        Assert.Equal(HttpStatusCode.Created, (await driver.PostAsync($"/api/routes/{route.Id}/trips", null)).StatusCode);
+        Assert.Equal(HttpStatusCode.Created, (await DriverStartAsync(driver, route.Id)).StatusCode);
     }
 
     [Fact]
@@ -293,7 +293,8 @@ public sealed class TripsEndpointsTests(RoutesApiFactory factory)
 
     private static async Task<TripDto> StartAsync(HttpClient client, Guid routeId)
     {
-        var response = await client.PostAsync($"/api/routes/{routeId}/trips", null);
+        // Spec 023: el conductor envía la revisión de salida (en OK); la oficina puede iniciar sin ella.
+        var response = await client.PostAsJsonAsync($"/api/routes/{routeId}/trips", AllOk());
         response.EnsureSuccessStatusCode();
         return (await response.Content.ReadFromJsonAsync<TripDto>())!;
     }

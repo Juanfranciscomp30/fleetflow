@@ -1,3 +1,4 @@
+using System.Text.Json;
 using FleetFlow.Modules.Routes.Application;
 using FleetFlow.Modules.Routes.Contracts.Passengers;
 using FleetFlow.Modules.Routes.Contracts.Tracking;
@@ -44,8 +45,28 @@ internal static class TripEndpoints
         routes.MapGet("/mine", async (TripService service, CancellationToken ct) => TypedResults.Ok(await service.MyRoutesAsync(ct)))
             .RequireAuthorization(RoutesModule.DriveRoutesPolicy);
 
-        routes.MapPost("/{routeId:guid}/trips", async (Guid routeId, TripService service, CancellationToken ct) =>
-                ToHttp(await service.StartAsync(routeId, ct), t => TypedResults.Created($"/api/routes/trips/{t.Id}", t)))
+        // Spec 023: un Driver debe enviar la revisión de salida; la oficina puede iniciar sin cuerpo. El cuerpo se lee
+        // a mano porque es opcional: con [FromBody] una petición sin Content-Type no encontraba el endpoint.
+        routes.MapPost("/{routeId:guid}/trips", async (Guid routeId, HttpRequest http, TripService service, CancellationToken ct) =>
+            {
+                StartTripRequest? request = null;
+                if (http.HasJsonContentType() && http.ContentLength is not 0)
+                {
+                    try
+                    {
+                        request = await http.ReadFromJsonAsync<StartTripRequest>(ct);
+                    }
+                    catch (JsonException)
+                    {
+                        return TypedResults.ValidationProblem(new Dictionary<string, string[]> { ["Inspection"] = ["El cuerpo no es un JSON válido."] });
+                    }
+                }
+
+                return ToHttp(await service.StartAsync(routeId, request, ct), t => TypedResults.Created($"/api/routes/trips/{t.Id}", t));
+            })
+            .RequireAuthorization(RoutesModule.OperateTripsPolicy);
+
+        routes.MapGet("/inspection-items", () => TypedResults.Ok(InspectionItems.All))
             .RequireAuthorization(RoutesModule.OperateTripsPolicy);
 
         routes.MapGet("/{routeId:guid}/trips/current", async (Guid routeId, TripService service, CancellationToken ct) =>
@@ -61,6 +82,9 @@ internal static class TripEndpoints
 
         trip.MapGet("/", async (Guid tripId, TripService service, CancellationToken ct) =>
             ToHttp(await service.GetAsync(tripId, ct), TypedResults.Ok));
+
+        trip.MapGet("/inspection", async (Guid tripId, TripService service, CancellationToken ct) =>
+            ToHttp(await service.InspectionAsync(tripId, ct), TypedResults.Ok));
 
         trip.MapPost("/boardings", async (Guid tripId, RecordBoardingRequest request, TripService service, CancellationToken ct) =>
             ToHttp(await service.RecordAsync(tripId, request, ct), TypedResults.Ok));

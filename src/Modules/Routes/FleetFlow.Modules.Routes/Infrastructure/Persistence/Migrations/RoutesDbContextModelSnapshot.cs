@@ -253,6 +253,30 @@ namespace FleetFlow.Modules.Routes.Infrastructure.Persistence.Migrations
                     b.ToTable("trip_events", "routes");
                 });
 
+            modelBuilder.Entity("FleetFlow.Modules.Routes.Domain.TripInspection", b =>
+                {
+                    b.Property<Guid>("TripId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("DriverId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("SubmittedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("VehicleId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("TripId");
+
+                    b.HasIndex("TenantId");
+
+                    b.ToTable("trip_inspections", "routes");
+                });
+
             modelBuilder.Entity("FleetFlow.SharedKernel.Messaging.OutboxMessage", b =>
                 {
                     b.Property<Guid>("Id")
@@ -345,6 +369,45 @@ namespace FleetFlow.Modules.Routes.Infrastructure.Persistence.Migrations
                         .HasForeignKey("TripId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("FleetFlow.Modules.Routes.Domain.TripInspection", b =>
+                {
+                    b.HasOne("FleetFlow.Modules.Routes.Domain.Trip", null)
+                        .WithOne()
+                        .HasForeignKey("FleetFlow.Modules.Routes.Domain.TripInspection", "TripId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.OwnsMany("FleetFlow.Modules.Routes.Domain.TripInspectionItem", "Items", b1 =>
+                        {
+                            b1.Property<Guid>("TripInspectionTripId");
+
+                            b1.Property<int>("__synthesizedOrdinal")
+                                .ValueGeneratedOnAdd();
+
+                            b1.Property<string>("Key")
+                                .IsRequired()
+                                .HasMaxLength(40);
+
+                            b1.Property<string>("Note")
+                                .HasMaxLength(200);
+
+                            b1.Property<bool>("Ok");
+
+                            b1.HasKey("TripInspectionTripId", "__synthesizedOrdinal");
+
+                            b1.ToTable("trip_inspections", "routes");
+
+                            b1
+                                .ToJson("Items")
+                                .HasColumnType("jsonb");
+
+                            b1.WithOwner()
+                                .HasForeignKey("TripInspectionTripId");
+                        });
+
+                    b.Navigation("Items");
                 });
 
             modelBuilder.Entity("FleetFlow.Modules.Routes.Domain.Route", b =>
