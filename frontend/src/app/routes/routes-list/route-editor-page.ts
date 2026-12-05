@@ -65,6 +65,7 @@ export class RouteEditorPage implements OnInit {
   private nextStopNumber = 1;
   private routeRequest?: Subscription;
   private passengersRequest?: Subscription;
+  private accessibilityRequest?: Subscription;
   /** Pasajeros apuntados o quitados mientras se recargaba la lista: se aplican sobre la lista nueva. */
   private readonly addedDuringLoad = new Map<string, Passenger>();
   private readonly removedDuringLoad = new Set<string>();
@@ -101,6 +102,10 @@ export class RouteEditorPage implements OnInit {
   protected readonly passengers = signal<Passenger[]>([]);
   protected readonly passengerName = signal('');
   protected readonly passengerStop = signal('');
+  /** Spec 026: el pasajero que se apunta necesita plaza de silla de ruedas. */
+  protected readonly passengerWheelchair = signal(false);
+  /** Spec 026: el vehículo asignado no tiene plazas de silla suficientes. */
+  protected readonly accessibilityWarning = signal(false);
 
   /** Mientras carga o se guarda, la respuesta sustituirá nombre y paradas: no se dejan editar. */
   protected readonly editLocked = computed(() => this.loading() || this.saving());
@@ -323,6 +328,8 @@ export class RouteEditorPage implements OnInit {
       this.api.assign(id, body),
       (route) => {
         this.version.set(route.version);
+        this.accessibilityRequest?.unsubscribe();
+        this.accessibilityWarning.set(!!route.accessibilityWarning);
         this.assignedVehicleId.set(route.vehicleId ?? '');
         this.assignedDriverId.set(route.driverId ?? '');
       },
@@ -340,12 +347,19 @@ export class RouteEditorPage implements OnInit {
       this.api.addPassenger(id, {
         fullName: this.passengerName().trim(),
         stopId: this.passengerStop(),
+        // La API asume false: solo se envía cuando hace falta plaza.
+        ...(this.passengerWheelchair() ? { needsWheelchairSpace: true } : {}),
       }),
       (p) => {
         // Si hay una recarga en marcha, su lista aún no lo trae: se añade al llegar.
         this.addedDuringLoad.set(p.id, p);
         this.passengers.update((list) => [...list, p]);
         this.passengerName.set('');
+        this.passengerWheelchair.set(false);
+        // Apuntar a alguien en silla puede dejar la ruta sin plaza adaptada (spec 026, CA-5).
+        if (p.needsWheelchairSpace) {
+          this.refreshAccessibility(id);
+        }
       },
     );
   }
@@ -357,6 +371,9 @@ export class RouteEditorPage implements OnInit {
         this.removedDuringLoad.add(passenger.id);
         this.addedDuringLoad.delete(passenger.id);
         this.passengers.update((list) => list.filter((p) => p.id !== passenger.id));
+        if (passenger.needsWheelchairSpace) {
+          this.refreshAccessibility(id);
+        }
       });
     }
   }
@@ -475,8 +492,22 @@ export class RouteEditorPage implements OnInit {
     }
   }
 
+  /** Vuelve a pedir solo el aviso de plaza adaptada (spec 026), sin tocar lo que se está editando. */
+  private refreshAccessibility(id: string): void {
+    this.accessibilityRequest?.unsubscribe();
+    this.accessibilityRequest = this.api
+      .get(id)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (route) => this.accessibilityWarning.set(!!route.accessibilityWarning),
+        error: () => undefined,
+      });
+  }
+
   private apply(route: RouteDetail, options: { keepSelection?: boolean } = {}): void {
     this.name.set(route.name);
+    this.accessibilityRequest?.unsubscribe();
+    this.accessibilityWarning.set(!!route.accessibilityWarning);
     this.version.set(route.version);
     this.assignedVehicleId.set(route.vehicleId ?? '');
     this.assignedDriverId.set(route.driverId ?? '');
@@ -524,7 +555,11 @@ export class RouteEditorPage implements OnInit {
         options.onDone?.();
         this.error.set(describe(err));
         this.canReload.set(
-          !!options.offerReload && err instanceof HttpErrorResponse && err.status === 409,
+          !!options.offerReload &&
+            err instanceof HttpErrorResponse &&
+            err.status === 409 &&
+            // Spec 026: faltar plazas de silla no se arregla recargando.
+            err.error?.title !== 'Sin plaza adaptada',
         );
       },
     });

@@ -15,6 +15,8 @@ export interface RouteSummary {
   stopCount: number;
   vehicleId: string | null;
   driverId: string | null;
+  /** El vehículo asignado no tiene plazas de silla suficientes (spec 026). */
+  accessibilityWarning?: boolean;
 }
 
 export interface RouteDetail {
@@ -24,6 +26,8 @@ export interface RouteDetail {
   driverId: string | null;
   stops: RouteStop[];
   version: number;
+  /** Spec 026: ver RouteSummary. */
+  accessibilityWarning?: boolean;
 }
 
 export interface ActiveTrip {

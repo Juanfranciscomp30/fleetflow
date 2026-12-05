@@ -40,6 +40,9 @@ namespace FleetFlow.Modules.Routes.Infrastructure.Persistence.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)");
 
+                    b.Property<bool>("NeedsWheelchairSpace")
+                        .HasColumnType("boolean");
+
                     b.Property<bool>("NotifyBoarding")
                         .HasColumnType("boolean");
 

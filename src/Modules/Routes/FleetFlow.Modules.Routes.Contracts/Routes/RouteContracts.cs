@@ -14,7 +14,11 @@ public sealed record AssignRouteRequest(Guid? VehicleId, Guid? DriverId, uint? V
 
 public sealed record StopDto(Guid Id, int Order, string Name, double Latitude, double Longitude, TimeOnly? ScheduledTime);
 
-/// <summary>Ruta con sus paradas. <paramref name="Version"/> sirve para detectar ediciones simultáneas.</summary>
-public sealed record RouteDto(Guid Id, string Name, Guid? VehicleId, Guid? DriverId, IReadOnlyList<StopDto> Stops, uint Version);
+/// <summary>
+/// Ruta con sus paradas. <paramref name="Version"/> sirve para detectar ediciones simultáneas.
+/// <paramref name="AccessibilityWarning"/>: el vehículo asignado tiene menos plazas de silla que pasajeros que las necesitan (spec 026).
+/// </summary>
+public sealed record RouteDto(Guid Id, string Name, Guid? VehicleId, Guid? DriverId, IReadOnlyList<StopDto> Stops, uint Version, bool AccessibilityWarning = false);
 
-public sealed record RouteSummaryDto(Guid Id, string Name, int StopCount, Guid? VehicleId, Guid? DriverId);
+/// <summary>Resumen de una ruta para el listado. <paramref name="AccessibilityWarning"/>: como en <see cref="RouteDto"/> (spec 026).</summary>
+public sealed record RouteSummaryDto(Guid Id, string Name, int StopCount, Guid? VehicleId, Guid? DriverId, bool AccessibilityWarning = false);

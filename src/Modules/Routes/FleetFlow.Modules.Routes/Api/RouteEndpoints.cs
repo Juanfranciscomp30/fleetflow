@@ -68,6 +68,10 @@ internal static class RouteEndpoints
             title: "Parada con pasajeros",
             detail: "No se puede quitar de la ruta una parada que tiene pasajeros: cámbialos antes de parada.",
             statusCode: StatusCodes.Status409Conflict),
+        RouteFailure.NotEnoughWheelchairSpaces => TypedResults.Problem(
+            title: "Sin plaza adaptada",
+            detail: result.Detail,
+            statusCode: StatusCodes.Status409Conflict),
         _ => throw new InvalidOperationException($"Resultado sin error inesperado: {result.Failure}"),
     };
 }

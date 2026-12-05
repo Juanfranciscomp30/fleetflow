@@ -6,7 +6,8 @@ namespace FleetFlow.Modules.Notifications.Email;
 
 internal sealed record EmailAttachment(string FileName, string ContentType, byte[] Content);
 
-internal sealed record EmailMessage(string To, string Subject, string Body, IReadOnlyList<EmailAttachment> Attachments);
+/// <summary>Correo a enviar. <paramref name="Bcc"/>: destinatarios ocultos (un solo envío para todos, sin que se vean entre sí).</summary>
+internal sealed record EmailMessage(string? To, string Subject, string Body, IReadOnlyList<EmailAttachment> Attachments, IReadOnlyList<string>? Bcc = null);
 
 internal interface IEmailSender
 {
@@ -25,7 +26,17 @@ internal sealed class SmtpEmailSender(IOptions<SmtpOptions> options) : IEmailSen
             client.Credentials = new NetworkCredential(smtp.UserName, smtp.Password);
         }
 
-        using var mail = new MailMessage(smtp.From, message.To, message.Subject, message.Body);
+        using var mail = new MailMessage { From = new MailAddress(smtp.From), Subject = message.Subject, Body = message.Body };
+        if (!string.IsNullOrEmpty(message.To))
+        {
+            mail.To.Add(message.To);
+        }
+
+        foreach (var bcc in message.Bcc ?? [])
+        {
+            mail.Bcc.Add(bcc);
+        }
+
         var streams = new List<MemoryStream>();
         try
         {

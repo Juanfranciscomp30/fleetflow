@@ -38,7 +38,7 @@ internal sealed class VehicleService(FleetDbContext db, ITenantContext tenantCon
         var tenantId = tenantContext.TenantId
             ?? throw new InvalidOperationException("No hay empresa en el contexto: el endpoint debe exigir el claim tenant_id.");
 
-        var vehicle = Vehicle.Create(tenantId, request.Plate!, request.Brand!, request.Model!, request.Seats);
+        var vehicle = Vehicle.Create(tenantId, request.Plate!, request.Brand!, request.Model!, request.Seats, request.WheelchairSpaces);
         if (await PlateInUseAsync(vehicle.Plate, exceptId: null, ct))
         {
             return VehicleResult.DuplicatePlate;
@@ -62,7 +62,7 @@ internal sealed class VehicleService(FleetDbContext db, ITenantContext tenantCon
             return VehicleResult.Invalid(errors);
         }
 
-        vehicle.Update(request.Plate!, request.Brand!, request.Model!, request.Seats);
+        vehicle.Update(request.Plate!, request.Brand!, request.Model!, request.Seats, request.WheelchairSpaces);
         if (await PlateInUseAsync(vehicle.Plate, exceptId: vehicle.Id, ct))
         {
             return VehicleResult.DuplicatePlate;
@@ -79,7 +79,15 @@ internal sealed class VehicleService(FleetDbContext db, ITenantContext tenantCon
             return VehicleResult.NotFound;
         }
 
-        vehicle.Delete(timeProvider.GetUtcNow());
+        var now = timeProvider.GetUtcNow();
+        vehicle.Delete(now);
+
+        // Sus documentos con caducidad se van con él (spec 022): no avisan ni ocupan el hueco del índice único.
+        foreach (var document in await db.ComplianceDocuments.Where(d => d.VehicleId == vehicle.Id).ToListAsync(ct))
+        {
+            document.Delete(now);
+        }
+
         await db.SaveChangesAsync(ct);
         return VehicleResult.Ok(vehicle.ToDto());
     }

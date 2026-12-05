@@ -4,6 +4,7 @@ import { provideRouter } from '@angular/router';
 import { Observable, of, throwError } from 'rxjs';
 import { InvoicesService } from '../billing/invoices/invoices.service';
 import { stats } from '../design/page.test-helpers';
+import { ComplianceDocumentsService } from '../fleet/documents/compliance-documents.service';
 import { VehiclesService } from '../fleet/vehicles/vehicles.service';
 import { IncidentSummary } from '../incidents/incident';
 import { IncidentsService } from '../incidents/incidents.service';
@@ -74,9 +75,15 @@ describe('HomePage (spec 017)', () => {
       providers: [
         provideRouter([]),
         { provide: VehiclesService, useValue: { list: vi.fn(() => sources.vehicles()) } },
-        { provide: HomeService, useValue: { activeTrips: vi.fn(() => sources.trips()) } },
+        {
+          provide: HomeService,
+          // Spec 026: el panel también pide las rutas (para las que no tienen plaza adaptada).
+          useValue: { activeTrips: vi.fn(() => sources.trips()), routes: vi.fn(() => of([])) },
+        },
         { provide: IncidentsService, useValue: { list: vi.fn(() => sources.incidents()) } },
         { provide: InvoicesService, useValue: { list: invoicesList } },
+        // Spec 022: quinto indicador, "Documentos por renovar".
+        { provide: ComplianceDocumentsService, useValue: { list: vi.fn(() => of([])) } },
       ],
     }).compileComponents();
     const fixture = TestBed.createComponent(HomePage);
@@ -95,6 +102,7 @@ describe('HomePage (spec 017)', () => {
       ['Viajes en curso', '2'],
       ['Incidencias abiertas', '5'],
       ['Facturado en noviembre 2026', '3.630,50 €'],
+      ['Documentos por renovar', '0'],
     ]);
     expect(invoicesList).toHaveBeenCalledWith({ year: 2026, month: 11 });
     const subs = Array.from(page.querySelectorAll('.stat .stat-sub')).map(text);
@@ -112,6 +120,7 @@ describe('HomePage (spec 017)', () => {
       ['Viajes en curso', '—'],
       ['Incidencias abiertas', '5'],
       ['Facturado en noviembre 2026', '—'],
+      ['Documentos por renovar', '0'],
     ]);
   });
 

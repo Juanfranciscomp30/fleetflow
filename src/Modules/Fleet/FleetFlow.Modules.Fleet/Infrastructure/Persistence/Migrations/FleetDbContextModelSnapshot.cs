@@ -23,6 +23,56 @@ namespace FleetFlow.Modules.Fleet.Infrastructure.Persistence.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("FleetFlow.Modules.Fleet.Domain.ComplianceDocument", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset?>("DeletedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("DriverUserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateOnly>("ExpiresOn")
+                        .HasColumnType("date");
+
+                    b.Property<string>("Reference")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Type")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)");
+
+                    b.Property<Guid?>("VehicleId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ExpiresOn")
+                        .HasFilter("\"DeletedAt\" IS NULL");
+
+                    b.HasIndex("TenantId", "Type", "DriverUserId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_compliance_documents_driver_type")
+                        .HasFilter("\"DeletedAt\" IS NULL AND \"DriverUserId\" IS NOT NULL");
+
+                    b.HasIndex("TenantId", "Type", "VehicleId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_compliance_documents_vehicle_type")
+                        .HasFilter("\"DeletedAt\" IS NULL AND \"VehicleId\" IS NOT NULL");
+
+                    b.ToTable("compliance_documents", "fleet", t =>
+                        {
+                            t.HasCheckConstraint("ck_compliance_documents_one_holder", "(\"VehicleId\" IS NULL) <> (\"DriverUserId\" IS NULL)");
+                        });
+                });
+
             modelBuilder.Entity("FleetFlow.Modules.Fleet.Domain.Vehicle", b =>
                 {
                     b.Property<Guid>("Id")
@@ -52,6 +102,9 @@ namespace FleetFlow.Modules.Fleet.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("TenantId")
                         .HasColumnType("uuid");
 
+                    b.Property<int>("WheelchairSpaces")
+                        .HasColumnType("integer");
+
                     b.HasKey("Id");
 
                     b.HasIndex("TenantId", "Plate")
@@ -59,6 +112,49 @@ namespace FleetFlow.Modules.Fleet.Infrastructure.Persistence.Migrations
                         .HasFilter("\"DeletedAt\" IS NULL");
 
                     b.ToTable("vehicles", "fleet");
+                });
+
+            modelBuilder.Entity("FleetFlow.SharedKernel.Messaging.OutboxMessage", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<int>("Attempts")
+                        .HasColumnType("integer")
+                        .HasColumnName("attempts");
+
+                    b.Property<string>("Content")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("content");
+
+                    b.Property<string>("Error")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("error");
+
+                    b.Property<DateTimeOffset>("OccurredAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("occurred_at");
+
+                    b.Property<DateTimeOffset?>("ProcessedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("processed_at");
+
+                    b.Property<string>("Type")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("type");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("OccurredAt")
+                        .HasDatabaseName("ix_outbox_messages_pending")
+                        .HasFilter("processed_at IS NULL");
+
+                    b.ToTable("outbox_messages", "fleet");
                 });
 #pragma warning restore 612, 618
         }
