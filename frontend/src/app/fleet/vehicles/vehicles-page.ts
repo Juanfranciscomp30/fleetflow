@@ -9,13 +9,14 @@ import {
 } from '@angular/forms';
 import { Icon } from '../../design/icon';
 import { ToastService } from '../../design/toast.service';
-import { Vehicle } from './vehicle';
+import { VehicleDocuments } from '../documents/vehicle-documents';
+import { SaveVehicle, Vehicle } from './vehicle';
 import { VehiclesService } from './vehicles.service';
 
 /** Pantalla de Flota: listado de vehículos de la empresa con alta, edición y baja (spec 002, CA-12). */
 @Component({
   selector: 'app-vehicles-page',
-  imports: [ReactiveFormsModule, Icon],
+  imports: [ReactiveFormsModule, Icon, VehicleDocuments],
   templateUrl: './vehicles-page.html',
   styleUrl: './vehicles-page.scss',
 })
@@ -33,6 +34,12 @@ export class VehiclesPage implements OnInit {
   protected readonly error = signal<string | null>(null);
   /** Vehículo en edición; null = el formulario da de alta. */
   protected readonly editing = signal<Vehicle | null>(null);
+  /** Id del vehículo cuya ficha de documentos está abierta (spec 022, CA-8). */
+  private readonly documentsOfId = signal<string | null>(null);
+  /** Se toma de la lista cargada: si se edita la matrícula, la ficha muestra la nueva. */
+  protected readonly documentsOf = computed(
+    () => this.vehicles().find((v) => v.id === this.documentsOfId()) ?? null,
+  );
 
   protected readonly form = inject(NonNullableFormBuilder).group({
     plate: ['', [Validators.required, plateValidator]],
@@ -43,6 +50,8 @@ export class VehiclesPage implements OnInit {
       null as unknown as number,
       [Validators.required, Validators.min(1), Validators.max(90)],
     ],
+    /** Plazas para silla de ruedas (spec 026): 0 = no adaptado. */
+    wheelchairSpaces: [0, [Validators.required, Validators.min(0), Validators.max(10)]],
   });
 
   ngOnInit(): void {
@@ -74,6 +83,7 @@ export class VehiclesPage implements OnInit {
       brand: vehicle.brand,
       model: vehicle.model,
       seats: vehicle.seats,
+      wheelchairSpaces: vehicle.wheelchairSpaces ?? 0,
     });
   }
 
@@ -90,7 +100,9 @@ export class VehiclesPage implements OnInit {
     }
 
     const current = this.editing();
-    const request = this.form.getRawValue();
+    const { wheelchairSpaces, ...data } = this.form.getRawValue();
+    // 0 es el valor por defecto de la API: solo se envía si el vehículo está adaptado.
+    const request: SaveVehicle = wheelchairSpaces > 0 ? { ...data, wheelchairSpaces } : data;
     const call = current ? this.service.update(current.id, request) : this.service.create(request);
 
     const plate = request.plate.trim().toUpperCase();
@@ -106,6 +118,14 @@ export class VehiclesPage implements OnInit {
     });
   }
 
+  protected showDocuments(vehicle: Vehicle): void {
+    this.documentsOfId.set(vehicle.id);
+  }
+
+  protected closeDocuments(): void {
+    this.documentsOfId.set(null);
+  }
+
   protected remove(vehicle: Vehicle): void {
     if (!confirm(`¿Dar de baja el vehículo ${vehicle.plate}?`)) {
       return;
@@ -117,10 +137,17 @@ export class VehiclesPage implements OnInit {
         if (this.editing()?.id === vehicle.id) {
           this.cancel();
         }
+        if (this.documentsOfId() === vehicle.id) {
+          this.closeDocuments();
+        }
         this.load();
       },
       error: (err: unknown) => this.fail(err),
     });
+  }
+
+  protected wheelchairTitle(spaces: number): string {
+    return `${spaces} ${spaces === 1 ? 'plaza' : 'plazas'} para silla de ruedas`;
   }
 
   /** Muestra el error; si el vehículo ya no existe (404), recarga para quitarlo de la tabla. */

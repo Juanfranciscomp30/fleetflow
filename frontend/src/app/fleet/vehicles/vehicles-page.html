@@ -54,6 +54,17 @@
           placeholder="55"
         />
       </label>
+      <label>
+        Plazas silla de ruedas
+        <input
+          formControlName="wheelchairSpaces"
+          name="wheelchairSpaces"
+          type="number"
+          min="0"
+          max="10"
+          placeholder="0"
+        />
+      </label>
       <div class="form-actions">
         <button type="submit">{{ editing() ? 'Guardar cambios' : 'Dar de alta' }}</button>
         @if (editing()) {
@@ -62,6 +73,10 @@
       </div>
     </form>
   </div>
+
+  @if (documentsOf(); as vehicle) {
+    <app-vehicle-documents [vehicle]="vehicle" (closed)="closeDocuments()" />
+  }
 
   <div class="card table-card">
     @if (loading()) {
@@ -92,6 +107,7 @@
               <th scope="col">Marca</th>
               <th scope="col">Modelo</th>
               <th scope="col" class="num">Plazas</th>
+              <th scope="col">Accesible</th>
               <th scope="col"><span class="visually-hidden">Acciones</span></th>
             </tr>
           </thead>
@@ -105,7 +121,23 @@
                 <td class="muted">{{ vehicle.model }}</td>
                 <td class="num">{{ vehicle.seats }}</td>
                 <td>
+                  @if (vehicle.wheelchairSpaces) {
+                    <span
+                      class="badge wheelchair"
+                      data-tone="info"
+                      [title]="wheelchairTitle(vehicle.wheelchairSpaces)"
+                      [attr.aria-label]="wheelchairTitle(vehicle.wheelchairSpaces)"
+                      ><app-icon name="wheelchair" [size]="16" />{{
+                        vehicle.wheelchairSpaces
+                      }}</span
+                    >
+                  }
+                </td>
+                <td>
                   <div class="row-actions">
+                    <button type="button" class="secondary sm" (click)="showDocuments(vehicle)">
+                      <app-icon name="shield" [size]="16" />Documentos
+                    </button>
                     <button type="button" class="secondary sm" (click)="edit(vehicle)">
                       <app-icon name="edit" [size]="16" />Editar
                     </button>

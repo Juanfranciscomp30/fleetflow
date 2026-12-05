@@ -137,3 +137,71 @@
   font-size: var(--ff-text-sm);
   font-weight: 600;
 }
+
+// Spec 023: revisión de salida con interruptores grandes, fáciles de pulsar con el móvil en la mano.
+.inspection-list {
+  list-style: none;
+  margin: var(--ff-space-3) 0;
+  padding: 0;
+  display: grid;
+  gap: var(--ff-space-2);
+}
+
+.inspection-item {
+  padding: var(--ff-space-3);
+  border-radius: var(--ff-radius-md);
+  background: var(--ff-surface-2);
+
+  &.failed {
+    outline: 2px solid var(--ff-danger-text);
+  }
+
+  textarea {
+    width: 100%;
+    margin-top: var(--ff-space-2);
+    font: inherit;
+  }
+}
+
+.inspection-toggle {
+  display: flex;
+  align-items: center;
+  gap: var(--ff-space-3);
+  min-height: 52px;
+  font-weight: 600;
+  cursor: pointer;
+
+  .label {
+    flex: 1;
+  }
+
+  .state {
+    font-size: var(--ff-text-sm);
+    color: var(--ff-text-muted);
+  }
+
+  input {
+    width: 32px;
+    height: 32px;
+    accent-color: var(--ff-success-text);
+  }
+}
+
+.inspection-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--ff-space-3);
+
+  button {
+    min-height: 48px;
+  }
+}
+
+.workshop-notice {
+  display: flex;
+  align-items: center;
+  gap: var(--ff-space-2);
+  margin: 0 0 var(--ff-space-3);
+  color: var(--ff-warning-text);
+  font-weight: 600;
+}

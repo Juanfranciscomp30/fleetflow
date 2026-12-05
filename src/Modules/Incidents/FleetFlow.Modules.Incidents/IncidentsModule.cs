@@ -4,7 +4,10 @@ using FleetFlow.Modules.Incidents.Contracts;
 using FleetFlow.Modules.Incidents.Infrastructure;
 using FleetFlow.Modules.Incidents.Infrastructure.Outbox;
 using FleetFlow.Modules.Incidents.Infrastructure.Persistence;
+using FleetFlow.Modules.Incidents.Integration;
+using FleetFlow.Modules.Routes.Contracts.Trips;
 using FleetFlow.Modules.Tenants.Contracts;
+using FleetFlow.SharedKernel.Messaging;
 using FleetFlow.SharedKernel.Modules;
 using FleetFlow.SharedKernel.MultiTenancy;
 
@@ -51,6 +54,9 @@ public sealed class IncidentsModule : IModule
         services.AddScoped<IncidentService>();
         services.AddScoped<FamilyNoticeService>();
         services.AddScoped<IIncidentStatusDirectory, IncidentStatusDirectory>();
+
+        // Spec 023: revisión de salida con fallos (Outbox de Routes) → incidencia de avería.
+        services.AddScoped<IIntegrationEventHandler<TripInspectionFailedIntegrationEvent>, TripInspectionFailedHandler>();
 
         services.AddAuthorizationBuilder()
             .AddPolicy(ReportPolicy, policy => policy

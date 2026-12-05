@@ -22,6 +22,9 @@ public sealed class RoutesDbContext(DbContextOptions<RoutesDbContext> options, I
 
     public DbSet<RouteFamilyNotice> FamilyNotices => Set<RouteFamilyNotice>();
 
+    /// <summary>Revisiones de salida (spec 023).</summary>
+    public DbSet<TripInspection> TripInspections => Set<TripInspection>();
+
     internal DbSet<OutboxMessage> OutboxMessages => Set<OutboxMessage>();
 
     /// <summary>
@@ -60,5 +63,7 @@ public sealed class RoutesDbContext(DbContextOptions<RoutesDbContext> options, I
             .HasQueryFilter(l => l.TenantId == CurrentTenantId);
         modelBuilder.Entity<RouteFamilyNotice>()
             .HasQueryFilter(n => n.TenantId == CurrentTenantId);
+        modelBuilder.Entity<TripInspection>()
+            .HasQueryFilter(i => i.TenantId == CurrentTenantId);
     }
 }

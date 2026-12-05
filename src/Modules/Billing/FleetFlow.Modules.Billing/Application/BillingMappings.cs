@@ -1,6 +1,7 @@
 using FleetFlow.Modules.Billing.Contracts.Customers;
 using FleetFlow.Modules.Billing.Contracts.Invoices;
 using FleetFlow.Modules.Billing.Contracts.Profile;
+using FleetFlow.Modules.Billing.Contracts.Quotes;
 using FleetFlow.Modules.Billing.Domain;
 
 namespace FleetFlow.Modules.Billing.Application;
@@ -38,4 +39,26 @@ internal static class BillingMappings
             invoice.VatRate,
             invoice.VatAmount,
             invoice.Total);
+
+    /// <summary><paramref name="today"/> decide si un enviado se ve caducado.</summary>
+    public static QuoteDto ToDto(this Quote quote, DateOnly today) =>
+        new(
+            quote.Id,
+            quote.Number,
+            quote.StatusOn(today),
+            quote.CustomerId,
+            quote.CustomerName,
+            quote.ServiceDate,
+            quote.Origin,
+            quote.Destination,
+            quote.Passengers,
+            quote.Lines.Select(l => new QuoteLineDto(l.Concept, l.Quantity, l.UnitPrice, l.Amount)).ToList(),
+            quote.VatRate,
+            quote.Subtotal,
+            quote.VatAmount,
+            quote.Total,
+            quote.ValidUntil,
+            quote.CreatedAt,
+            quote.SentAt,
+            quote.InvoiceId);
 }

@@ -1,0 +1,88 @@
+<div class="card card-body vehicle-documents">
+  <div class="panel-head">
+    <h2 class="card-title">
+      <app-icon name="shield" />
+      Documentos de <span class="plate">{{ vehicle().plate }}</span>
+    </h2>
+    <button type="button" class="secondary sm" (click)="closed.emit()">
+      <app-icon name="close" [size]="16" />Cerrar
+    </button>
+  </div>
+
+  @if (error(); as message) {
+    <p class="error" role="alert">{{ message }}</p>
+  }
+
+  @if (loading()) {
+    <div class="skeleton" role="status">
+      <span class="visually-hidden">Cargando…</span>
+      <span class="bar"></span><span class="bar"></span>
+    </div>
+  } @else if (failed()) {
+    <p class="panel-empty">
+      No se han podido cargar los documentos.
+      <button type="button" class="secondary sm" (click)="load()">Reintentar</button>
+    </p>
+  } @else if (documents().length === 0) {
+    <p class="panel-empty">Sin documentos todavía. Añade la ITV, el seguro o el tacógrafo.</p>
+  } @else {
+    <ul class="documents">
+      @for (document of documents(); track document.id) {
+        <li>
+          <span class="doc-main">
+            <strong class="doc-type">{{ typeLabel[document.type] }}</strong>
+            <small>
+              Caduca el {{ formatDay(document.expiresOn) }}
+              @if (document.reference) {
+                · {{ document.reference }}
+              }
+            </small>
+          </span>
+          <span class="badge" [attr.data-tone]="tone[document.status]">{{
+            statusText(document)
+          }}</span>
+          <span class="row-actions">
+            <button type="button" class="secondary sm" (click)="renew(document)">
+              <app-icon name="edit" [size]="16" />Renovar
+            </button>
+            <button type="button" class="danger sm" (click)="remove(document)">
+              <app-icon name="trash" [size]="16" />Dar de baja
+            </button>
+          </span>
+        </li>
+      }
+    </ul>
+  }
+
+  <form
+    [formGroup]="form"
+    (ngSubmit)="save()"
+    class="form-grid"
+    aria-label="Documento del vehículo"
+  >
+    <label>
+      Documento
+      <select formControlName="type" name="type">
+        @for (type of types; track type) {
+          <option [value]="type">{{ typeLabel[type] }}</option>
+        }
+      </select>
+    </label>
+    <label>
+      Caduca el
+      <input formControlName="expiresOn" name="expiresOn" type="date" />
+    </label>
+    <label>
+      Referencia (opcional)
+      <input formControlName="reference" name="reference" maxlength="50" />
+    </label>
+    <div class="form-actions">
+      <button type="submit" [disabled]="saving()">
+        {{ editing() ? 'Guardar renovación' : 'Añadir documento' }}
+      </button>
+      @if (editing()) {
+        <button type="button" class="secondary" (click)="cancel()">Cancelar</button>
+      }
+    </div>
+  </form>
+</div>

@@ -1,6 +1,7 @@
 using FleetFlow.Modules.Billing.Api;
 using FleetFlow.Modules.Billing.Application;
 using FleetFlow.Modules.Billing.Contracts.Invoices;
+using FleetFlow.Modules.Billing.Contracts.Quotes;
 using FleetFlow.Modules.Billing.Infrastructure;
 using FleetFlow.Modules.Billing.Infrastructure.Persistence;
 using FleetFlow.Modules.Tenants.Contracts;
@@ -52,6 +53,8 @@ public sealed class BillingModule : IModule
         services.AddScoped<InvoiceService>();
         services.AddScoped<InvoiceGenerator>();
         services.AddScoped<IInvoiceDocuments, InvoiceDocuments>();
+        services.AddScoped<QuoteService>();
+        services.AddScoped<IQuoteDocuments, QuoteDocuments>();
         services.AddTransient<MonthlyInvoicingJob>();
 
         services.AddAuthorizationBuilder()

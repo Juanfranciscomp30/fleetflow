@@ -1,0 +1,86 @@
+/* Presupuestos (spec 024): lo común está en src/styles/_components.scss. */
+.quote-lines {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ff-space-3);
+  margin: var(--ff-space-5) 0;
+  padding: var(--ff-space-4);
+  border: 1px dashed var(--ff-border-strong);
+  border-radius: var(--ff-radius-md);
+
+  legend {
+    padding: 0 var(--ff-space-2);
+    font-size: var(--ff-text-sm);
+    font-weight: 650;
+  }
+
+  .add {
+    align-self: flex-start;
+  }
+}
+
+.line-row {
+  display: grid;
+  grid-template-columns: minmax(200px, 3fr) repeat(2, minmax(110px, 1fr)) auto;
+  gap: var(--ff-space-3);
+  align-items: end;
+  padding-bottom: var(--ff-space-3);
+  border-bottom: 1px solid var(--ff-border);
+
+  @media (max-width: 760px) {
+    grid-template-columns: 1fr 1fr;
+
+    .grow {
+      grid-column: 1 / -1;
+    }
+  }
+}
+
+.quote-totals {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ff-space-1);
+  margin: 0 0 var(--ff-space-4) auto;
+  max-width: 280px;
+
+  div {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--ff-space-4);
+  }
+
+  dt {
+    color: var(--ff-text-muted);
+  }
+
+  dd {
+    margin: 0;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .grand {
+    padding-top: var(--ff-space-2);
+    border-top: 1px solid var(--ff-border);
+    font-size: var(--ff-text-lg, 1.1rem);
+    font-weight: 700;
+
+    dt {
+      color: inherit;
+    }
+  }
+}
+
+.hint {
+  font-size: var(--ff-text-xs);
+  color: var(--ff-text-muted);
+}
+
+table {
+  .customer {
+    font-weight: 550;
+  }
+
+  .amount {
+    font-weight: 650;
+  }
+}

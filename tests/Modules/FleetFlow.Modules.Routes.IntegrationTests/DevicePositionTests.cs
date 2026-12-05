@@ -193,7 +193,7 @@ public sealed class DevicePositionTests(RoutesApiFactory factory)
         await AssignAsync(office, route.Id, Guid.NewGuid(), _driverId);
         var passenger = await AddPassengerAsync(office, route.Id, "Lucía", route.Stops[0].Id);
         var driver = factory.CreateClientFor(_tenantA, TestRoles.Driver, _driverId);
-        var response = await driver.PostAsync($"/api/routes/{route.Id}/trips", null);
+        var response = await DriverStartAsync(driver, route.Id);
         response.EnsureSuccessStatusCode();
         var trip = (await response.Content.ReadFromJsonAsync<TripDto>())!;
         (await driver.PostAsJsonAsync($"/api/routes/trips/{trip.Id}/boardings",

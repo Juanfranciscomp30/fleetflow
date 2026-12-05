@@ -1,0 +1,38 @@
+/* Ficha de documentos del vehículo (spec 022). */
+.panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ff-space-3);
+}
+
+.documents {
+  list-style: none;
+  margin: 0 0 var(--ff-space-4);
+  padding: 0;
+
+  li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--ff-space-3);
+    padding: var(--ff-space-3) 0;
+    border-bottom: 1px solid var(--ff-border);
+  }
+}
+
+.doc-main {
+  display: flex;
+  flex: 1 1 12rem;
+  flex-direction: column;
+
+  small {
+    color: var(--ff-text-muted);
+    font-size: var(--ff-text-xs);
+  }
+}
+
+.panel-empty {
+  margin: var(--ff-space-3) 0;
+  color: var(--ff-text-muted);
+}

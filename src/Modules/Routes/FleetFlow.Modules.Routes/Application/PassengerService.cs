@@ -51,7 +51,7 @@ internal sealed class PassengerService(RoutesDbContext db, TimeProvider timeProv
             return invalid;
         }
 
-        var passenger = Passenger.Create(route.TenantId, route.Id, request.StopId, request.FullName!);
+        var passenger = Passenger.Create(route.TenantId, route.Id, request.StopId, request.FullName!, request.NeedsWheelchairSpace ?? false);
         db.Passengers.Add(passenger);
         await db.SaveChangesAsync(ct);
         await transaction.CommitAsync(ct);
@@ -73,7 +73,7 @@ internal sealed class PassengerService(RoutesDbContext db, TimeProvider timeProv
             return invalid;
         }
 
-        passenger.Update(request.StopId, request.FullName!);
+        passenger.Update(request.StopId, request.FullName!, request.NeedsWheelchairSpace ?? passenger.NeedsWheelchairSpace);
         await db.SaveChangesAsync(ct);
         await transaction.CommitAsync(ct);
         return ServiceResult<PassengerDto>.Ok(passenger.ToDto(route));

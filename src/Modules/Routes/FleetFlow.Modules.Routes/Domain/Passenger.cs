@@ -27,22 +27,27 @@ public sealed class Passenger : ITenantOwned
     /// <summary>Avisar a la familia por correo al subir y bajar (spec 021).</summary>
     public bool NotifyBoarding { get; private set; }
 
+    /// <summary>Va en silla de ruedas y necesita una plaza adaptada en el vehículo (spec 026).</summary>
+    public bool NeedsWheelchairSpace { get; private set; }
+
     /// <summary>Nombre de pila: lo único que ve la familia en la página pública (spec 021, CA-9).</summary>
     public string FirstName => FullName.Split(' ', 2, StringSplitOptions.RemoveEmptyEntries).FirstOrDefault() ?? string.Empty;
 
-    public static Passenger Create(Guid tenantId, Guid routeId, Guid stopId, string fullName) => new()
+    public static Passenger Create(Guid tenantId, Guid routeId, Guid stopId, string fullName, bool needsWheelchairSpace = false) => new()
     {
         Id = Guid.CreateVersion7(),
         TenantId = tenantId,
         RouteId = routeId,
         StopId = stopId,
         FullName = fullName.Trim(),
+        NeedsWheelchairSpace = needsWheelchairSpace,
     };
 
-    public void Update(Guid stopId, string fullName)
+    public void Update(Guid stopId, string fullName, bool needsWheelchairSpace = false)
     {
         StopId = stopId;
         FullName = fullName.Trim();
+        NeedsWheelchairSpace = needsWheelchairSpace;
     }
 
     public void SetFamilyContact(string? email, bool notifyBoarding)
