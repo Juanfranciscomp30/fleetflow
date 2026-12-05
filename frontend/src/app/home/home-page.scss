@@ -153,3 +153,8 @@ a.stat {
     display: none;
   }
 }
+
+/* Spec 026: rutas sin plaza adaptada. */
+.accessibility-card {
+  margin-bottom: var(--ff-space-4);
+}

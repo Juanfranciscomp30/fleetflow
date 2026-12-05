@@ -22,9 +22,12 @@ public sealed class Vehicle : ITenantOwned
 
     public int Seats { get; private set; }
 
+    /// <summary>Plazas para silla de ruedas (spec 026). 0 = no adaptado.</summary>
+    public int WheelchairSpaces { get; private set; }
+
     public DateTimeOffset? DeletedAt { get; private set; }
 
-    public static Vehicle Create(Guid tenantId, string plate, string brand, string model, int seats) => new()
+    public static Vehicle Create(Guid tenantId, string plate, string brand, string model, int seats, int wheelchairSpaces = 0) => new()
     {
         Id = Guid.CreateVersion7(),
         TenantId = tenantId,
@@ -32,14 +35,16 @@ public sealed class Vehicle : ITenantOwned
         Brand = brand.Trim(),
         Model = model.Trim(),
         Seats = seats,
+        WheelchairSpaces = wheelchairSpaces,
     };
 
-    public void Update(string plate, string brand, string model, int seats)
+    public void Update(string plate, string brand, string model, int seats, int wheelchairSpaces = 0)
     {
         Plate = Domain.Plate.Normalize(plate);
         Brand = brand.Trim();
         Model = model.Trim();
         Seats = seats;
+        WheelchairSpaces = wheelchairSpaces;
     }
 
     public void Delete(DateTimeOffset now) => DeletedAt ??= now;

@@ -9,6 +9,7 @@ internal static class VehicleValidator
     public const int MaxTextLength = 50;
     public const int MinSeats = 1;
     public const int MaxSeats = 90;
+    public const int MaxWheelchairSpaces = 10;
 
     public static Dictionary<string, string[]> Validate(SaveVehicleRequest request)
     {
@@ -29,6 +30,11 @@ internal static class VehicleValidator
         if (request.Seats is < MinSeats or > MaxSeats)
         {
             errors[nameof(request.Seats)] = [$"Las plazas deben estar entre {MinSeats} y {MaxSeats}."];
+        }
+
+        if (request.WheelchairSpaces is < 0 or > MaxWheelchairSpaces)
+        {
+            errors[nameof(request.WheelchairSpaces)] = [$"Las plazas para silla de ruedas deben estar entre 0 y {MaxWheelchairSpaces}."];
         }
 
         return errors;

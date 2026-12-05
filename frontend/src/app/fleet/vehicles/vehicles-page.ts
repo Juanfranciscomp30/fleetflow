@@ -10,7 +10,7 @@ import {
 import { Icon } from '../../design/icon';
 import { ToastService } from '../../design/toast.service';
 import { VehicleDocuments } from '../documents/vehicle-documents';
-import { Vehicle } from './vehicle';
+import { SaveVehicle, Vehicle } from './vehicle';
 import { VehiclesService } from './vehicles.service';
 
 /** Pantalla de Flota: listado de vehículos de la empresa con alta, edición y baja (spec 002, CA-12). */
@@ -50,6 +50,8 @@ export class VehiclesPage implements OnInit {
       null as unknown as number,
       [Validators.required, Validators.min(1), Validators.max(90)],
     ],
+    /** Plazas para silla de ruedas (spec 026): 0 = no adaptado. */
+    wheelchairSpaces: [0, [Validators.required, Validators.min(0), Validators.max(10)]],
   });
 
   ngOnInit(): void {
@@ -81,6 +83,7 @@ export class VehiclesPage implements OnInit {
       brand: vehicle.brand,
       model: vehicle.model,
       seats: vehicle.seats,
+      wheelchairSpaces: vehicle.wheelchairSpaces ?? 0,
     });
   }
 
@@ -97,7 +100,9 @@ export class VehiclesPage implements OnInit {
     }
 
     const current = this.editing();
-    const request = this.form.getRawValue();
+    const { wheelchairSpaces, ...data } = this.form.getRawValue();
+    // 0 es el valor por defecto de la API: solo se envía si el vehículo está adaptado.
+    const request: SaveVehicle = wheelchairSpaces > 0 ? { ...data, wheelchairSpaces } : data;
     const call = current ? this.service.update(current.id, request) : this.service.create(request);
 
     const plate = request.plate.trim().toUpperCase();
@@ -139,6 +144,10 @@ export class VehiclesPage implements OnInit {
       },
       error: (err: unknown) => this.fail(err),
     });
+  }
+
+  protected wheelchairTitle(spaces: number): string {
+    return `${spaces} ${spaces === 1 ? 'plaza' : 'plazas'} para silla de ruedas`;
   }
 
   /** Muestra el error; si el vehículo ya no existe (404), recarga para quitarlo de la tabla. */

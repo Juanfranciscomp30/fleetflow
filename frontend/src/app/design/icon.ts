@@ -33,6 +33,9 @@ const ICONS = {
   filter: 'M22 3H2l8 9.5V19l4 2v-8.5L22 3Z',
   map: 'M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2ZM9 4v14M15 6v14',
   shield: 'M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10ZM9 12l2 2 4-4',
+  /** Símbolo de accesibilidad (spec 026): cabeza, cuerpo y rueda. */
+  wheelchair:
+    'M10 5a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3ZM10 7v6h5l3 5M10 10h5M7 10.5a5.5 5.5 0 1 0 7.6 7',
   users:
     'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8',
 } as const;
