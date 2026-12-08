@@ -22,6 +22,11 @@ export interface Trip {
   passengers: TripPassenger[];
   /** Spec 023: None ("Sin revisión"), Ok o WithFailures. */
   inspectionStatus?: 'None' | 'Ok' | 'WithFailures' | string;
+  /** Spec 027: última posición conocida del autobús (null hasta la primera). */
+  latitude?: number | null;
+  longitude?: number | null;
+  positionAt?: string | null;
+  positionSource?: 'Simulated' | 'Device' | string | null;
 }
 
 /** Posición del GPS del móvil que se envía a la API (spec 020). */

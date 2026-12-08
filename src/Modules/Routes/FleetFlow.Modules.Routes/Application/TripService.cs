@@ -286,7 +286,8 @@ internal sealed class TripService(RoutesDbContext db, CurrentUser currentUser, T
             .ThenBy(p => p.FullName, StringComparer.CurrentCulture)
             .ToList();
 
-        return new TripDto(trip.Id, trip.RouteId, route?.Name ?? string.Empty, trip.VehicleId, trip.DriverId, trip.Status, trip.StartedAt, trip.FinishedAt, tripPassengers, InspectionStatusOf(inspection));
+        return new TripDto(trip.Id, trip.RouteId, route?.Name ?? string.Empty, trip.VehicleId, trip.DriverId, trip.Status, trip.StartedAt, trip.FinishedAt, tripPassengers, InspectionStatusOf(inspection),
+            trip.LastLatitude, trip.LastLongitude, trip.LastPositionAt, trip.LastPositionSource);
     }
 
     /// <summary>"Sin revisión" (None) si la oficina inició el viaje sin ella (spec 023, CA-5).</summary>
