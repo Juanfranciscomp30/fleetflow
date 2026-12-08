@@ -205,3 +205,61 @@
   color: var(--ff-warning-text);
   font-weight: 600;
 }
+
+// Mapa de la ruta (spec 027): alto suficiente en el móvil sin tapar la lista de pasajeros.
+.route-map {
+  margin-bottom: var(--ff-space-4);
+  overflow: hidden;
+
+  .map {
+    height: clamp(240px, 45vh, 420px);
+    width: 100%;
+  }
+
+  .map-legend {
+    margin: 0;
+    padding: var(--ff-space-2) var(--ff-space-3);
+    color: var(--ff-text-muted);
+    font-size: var(--ff-text-sm);
+  }
+}
+
+:host ::ng-deep {
+  .driver-stop {
+    display: grid;
+    place-items: center;
+    position: relative;
+    border: 2px solid #1e3a8a;
+    border-radius: 50%;
+    background: #fff;
+    color: #1e3a8a;
+    font-weight: 700;
+    font-size: 13px;
+  }
+
+  .driver-stop--pending {
+    border-color: #ea580c;
+    color: #9a3412;
+  }
+
+  .driver-stop__count {
+    position: absolute;
+    top: -8px;
+    right: -10px;
+    min-width: 18px;
+    padding: 0 4px;
+    border-radius: 9px;
+    background: #ea580c;
+    color: #fff;
+    font-size: 11px;
+    line-height: 18px;
+    text-align: center;
+  }
+
+  .driver-bus {
+    font-size: 28px;
+    line-height: 36px;
+    text-align: center;
+    filter: drop-shadow(0 1px 2px rgb(0 0 0 / 40%));
+  }
+}

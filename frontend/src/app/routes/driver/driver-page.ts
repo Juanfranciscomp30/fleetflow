@@ -5,17 +5,21 @@ import {
   computed,
   DestroyRef,
   effect,
+  ElementRef,
   inject,
+  InjectionToken,
   OnInit,
   signal,
   untracked,
+  viewChild,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { Observable, Subscription } from 'rxjs';
+import { interval, Observable, Subscription } from 'rxjs';
 import { Icon } from '../../design/icon';
 import { PwaService } from '../../pwa/pwa.service';
 import { RouteDetail } from '../live-map/tracking.models';
 import { DriverLocationService } from './driver-location.service';
+import { DriverMap, StopPickups } from './driver-map';
 import { DriverTripsService } from './driver-trips.service';
 import {
   INSPECTION_ITEMS,
@@ -44,14 +48,21 @@ const STATE_TONES: Record<string, string | null> = {
   Alighted: null,
 };
 
+/** Cada cuánto se vuelve a pedir el viaje en curso para el mapa en tiempo real (spec 027, CA-5). Se sustituye en los tests. */
+export const DRIVER_REFRESH = new InjectionToken<Observable<unknown>>('DRIVER_REFRESH', {
+  providedIn: 'root',
+  factory: () => interval(10_000),
+});
+
 /**
  * Pantalla Mi ruta (spec 015): el conductor inicia su viaje, marca quién sube y baja y lo finaliza.
  * Spec 020: sin conexión muestra los últimos datos guardados sin dejar cambiarlos, y puede compartir el GPS del móvil.
+ * Spec 027: mapa con la ruta, quién se recoge en cada parada y el autobús, actualizado cada 10 s.
  */
 @Component({
   selector: 'app-driver-page',
   imports: [Icon, DatePipe],
-  providers: [DriverLocationService],
+  providers: [DriverLocationService, DriverMap],
   templateUrl: './driver-page.html',
   styleUrl: './driver-page.scss',
 })
@@ -60,6 +71,11 @@ export class DriverPage implements OnInit {
   private readonly destroyRef = inject(DestroyRef);
   private readonly pwa = inject(PwaService);
   protected readonly location = inject(DriverLocationService);
+  private readonly map = inject(DriverMap);
+  private readonly refresh = inject(DRIVER_REFRESH);
+  private readonly mapElement = viewChild<ElementRef<HTMLElement>>('map');
+  /** Consulta periódica del viaje (spec 027): una acción o una consulta normal la cancelan para no pisar su respuesta. */
+  private pollRequest?: Subscription;
 
   protected readonly routes = signal<RouteDetail[]>([]);
   protected readonly selectedId = signal<string | null>(null);
@@ -126,7 +142,43 @@ export class DriverPage implements OnInit {
     return [...groups.values()];
   });
 
+  /** Pasajeros pendientes de recoger por parada (spec 027, CA-3). */
+  protected readonly pickups = computed<StopPickups[]>(() =>
+    this.groups().map((g) => ({
+      stopId: g.stopId,
+      names: g.passengers.filter((p) => p.state === 'Pending').map((p) => p.fullName),
+    })),
+  );
+
+  /** Aún no se conoce la posición del autobús (viaje recién iniciado o sin GPS). */
+  protected readonly waitingPosition = computed(() => {
+    const trip = this.trip();
+    return !!trip && (trip.latitude == null || trip.longitude == null);
+  });
+
   constructor() {
+    // Mapa de la ruta (spec 027): se repinta al cambiar la ruta, el viaje o su posición.
+    effect(() => {
+      const element = this.mapElement()?.nativeElement;
+      const route = this.selected();
+      const trip = this.trip();
+      const pickups = this.pickups();
+      untracked(() => {
+        if (!element || !route) {
+          this.map.destroy();
+          return;
+        }
+        this.map.attach(element);
+        this.map.showRoute(route.id, route.stops, pickups);
+        this.map.setBus(
+          trip && trip.latitude != null && trip.longitude != null
+            ? { latitude: trip.latitude, longitude: trip.longitude }
+            : null,
+        );
+      });
+    });
+    inject(DestroyRef).onDestroy(() => this.map.destroy());
+
     // Al volver la conexión, el viaje guardado puede estar desfasado: se vuelve a consultar (spec 020, CA-8).
     let wasOffline = this.offline();
     effect(() => {
@@ -159,6 +211,36 @@ export class DriverPage implements OnInit {
 
   ngOnInit(): void {
     this.loadRoutes();
+    this.refresh.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.poll());
+  }
+
+  /**
+   * Tiempo real (spec 027, CA-5): vuelve a pedir el viaje en curso para traer la posición y los pasajeros.
+   * No pide nada sin viaje, sin conexión, con una acción en marcha o con otra consulta pendiente. Si falla, lo intenta en la siguiente vuelta.
+   */
+  private poll(): void {
+    const routeId = this.selectedId();
+    if (
+      !routeId ||
+      !this.trip() ||
+      this.locked() ||
+      this.tripLoadFailed() ||
+      (this.pollRequest && !this.pollRequest.closed)
+    ) {
+      return;
+    }
+
+    this.pollRequest = this.api
+      .currentTrip(routeId)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (trip) => {
+          if (this.selectedId() === routeId && !this.locked()) {
+            this.trip.set(trip);
+          }
+        },
+        error: () => undefined,
+      });
   }
 
   protected toggleLocation(): void {
@@ -245,6 +327,7 @@ export class DriverPage implements OnInit {
     // Otra ruta, otro viaje: se deja de compartir la ubicación del anterior (spec 020, CA-11).
     this.location.stop();
     this.sharingTripId = null;
+    this.pollRequest?.unsubscribe();
     this.selectedId.set(route.id);
     this.trip.set(null);
     this.inspection.set(null);
@@ -342,6 +425,7 @@ export class DriverPage implements OnInit {
   /** Pide el viaje en curso; una respuesta de una ruta que ya no está elegida se descarta. */
   private loadCurrent(routeId: string, options: { clearError?: boolean } = {}): void {
     this.tripRequest?.unsubscribe();
+    this.pollRequest?.unsubscribe();
     this.loadingTrip.set(true);
     this.tripLoadFailed.set(false);
     this.tripRequest = this.api
@@ -380,6 +464,7 @@ export class DriverPage implements OnInit {
     onSuccess?: () => void,
   ): void {
     const routeId = this.selectedId();
+    this.pollRequest?.unsubscribe();
     this.busy.set(true);
     this.error.set(null);
     call.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
