@@ -3,9 +3,9 @@
 [![CI](https://github.com/Juanfranciscomp30/fleetflow/actions/workflows/ci.yml/badge.svg)](https://github.com/Juanfranciscomp30/fleetflow/actions/workflows/ci.yml)
 ![.NET 10](https://img.shields.io/badge/.NET-10-512BD4)
 ![Angular](https://img.shields.io/badge/Angular-22-DD0031)
-![Tests](https://img.shields.io/badge/tests-554%20en%20verde-2ea44f)
+![Tests](https://img.shields.io/badge/tests-764%20en%20verde-2ea44f)
 
-**Plataforma SaaS multiempresa para pymes de transporte**: rutas, flota, pasajeros, incidencias y facturación en un solo sitio, con app móvil para el conductor.
+**Plataforma SaaS multiempresa para pymes de transporte**: rutas, flota, pasajeros, incidencias, presupuestos y facturación en un solo sitio, con app móvil para el conductor y un enlace de seguimiento para las familias.
 
 <p align="center">
   <img src="docs/readme/inicio.jpg" alt="Panel de inicio de FleetFlow" width="100%">
@@ -55,15 +55,43 @@ FleetFlow es una **PWA**: la misma web se instala en el móvil como una app, con
   <img src="docs/readme/login-movil.jpg" alt="Acceso desde el móvil" width="250">
 </p>
 
+## 🆕 Novedades de diciembre
+
+Seis mejoras salidas del estudio de mercado del 04/12/2026, cada una con su spec y sus tests ([specs 021 a 026](docs/specs/README.md)):
+
+| Mejora | Qué hace | Cómo probarla en la demo |
+|---|---|---|
+| **Seguimiento para familias** ([021](docs/specs/021-routes-seguimiento-familias.md)) | Cada pasajero tiene un enlace privado, sin app ni contraseña, donde la familia ve si ha subido o bajado y dónde está el autocar; si quiere, también le llega un correo | En **Rutas**, abre una ruta y pulsa *Enlace para la familia* en un pasajero |
+| **Caducidades** ([022](docs/specs/022-fleet-caducidades.md)) | ITV, seguro, tacógrafo, carnet D, CAP… con semáforo (*Al día*, *Caduca en N días*, *Caducado*), aviso en el panel de inicio y recordatorio por correo | En **Flota**, pulsa *Documentos* en un vehículo |
+| **Revisión de salida** ([023](docs/specs/023-routes-revision-salida.md)) | Antes de salir, el conductor repasa 8 puntos (luces, frenos, extintor…) en el móvil; si algo falla se abre sola una incidencia de avería | Entra como conductor y pulsa *Iniciar viaje* |
+| **Presupuestos** ([024](docs/specs/024-billing-presupuestos.md)) | Excursiones, bodas y traslados: presupuesto con PDF, envío por correo, aceptado o rechazado y paso a factura con un clic | En **Facturas → Presupuestos** |
+| **Aviso de retraso** ([025](docs/specs/025-routes-avisos-retraso-familias.md)) | Ante un retraso o una avería en una ruta, la oficina avisa a todas las familias de esa ruta a la vez, por correo y en su enlace de seguimiento | En **Incidencias**, abre un retraso con ruta y pulsa *Avisar a las familias* |
+| **Accesibilidad** ([026](docs/specs/026-accesibilidad-pasajeros-vehiculos.md)) | Plazas para silla de ruedas en cada vehículo y pasajeros que las necesitan; FleetFlow impide asignar a una ruta un autocar que no sirve | En **Flota**, columna *Accesible*; en una ruta, *Necesita plaza de silla de ruedas* |
+
+<p align="center">
+  <img src="docs/readme/seguimiento-familias-movil.jpg" alt="Enlace de seguimiento de la familia con un aviso de retraso" width="250">
+  &nbsp;&nbsp;
+  <img src="docs/readme/revision-salida-movil.jpg" alt="Revisión de salida del conductor en el móvil" width="250">
+</p>
+
+| Caducidades con semáforo y vehículos adaptados | Presupuestos |
+|---|---|
+| ![Documentos de un vehículo con su caducidad](docs/readme/caducidades.jpg) | ![Listado de presupuestos](docs/readme/presupuestos.jpg) |
+
+<p align="center">
+  <img src="docs/readme/aviso-retraso.jpg" alt="Aviso de retraso a las familias desde una incidencia" width="80%">
+</p>
+
 ## Qué problema resuelve
 
 Una empresa de transporte escolar o de trabajadores suele llevar las rutas en Excel, las incidencias por WhatsApp y las facturas a mano. FleetFlow lo centraliza:
 
 | Rol | Qué hace en FleetFlow |
 |---|---|
-| **Administración** | Da de alta la empresa, los usuarios, los vehículos, los clientes y los datos fiscales |
-| **Oficina** | Diseña rutas y paradas, asigna autocar, conductor y pasajeros, sigue el mapa en vivo y las incidencias |
-| **Conductor** | Desde el móvil inicia el viaje, marca quién sube y baja en cada parada y reporta incidencias |
+| **Administración** | Da de alta la empresa, los usuarios, los vehículos y sus documentos, los clientes y los datos fiscales; hace presupuestos |
+| **Oficina** | Diseña rutas y paradas, asigna autocar, conductor y pasajeros, sigue el mapa en vivo y las incidencias, y avisa a las familias de los retrasos |
+| **Conductor** | Desde el móvil hace la revisión de salida, inicia el viaje, marca quién sube y baja en cada parada y reporta incidencias |
+| **Familia** | Sin cuenta ni app: abre su enlace privado y ve si su hijo ha subido, dónde está el autocar y los avisos de retraso |
 
 Cada empresa ve **solo sus datos**: el aislamiento por `TenantId` se aplica en todas las consultas, y la empresa sale del token, nunca de lo que envía el navegador.
 
@@ -82,11 +110,11 @@ La interfaz tiene modo claro y oscuro, y se adapta a móvil, tablet y escritorio
 | Módulo | Qué incluye |
 |---|---|
 | **Tenants** | Registro de empresas, usuarios con roles (Administración, Oficina, Conductor), login con JWT |
-| **Fleet** | Alta, edición y baja de vehículos por empresa (matrícula, marca, modelo, plazas) |
-| **Routes** | Rutas con paradas en el mapa, asignación de autocar, conductor y pasajeros; viajes con subidas y bajadas; mapa en tiempo real con GPS simulado o del móvil |
-| **Incidents** | Incidencias con flujo de estados *Abierta → En curso → Resuelta* e historial |
-| **Billing** | Clientes con tarifas, datos fiscales y **facturación mensual automática**: Hangfire genera las facturas el día 1, con su PDF |
-| **Notifications** | Envío por correo de cada factura, desencadenado por eventos con Outbox |
+| **Fleet** | Alta, edición y baja de vehículos por empresa (matrícula, marca, modelo, plazas y plazas para silla de ruedas); documentos con caducidad (ITV, seguro, tacógrafo, carnet D, CAP…) y semáforo |
+| **Routes** | Rutas con paradas en el mapa, asignación de autocar, conductor y pasajeros; viajes con revisión de salida y subidas y bajadas; mapa en tiempo real con GPS simulado o del móvil; enlace de seguimiento y avisos de retraso para las familias; pasajeros con movilidad reducida |
+| **Incidents** | Incidencias con flujo de estados *Abierta → En curso → Resuelta* e historial; las averías de la revisión de salida se abren solas |
+| **Billing** | Clientes con tarifas, datos fiscales y **facturación mensual automática**: Hangfire genera las facturas el día 1, con su PDF; **presupuestos** con PDF que pasan a factura |
+| **Notifications** | Correos desencadenados por eventos con Outbox: facturas, presupuestos, caducidades próximas y avisos a las familias (subidas y bajadas, retrasos) |
 
 ## Arquitectura
 
@@ -154,7 +182,7 @@ docs/specs/                   Specs con criterios de aceptación
 
 ## Calidad y tests
 
-**554 tests en verde**: 310 de backend y 244 de frontend. El CI de GitHub Actions los pasa en cada PR, y `main` está protegida: solo entra código por PR con el CI en verde.
+**764 tests en verde**: 420 de backend y 344 de frontend. El CI de GitHub Actions los pasa en cada PR, y `main` está protegida: solo entra código por PR con el CI en verde.
 
 | Tipo | Herramienta | Qué comprueba |
 |---|---|---|
@@ -170,10 +198,10 @@ Cada test está ligado a un criterio de aceptación de su spec (`CA-1`, `CA-2`�
 
 FleetFlow se desarrolla con **IA como herramienta de ingeniería, no como funcionalidad del producto**:
 
-1. **Spec primero** (Spec-Driven Development): cada funcionalidad empieza con una spec en [`docs/specs/`](docs/specs/) con criterios de aceptación *Dado / Cuando / Entonces*. Hay [20 specs](docs/specs/README.md), todas implementadas.
+1. **Spec primero** (Spec-Driven Development): cada funcionalidad empieza con una spec en [`docs/specs/`](docs/specs/) con criterios de aceptación *Dado / Cuando / Entonces*. Hay [26 specs](docs/specs/README.md), todas implementadas.
 2. **Tests en rojo** (TDD): un test por criterio, que falla antes de escribir la implementación. Se ve en el historial: por ejemplo, el commit `(ROJO)` de la spec 000 introduce una violación de arquitectura que los tests detectan, y el siguiente la corrige.
 3. **Implementación con Claude Code**, guiada por [`CLAUDE.md`](CLAUDE.md), que fija el stack, las reglas de arquitectura y el flujo de trabajo.
-4. **Revisión y CI**: cada PR se revisa contra su spec y solo se fusiona con el CI en verde (build, 554 tests e imagen Docker). Las decisiones de producto y de arquitectura las tomo yo.
+4. **Revisión y CI**: cada PR se revisa contra su spec y solo se fusiona con el CI en verde (build, 764 tests e imagen Docker). Las decisiones de producto y de arquitectura las tomo yo.
 
 El objetivo es entregar rápido sin renunciar a la calidad: la IA acelera la escritura, y las specs, los tests y la revisión garantizan que lo escrito es lo que se pidió.
 
