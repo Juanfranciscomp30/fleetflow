@@ -17,8 +17,12 @@ internal static class DemoSeedCli
         var password = Environment.GetEnvironmentVariable("DEMO_PASSWORD") is { Length: > 0 } fromEnv ? fromEnv : "Demo2026!";
         using var http = new HttpClient { BaseAddress = baseUrl, Timeout = TimeSpan.FromMinutes(2) };
 
-        await new DemoDataSeeder(http, password).SeedAsync();
+        var result = await new DemoDataSeeder(http, password).SeedAsync();
         Console.WriteLine($"Datos de demo listos en {baseUrl}. Entra con {DemoDataSeeder.AdminEmail}.");
+        if (result.FamilyTrackingUrl is { } trackingUrl)
+        {
+            Console.WriteLine($"Enlace de seguimiento de la familia de Lucía Navarro: {new Uri(baseUrl, trackingUrl)}");
+        }
         return 0;
     }
 }
