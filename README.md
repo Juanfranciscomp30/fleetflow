@@ -21,7 +21,7 @@
 
 > ⏳ **La primera carga puede tardar alrededor de 1 minuto.** La demo está en el plan gratuito de Render, que duerme el servidor tras un rato sin visitas. Después va con normalidad.
 
-La empresa de ejemplo, *Autocares Demo S.L.* (Valencia), ya trae datos: 4 autocares, 2 rutas con paradas, 13 pasajeros, un viaje escolar en curso, incidencias, clientes con tarifa y facturas. Hay tres usuarios, uno por rol, todos con la misma contraseña:
+La empresa de ejemplo, *Autocares Demo S.L.* (Valencia), ya trae datos: 4 autocares, 2 rutas con paradas, 13 pasajeros, un viaje escolar en curso, incidencias, clientes con tarifa y facturas, documentos con caducidad, 3 presupuestos, un autocar adaptado con un alumno en silla de ruedas y el enlace de seguimiento de una familia. Hay tres usuarios, uno por rol, todos con la misma contraseña:
 
 | Usuario | Rol | Qué ver |
 |---|---|---|
