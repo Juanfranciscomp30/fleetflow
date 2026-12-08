@@ -92,7 +92,7 @@ public sealed class DemoDataSeeder(HttpClient http, string password)
             [new TariffDto("Transporte de trabajadores, turno de mañana", null, 1200m, 15m, 40)]),
     ];
 
-    public async Task SeedAsync(CancellationToken cancellationToken = default)
+    public async Task<DemoSeedResult> SeedAsync(CancellationToken cancellationToken = default)
     {
         await EnsureCompanyAsync(cancellationToken);
         await LoginAsync(cancellationToken);
@@ -103,6 +103,7 @@ public sealed class DemoDataSeeder(HttpClient http, string password)
         await EnsurePassengersAsync(routeIds, cancellationToken);
         await EnsureActiveTripAsync(routeIds[TripRouteName], cancellationToken);
         await EnsureBillingAsync(cancellationToken);
+        return new DemoSeedResult(null);
     }
 
     private async Task EnsureCompanyAsync(CancellationToken ct)
@@ -271,3 +272,6 @@ public sealed class DemoDataSeeder(HttpClient http, string password)
 
     private sealed record UserResponse(Guid Id, string Email, string FullName, string Role);
 }
+
+/// <summary>Resultado del cargador. <paramref name="FamilyTrackingUrl"/>: URL relativa del enlace de familia creado en esta ejecución, o null si ya existía.</summary>
+public sealed record DemoSeedResult(string? FamilyTrackingUrl);
