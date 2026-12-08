@@ -4,6 +4,8 @@ using System.Text.Json;
 using FleetFlow.DemoSeed;
 using FleetFlow.IntegrationTests.Infrastructure;
 using FleetFlow.Modules.Billing.Contracts.Customers;
+using FleetFlow.Modules.Billing.Contracts.Quotes;
+using FleetFlow.Modules.Fleet.Contracts.Documents;
 using FleetFlow.Modules.Fleet.Contracts.Vehicles;
 using FleetFlow.Modules.Incidents.Contracts;
 using FleetFlow.Modules.Routes.Contracts.Passengers;
@@ -93,6 +95,10 @@ public sealed class DemoSeedTests(FleetFlowApiFactory factory) : IClassFixture<F
         }
 
         Assert.Single((await client.GetFromJsonAsync<List<ActiveTripDto>>("/api/routes/trips/active"))!);
+        Assert.Equal(9, (await client.GetFromJsonAsync<List<ComplianceDocumentDto>>("/api/fleet/documents"))!.Count);
+        Assert.Equal(3, (await client.GetFromJsonAsync<List<QuoteDto>>("/api/billing/quotes"))!.Count);
+        var school = routes.Single(r => r.Name.StartsWith("Colegio"));
+        Assert.Single((await client.GetFromJsonAsync<List<PassengerDto>>($"/api/routes/{school.Id}/passengers"))!, p => p.HasTrackingLink);
     }
 
     [Fact]
@@ -140,6 +146,62 @@ public sealed class DemoSeedTests(FleetFlowApiFactory factory) : IClassFixture<F
         Assert.Equal("Colegio San José – mañana", trip.RouteName);
         Assert.Equal(3, trip.PassengersOnBoard);
         Assert.NotNull(trip.VehicleId);
+    }
+
+    [Fact]
+    public async Task CA10_Deja_un_autocar_adaptado_y_un_pasajero_en_silla_de_ruedas()
+    {
+        var client = await SeedAndLoginAsync();
+
+        var vehicles = await client.GetFromJsonAsync<List<VehicleDto>>("/api/fleet/vehicles");
+        var school = (await client.GetFromJsonAsync<List<RouteSummaryDto>>("/api/routes"))!.Single(r => r.Name.StartsWith("Colegio"));
+        var passengers = await client.GetFromJsonAsync<List<PassengerDto>>($"/api/routes/{school.Id}/passengers");
+
+        Assert.Equal(2, vehicles!.Single(v => v.Plate == "1234KLM").WheelchairSpaces);
+        Assert.Equal("Hugo Ferrer", Assert.Single(passengers!, p => p.NeedsWheelchairSpace).FullName);
+    }
+
+    [Fact]
+    public async Task CA11_Crea_documentos_con_caducidad_en_los_tres_colores_del_semaforo()
+    {
+        var client = await SeedAndLoginAsync();
+
+        var documents = await client.GetFromJsonAsync<List<ComplianceDocumentDto>>("/api/fleet/documents");
+
+        Assert.Equal(9, documents!.Count);
+        Assert.Equal(2, documents.Count(d => d.DriverUserId is not null));
+        Assert.Contains(documents, d => d.Status == ComplianceStatus.Expired);
+        Assert.Contains(documents, d => d.Status == ComplianceStatus.Expiring);
+        Assert.Contains(documents, d => d.Status == ComplianceStatus.Ok);
+    }
+
+    [Fact]
+    public async Task CA12_Crea_3_presupuestos_en_estados_distintos()
+    {
+        var client = await SeedAndLoginAsync();
+
+        var quotes = await client.GetFromJsonAsync<List<QuoteDto>>("/api/billing/quotes");
+
+        Assert.Equal([QuoteStatus.Draft, QuoteStatus.Sent, QuoteStatus.Accepted], quotes!.Select(q => q.Status).Order().ToArray());
+    }
+
+    [Fact]
+    public async Task CA13_Da_a_una_familia_su_enlace_de_seguimiento()
+    {
+        var client = await SeedAndLoginAsync();
+        var school = (await client.GetFromJsonAsync<List<RouteSummaryDto>>("/api/routes"))!.Single(r => r.Name.StartsWith("Colegio"));
+        var lucia = (await client.GetFromJsonAsync<List<PassengerDto>>($"/api/routes/{school.Id}/passengers"))!.Single(p => p.FullName == "Lucía Navarro");
+        (await client.DeleteAsync($"/api/routes/{school.Id}/passengers/{lucia.Id}/tracking-link")).EnsureSuccessStatusCode();
+
+        var result = await new DemoDataSeeder(factory.CreateClient(), Password).SeedAsync();
+
+        Assert.NotNull(result.FamilyTrackingUrl);
+        Assert.StartsWith("/seguimiento/", result.FamilyTrackingUrl);
+        var token = result.FamilyTrackingUrl["/seguimiento/".Length..];
+        var tracking = await factory.CreateClient().GetAsync($"/api/public/tracking/{token}");
+        Assert.True(tracking.IsSuccessStatusCode, $"El enlace del cargador no abre el seguimiento: {(int)tracking.StatusCode}");
+        var passengers = await client.GetFromJsonAsync<List<PassengerDto>>($"/api/routes/{school.Id}/passengers");
+        Assert.Equal("Lucía Navarro", Assert.Single(passengers!, p => p.HasTrackingLink).FullName);
     }
 
     /// <summary>Ejecuta el cargador (idempotente) y devuelve un cliente autenticado como el admin de demo.</summary>
