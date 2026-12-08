@@ -28,6 +28,10 @@ services:
           property: connectionString
       - key: Jwt__SigningKey
         generateValue: true
+      # Secreto propio de los enlaces de seguimiento de las familias (specs 021 y 025).
+      # Si faltara, se usaría Jwt__SigningKey; así rotar el JWT no invalida los enlaces ya enviados.
+      - key: Routes__TrackingLinks__Secret
+        generateValue: true
 
   - type: keyvalue
     name: fleetflow-redis
