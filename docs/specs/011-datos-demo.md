@@ -32,7 +32,6 @@ La contraseña de los usuarios de demo sale de la variable `DEMO_PASSWORD` y, si
 | Pasajeros | 3 alumnos en cada una de las 3 primeras paradas de la ruta escolar (9) y 2 trabajadores en cada una de las 2 primeras paradas del polígono (4) |
 | Viaje en curso | Un viaje de "Colegio San José – mañana" iniciado, con los 3 alumnos de la primera parada a bordo, para que el panel de viajes y el mapa tengan algo que mostrar |
 | Clientes con tarifa | Colegio San José (cuota mensual 1.850 €), Polígono Las Torres (cuota 1.200 € + 15 € por trabajador, 40 trabajadores) |
-
 | Plazas de silla de ruedas (spec 026) | `1234KLM` tiene 2 plazas para silla de ruedas, y Hugo Ferrer (ruta escolar) necesita una |
 | Documentos con caducidad (spec 022) | 7 de vehículo y 2 de la conductora, con fechas relativas al día en que se ejecuta el cargador para que el semáforo salga en los tres colores: seguro de `3456NPR` caducado hace 3 días; ITV de `3456NPR` (9 días), ITV de `1234KLM` (12), tacógrafo de `5678LMN` (25) y CAP de la conductora (20) por renovar; el resto al día |
 | Presupuestos (spec 024) | Excursión a la Albufera para el Colegio San José (borrador), traslado del aeropuerto de Manises a un hotel para el Polígono Las Torres (enviado) y excursión al Parque Warner para el Colegio San José (aceptado) |

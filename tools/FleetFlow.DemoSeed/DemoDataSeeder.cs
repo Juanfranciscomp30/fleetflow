@@ -25,10 +25,12 @@ public sealed class DemoDataSeeder(HttpClient http, string password)
     public const string CompanyName = "Autocares Demo S.L.";
     private const string CompanyTaxId = "B12345674";
 
+    private const string DriverEmail = "conductor@autocaresdemo.es";
+
     private static readonly (string Email, string FullName, string Role)[] Users =
     [
         ("oficina@autocaresdemo.es", "Luis Gómez", Roles.Office),
-        ("conductor@autocaresdemo.es", "Marta Ruiz", Roles.Driver),
+        (DriverEmail, "Marta Ruiz", Roles.Driver),
     ];
 
     private static readonly SaveVehicleRequest[] Vehicles =
@@ -188,11 +190,12 @@ public sealed class DemoDataSeeder(HttpClient http, string password)
         var existing = await GetAsync<List<VehicleDto>>("/api/fleet/vehicles", ct);
         var byPlate = existing.ToDictionary(v => v.Plate, v => v.Id, StringComparer.OrdinalIgnoreCase);
 
-        // Autocares de una ejecución anterior a la spec 026: se les ponen sus plazas de silla de ruedas.
-        foreach (var current in existing)
+        // Autocares de una ejecución anterior a la spec 026: se les ponen sus plazas de silla de ruedas, solo si siguen
+        // a 0, para no deshacer lo que la oficina haya cambiado en la demo.
+        foreach (var current in existing.Where(v => v.WheelchairSpaces == 0))
         {
             var wanted = Vehicles.FirstOrDefault(v => string.Equals(v.Plate, current.Plate, StringComparison.OrdinalIgnoreCase));
-            if (wanted is not null && wanted.WheelchairSpaces != current.WheelchairSpaces)
+            if (wanted is { WheelchairSpaces: > 0 })
             {
                 var updated = await http.PutAsJsonAsync($"/api/fleet/vehicles/{current.Id}",
                     new SaveVehicleRequest(current.Plate, current.Brand, current.Model, current.Seats, wanted.WheelchairSpaces), ct);
@@ -231,7 +234,7 @@ public sealed class DemoDataSeeder(HttpClient http, string password)
 
     private async Task<Dictionary<string, Guid>> EnsureRoutesAsync(Dictionary<string, Guid> vehicleIds, CancellationToken ct)
     {
-        var driverId = (await GetAsync<List<UserResponse>>("/api/users", ct)).Single(u => u.Role == Roles.Driver).Id;
+        var driverId = (await GetAsync<List<UserResponse>>("/api/users", ct)).Single(u => u.Email.Equals(DriverEmail, StringComparison.OrdinalIgnoreCase)).Id;
         var byName = (await GetAsync<List<RouteSummaryDto>>("/api/routes", ct)).ToDictionary(r => r.Name, r => r.Id);
 
         foreach (var route in DemoRoutes)
@@ -259,7 +262,9 @@ public sealed class DemoDataSeeder(HttpClient http, string password)
         {
             var routeId = routeIds[routeName];
             var route = await GetAsync<RouteDto>($"/api/routes/{routeId}", ct);
-            var existing = (await GetAsync<List<PassengerDto>>($"/api/routes/{routeId}/passengers", ct)).ToDictionary(p => p.FullName);
+            // Puede haber nombres repetidos si la oficina los añadió en la demo: vale el primero.
+            var existing = (await GetAsync<List<PassengerDto>>($"/api/routes/{routeId}/passengers", ct))
+                .GroupBy(p => p.FullName).ToDictionary(g => g.Key, g => g.First());
 
             for (var i = 0; i < stops.Length; i++)
             {
@@ -272,9 +277,9 @@ public sealed class DemoDataSeeder(HttpClient http, string password)
                         var response = await http.PostAsJsonAsync($"/api/routes/{routeId}/passengers", new SavePassengerRequest(name, stopId, needsWheelchair), ct);
                         await EnsureSuccessAsync(response, $"dar de alta a {name} en {routeName}", ct);
                     }
-                    else if (passenger.NeedsWheelchairSpace != needsWheelchair)
+                    else if (needsWheelchair && !passenger.NeedsWheelchairSpace)
                     {
-                        // Pasajero de una ejecución anterior a la spec 026.
+                        // Pasajero de una ejecución anterior a la spec 026. Nunca se desmarca a nadie.
                         var response = await http.PutAsJsonAsync($"/api/routes/{routeId}/passengers/{passenger.Id}",
                             new SavePassengerRequest(name, passenger.StopId, needsWheelchair), ct);
                         await EnsureSuccessAsync(response, $"marcar la silla de ruedas de {name}", ct);
@@ -320,7 +325,7 @@ public sealed class DemoDataSeeder(HttpClient http, string password)
 
     private async Task EnsureDocumentsAsync(Dictionary<string, Guid> vehicleIds, CancellationToken ct)
     {
-        var driverId = (await GetAsync<List<UserResponse>>("/api/users", ct)).Single(u => u.Role == Roles.Driver).Id;
+        var driverId = (await GetAsync<List<UserResponse>>("/api/users", ct)).Single(u => u.Email.Equals(DriverEmail, StringComparison.OrdinalIgnoreCase)).Id;
         var existing = (await GetAsync<List<ComplianceDocumentDto>>("/api/fleet/documents", ct))
             .Select(d => (d.Type, d.VehicleId, d.DriverUserId)).ToHashSet();
         var today = TodayInMadrid();
@@ -343,25 +348,31 @@ public sealed class DemoDataSeeder(HttpClient http, string password)
     private async Task EnsureQuotesAsync(CancellationToken ct)
     {
         var customers = (await GetAsync<List<CustomerDto>>("/api/billing/customers", ct)).ToDictionary(c => c.Name, c => c.Id);
-        var existing = (await GetAsync<List<QuoteDto>>("/api/billing/quotes", ct)).Select(q => q.Destination).ToHashSet();
+        var existing = (await GetAsync<List<QuoteDto>>("/api/billing/quotes", ct))
+            .GroupBy(q => q.Destination).ToDictionary(g => g.Key, g => g.First());
         var serviceDate = TodayInMadrid().AddDays(20);
 
-        foreach (var quote in Quotes.Where(q => !existing.Contains(q.Destination)))
+        foreach (var quote in Quotes)
         {
-            var request = new SaveQuoteRequest(customers[quote.Customer], serviceDate, quote.Origin, quote.Destination, quote.Passengers, quote.Lines);
-            var response = await http.PostAsJsonAsync("/api/billing/quotes", request, ct);
-            await EnsureSuccessAsync(response, $"crear el presupuesto a {quote.Destination}", ct);
-            var created = (await response.Content.ReadFromJsonAsync<QuoteDto>(ct))!;
-
-            if (quote.Status is QuoteStatus.Sent or QuoteStatus.Accepted)
+            if (!existing.TryGetValue(quote.Destination, out var current))
             {
-                var sent = await http.PostAsync($"/api/billing/quotes/{created.Id}/send", content: null, ct);
-                await EnsureSuccessAsync(sent, $"enviar el presupuesto a {quote.Destination}", ct);
+                var request = new SaveQuoteRequest(customers[quote.Customer], serviceDate, quote.Origin, quote.Destination, quote.Passengers, quote.Lines);
+                var response = await http.PostAsJsonAsync("/api/billing/quotes", request, ct);
+                await EnsureSuccessAsync(response, $"crear el presupuesto a {quote.Destination}", ct);
+                current = (await response.Content.ReadFromJsonAsync<QuoteDto>(ct))!;
             }
 
-            if (quote.Status == QuoteStatus.Accepted)
+            // Si una ejecución anterior se cortó a medias, se completan los pasos que falten (borrador → enviado → aceptado).
+            if (quote.Status is QuoteStatus.Sent or QuoteStatus.Accepted && current.Status == QuoteStatus.Draft)
             {
-                var accepted = await http.PostAsJsonAsync($"/api/billing/quotes/{created.Id}/status", new ChangeQuoteStatusRequest(QuoteStatus.Accepted), ct);
+                var sent = await http.PostAsync($"/api/billing/quotes/{current.Id}/send", content: null, ct);
+                await EnsureSuccessAsync(sent, $"enviar el presupuesto a {quote.Destination}", ct);
+                current = current with { Status = QuoteStatus.Sent };
+            }
+
+            if (quote.Status == QuoteStatus.Accepted && current.Status == QuoteStatus.Sent)
+            {
+                var accepted = await http.PostAsJsonAsync($"/api/billing/quotes/{current.Id}/status", new ChangeQuoteStatusRequest(QuoteStatus.Accepted), ct);
                 await EnsureSuccessAsync(accepted, $"aceptar el presupuesto a {quote.Destination}", ct);
             }
         }
@@ -373,8 +384,9 @@ public sealed class DemoDataSeeder(HttpClient http, string password)
     /// </summary>
     private async Task<string?> EnsureTrackingLinkAsync(Guid routeId, CancellationToken ct)
     {
-        var passenger = (await GetAsync<List<PassengerDto>>($"/api/routes/{routeId}/passengers", ct)).Single(p => p.FullName == TrackedPassenger);
-        if (passenger.HasTrackingLink)
+        var passengers = (await GetAsync<List<PassengerDto>>($"/api/routes/{routeId}/passengers", ct)).Where(p => p.FullName == TrackedPassenger).ToList();
+        var passenger = passengers.FirstOrDefault();
+        if (passenger is null || passengers.Any(p => p.HasTrackingLink))
         {
             return null;
         }
@@ -384,9 +396,21 @@ public sealed class DemoDataSeeder(HttpClient http, string password)
         return (await response.Content.ReadFromJsonAsync<TrackingLinkDto>(ct))!.Url;
     }
 
-    /// <summary>Fecha de hoy en Madrid, la misma con la que la API calcula el semáforo de caducidades.</summary>
-    private static DateOnly TodayInMadrid() =>
-        DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(DateTimeOffset.UtcNow, TimeZoneInfo.FindSystemTimeZoneById("Europe/Madrid")).DateTime);
+    /// <summary>Fecha de hoy en Madrid, la misma con la que la API calcula el semáforo de caducidades (UTC si no hay datos de zonas horarias).</summary>
+    private static DateOnly TodayInMadrid()
+    {
+        TimeZoneInfo zone;
+        try
+        {
+            zone = TimeZoneInfo.FindSystemTimeZoneById("Europe/Madrid");
+        }
+        catch (Exception ex) when (ex is TimeZoneNotFoundException or InvalidTimeZoneException)
+        {
+            zone = TimeZoneInfo.Utc;
+        }
+
+        return DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(DateTimeOffset.UtcNow, zone).DateTime);
+    }
 
     private async Task<T> GetAsync<T>(string url, CancellationToken ct)
     {
