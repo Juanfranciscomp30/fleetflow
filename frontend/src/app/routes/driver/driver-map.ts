@@ -25,6 +25,10 @@ export class DriverMap {
   private routeLayer: L.LayerGroup | null = null;
   private routeKey: string | null = null;
   private bus: L.Marker | null = null;
+  private readonly stopMarkers = new Map<
+    string,
+    { marker: L.Marker; pending: number; popup: string }
+  >();
 
   /** Crea el mapa en el elemento; si ya estaba en otro (Angular lo volvió a pintar), lo rehace. */
   attach(element: HTMLElement): void {
@@ -42,33 +46,57 @@ export class DriverMap {
     }).addTo(this.map);
   }
 
-  /** Pinta la ruta con sus paradas. Solo encuadra el mapa al cambiar de ruta, no en cada actualización. */
+  /**
+   * Pinta la ruta con sus paradas. La capa solo se rehace (y se encuadra) al cambiar de ruta o de paradas;
+   * en cada actualización se cambian el icono y la ficha de cada parada, así una ficha abierta no se cierra.
+   */
   showRoute(routeId: string, stops: RouteStop[], pickups: StopPickups[]): void {
     if (!this.map) {
       return;
     }
 
-    const byStop = new Map(pickups.map((p) => [p.stopId, p.names]));
     const ordered = [...stops].sort((a, b) => a.order - b.order);
-    const points = ordered.map((s) => [s.latitude, s.longitude] as L.LatLngTuple);
-    this.routeLayer?.remove();
-    this.routeLayer = L.layerGroup([
-      L.polyline(points, { color: '#2563eb', weight: 5, opacity: 0.7 }),
-      ...ordered.map((s) => {
-        const names = byStop.get(s.id) ?? [];
-        return L.marker([s.latitude, s.longitude], {
-          icon: stopIcon(s.order, names.length),
-          title: s.name,
-        }).bindPopup(stopPopup(s, names));
-      }),
-    ]).addTo(this.map);
-
-    if (this.routeKey !== routeId && points.length > 0) {
-      this.routeKey = routeId;
-      this.map.fitBounds(L.latLngBounds(points), { padding: [24, 24], maxZoom: 15 });
+    const key = `${routeId}|${ordered.map((s) => `${s.id}:${s.latitude}:${s.longitude}`).join(',')}`;
+    if (this.routeKey !== key) {
+      this.routeLayer?.remove();
+      this.stopMarkers.clear();
+      const points = ordered.map((s) => [s.latitude, s.longitude] as L.LatLngTuple);
+      this.routeLayer = L.layerGroup([
+        L.polyline(points, { color: '#2563eb', weight: 5, opacity: 0.7 }),
+        ...ordered.map((s) => {
+          const marker = L.marker([s.latitude, s.longitude], {
+            icon: stopIcon(s.order, 0),
+            title: s.name,
+          }).bindPopup(stopPopup(s, []));
+          this.stopMarkers.set(s.id, { marker, pending: -1, popup: '' });
+          return marker;
+        }),
+      ]).addTo(this.map);
+      if (points.length > 0) {
+        this.map.fitBounds(L.latLngBounds(points), { padding: [24, 24], maxZoom: 15 });
+      }
+      this.routeKey = key;
+      // En el móvil el contenedor puede cambiar de tamaño al aparecer la lista: Leaflet debe recalcularlo.
+      this.map.invalidateSize();
     }
-    // En el móvil el contenedor puede cambiar de tamaño al aparecer la lista: Leaflet debe recalcularlo.
-    this.map.invalidateSize();
+
+    const byStop = new Map(pickups.map((p) => [p.stopId, p.names]));
+    for (const s of ordered) {
+      const entry = this.stopMarkers.get(s.id);
+      if (!entry) {
+        continue;
+      }
+      const names = byStop.get(s.id) ?? [];
+      const popup = stopPopup(s, names);
+      if (entry.pending !== names.length) {
+        entry.marker.setIcon(stopIcon(s.order, names.length));
+        entry.pending = names.length;
+      }
+      if (entry.popup !== popup) {
+        entry.marker.setPopupContent(popup);
+        entry.popup = popup;
+      }
+    }
   }
 
   setBus(position: BusPosition | null): void {
@@ -104,6 +132,7 @@ export class DriverMap {
     this.element = null;
     this.routeLayer = null;
     this.routeKey = null;
+    this.stopMarkers.clear();
     this.bus = null;
   }
 }

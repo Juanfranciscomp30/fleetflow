@@ -48,7 +48,14 @@
           @if (waitingPosition()) {
             Esperando la posición del autobús…
           } @else {
-            🚌 Tu autobús · el número en cada parada es la gente que queda por recoger
+            🚌 Tu autobús{{ trip()!.positionSource === 'Simulated' ? ' (posición simulada)' : ''
+            }}{{ trip()!.positionAt ? ' · ' + (trip()!.positionAt | date: 'HH:mm:ss') : '' }}
+            · el número en cada parada es la gente que queda por recoger
+          }
+          @if (stale()) {
+            <span class="map-stale" role="status"
+              >No se ha podido actualizar el mapa. Se sigue intentando.</span
+            >
           }
         } @else {
           Paradas de la ruta en orden. Inicia el viaje para ver el autobús y a quién recoges.

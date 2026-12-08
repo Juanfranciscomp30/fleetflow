@@ -263,3 +263,9 @@
     filter: drop-shadow(0 1px 2px rgb(0 0 0 / 40%));
   }
 }
+
+.map-stale {
+  display: block;
+  margin-top: var(--ff-space-1);
+  color: var(--ff-danger, #b91c1c);
+}

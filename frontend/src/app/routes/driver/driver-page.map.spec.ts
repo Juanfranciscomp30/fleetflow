@@ -227,4 +227,21 @@ describe('DriverPage · mapa en tiempo real (spec 027)', () => {
 
     expect(api.currentTrip).toHaveBeenCalledTimes(1);
   });
+
+  it('CA5_si_falla_varias_vueltas_seguidas_avisa_de_que_el_mapa_no_esta_al_dia', async () => {
+    api.currentTrip.mockReturnValue(of(trip()));
+    await render();
+
+    api.currentTrip.mockReturnValue(throwError(() => new Error('red')));
+    for (let i = 0; i < 3; i++) {
+      refresh.next();
+      await settle();
+    }
+    expect(page.querySelector('.map-stale')?.textContent).toContain('No se ha podido actualizar');
+
+    api.currentTrip.mockReturnValue(of(trip()));
+    refresh.next();
+    await settle();
+    expect(page.querySelector('.map-stale')).toBeNull();
+  });
 });

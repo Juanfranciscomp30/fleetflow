@@ -54,6 +54,9 @@ export const DRIVER_REFRESH = new InjectionToken<Observable<unknown>>('DRIVER_RE
   factory: () => interval(10_000),
 });
 
+/** Vueltas fallidas seguidas tras las que se avisa de que el mapa no está al día. */
+const POLL_FAILURES_NOTICE = 3;
+
 /**
  * Pantalla Mi ruta (spec 015): el conductor inicia su viaje, marca quién sube y baja y lo finaliza.
  * Spec 020: sin conexión muestra los últimos datos guardados sin dejar cambiarlos, y puede compartir el GPS del móvil.
@@ -150,6 +153,12 @@ export class DriverPage implements OnInit {
     })),
   );
 
+  /** Vueltas seguidas sin poder actualizar el viaje (spec 027, CA-5). */
+  private readonly pollFailures = signal(0);
+  protected readonly stale = computed(
+    () => !!this.trip() && this.pollFailures() >= POLL_FAILURES_NOTICE,
+  );
+
   /** Aún no se conoce la posición del autobús (viaje recién iniciado o sin GPS). */
   protected readonly waitingPosition = computed(() => {
     const trip = this.trip();
@@ -235,11 +244,18 @@ export class DriverPage implements OnInit {
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (trip) => {
+          this.pollFailures.set(0);
           if (this.selectedId() === routeId && !this.locked()) {
             this.trip.set(trip);
           }
         },
-        error: () => undefined,
+        // Un fallo suelto se reintenta en la siguiente vuelta; si se repite (o caduca la sesión) se avisa.
+        error: (err: unknown) =>
+          this.pollFailures.update((n) =>
+            err instanceof HttpErrorResponse && (err.status === 401 || err.status === 403)
+              ? Math.max(n + 1, POLL_FAILURES_NOTICE)
+              : n + 1,
+          ),
       });
   }
 
@@ -328,6 +344,7 @@ export class DriverPage implements OnInit {
     this.location.stop();
     this.sharingTripId = null;
     this.pollRequest?.unsubscribe();
+    this.pollFailures.set(0);
     this.selectedId.set(route.id);
     this.trip.set(null);
     this.inspection.set(null);
