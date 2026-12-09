@@ -94,18 +94,19 @@ internal sealed class FamilyTrackingService(
         await using var tenantDb = TenantRoutesDbContext.Create(dbOptions, tenantId);
 
         var link = await tenantDb.TrackingLinks.AsNoTracking().FirstOrDefaultAsync(l => l.TokenHash == hash && l.RevokedAt == null, ct);
-        var now = timeProvider.GetUtcNow();
-        if (link is not null && link.IsExpired(now))
-        {
-            return PublicTrackingResult.Expired;
-        }
-
         var passenger = link is null ? null : await tenantDb.Passengers.AsNoTracking().FirstOrDefaultAsync(p => p.Id == link.PassengerId, ct);
         var route = passenger is null ? null
             : await tenantDb.Routes.AsNoTracking().Include(r => r.Stops).FirstOrDefaultAsync(r => r.Id == passenger.RouteId, ct);
         if (passenger is null || route is null)
         {
             return PublicTrackingResult.NotFound;
+        }
+
+        // Después de ver que el pasajero y su ruta siguen: si no, es un 404, no un enlace del curso pasado (spec 028).
+        var now = timeProvider.GetUtcNow();
+        if (link!.IsExpired(now))
+        {
+            return PublicTrackingResult.Expired;
         }
 
         var trip = await FindTripAsync(tenantDb, route.Id, now, ct);

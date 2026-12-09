@@ -146,7 +146,10 @@ export class RouteEditorPage implements OnInit {
     const vehicle = this.vehicles().find((v) => v.id === id);
     const conflict = this.assignConflict();
     if (conflict && conflict.vehicleId === id) {
-      return `No se puede asignar ${vehicle?.plate ?? 'este autocar'}: ${conflict.detail}`;
+      // El detalle de "Documentación caducada" ya nombra el autocar; el de plaza adaptada no.
+      return conflict.detail.startsWith('El autocar ')
+        ? conflict.detail
+        : `No se puede asignar ${vehicle?.plate ?? 'este autocar'}: ${lowerFirst(conflict.detail)}`;
     }
     const block = vehicle ? this.blockOf(vehicle) : null;
     return block ? `No se puede asignar ${vehicle!.plate}: ${block.reason}` : null;
@@ -653,6 +656,10 @@ export class RouteEditorPage implements OnInit {
 
 const NO_WHEELCHAIR_SPACE = 'Sin plaza adaptada';
 const EXPIRED_DOCUMENTS = 'Documentación caducada';
+
+function lowerFirst(text: string): string {
+  return text.charAt(0).toLowerCase() + text.slice(1);
+}
 
 /** "2026-12-03" → "03/12/2026". */
 function spanishDate(iso: string): string {

@@ -167,7 +167,7 @@ describe('RouteEditorPage · decisiones de la spec 028', () => {
     await settle();
 
     expect(blocked()).toBe(
-      'No se puede asignar 3456NPR: El vehículo tiene 0 plazas adaptadas y la ruta necesita 2',
+      'No se puede asignar 3456NPR: el vehículo tiene 0 plazas adaptadas y la ruta necesita 2',
     );
   });
 

@@ -41,8 +41,8 @@ public sealed class TrackingLinkExpiryTests(RoutesApiFactory factory)
 
         var today = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(DateTimeOffset.UtcNow, Madrid).DateTime);
         Assert.Equal(SchoolYear.EndOf(today), link.ExpiresOn);
-        Assert.Equal(6, link.ExpiresOn.Month);
-        Assert.Equal(30, link.ExpiresOn.Day);
+        Assert.Equal(6, link.ExpiresOn!.Value.Month);
+        Assert.Equal(30, link.ExpiresOn!.Value.Day);
     }
 
     [Fact]
