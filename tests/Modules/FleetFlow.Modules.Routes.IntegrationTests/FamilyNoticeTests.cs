@@ -154,6 +154,31 @@ public sealed class FamilyNoticeTests(RoutesApiFactory factory)
         Assert.Equal(0L, await NoticeCountAsync(incident.Id));
     }
 
+    /// <summary>Spec 028, CA-8: el aviso de retraso no lleva un enlace que ya caducó al acabar el curso.</summary>
+    [Fact]
+    public async Task CA8_spec028_el_aviso_de_retraso_no_lleva_un_enlace_caducado()
+    {
+        var scenario = await ScenarioAsync();
+        await using (var connection = new NpgsqlConnection(factory.ConnectionString))
+        {
+            await connection.OpenAsync();
+            await using var command = new NpgsqlCommand(
+                "UPDATE routes.passenger_tracking_links SET \"ExpiresAt\" = now() - interval '1 day' WHERE \"TenantId\" = @tenant", connection);
+            command.Parameters.AddWithValue("tenant", _tenantA);
+            Assert.Equal(1, await command.ExecuteNonQueryAsync());
+        }
+
+        var incident = await ReportAsync(IncidentType.Delay, scenario.Route.Id);
+        var response = await Office().PostAsJsonAsync(NoticeUrl(incident.Id), new SendFamilyNoticeRequest(TrafficMessage, 20));
+        Assert.Equal(HttpStatusCode.Accepted, response.StatusCode);
+
+        var email = await WaitForEmailAsync(scenario.EmailWithLink, TimeSpan.FromSeconds(15));
+        Assert.NotNull(email);
+        var body = BodyOf(email!);
+        Assert.Contains(TrafficMessage, body, StringComparison.Ordinal);
+        Assert.DoesNotContain(scenario.Link.Url, body, StringComparison.Ordinal);
+    }
+
     private HttpClient Office() => factory.CreateClientFor(_tenantA);
 
     private sealed record Scenario(RouteDto Route, TrackingLinkDto Link, string EmailWithLink, string EmailWithoutLink);

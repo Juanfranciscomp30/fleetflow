@@ -358,6 +358,25 @@ describe('LiveMapPage (spec 007, CA-7 y CA-8)', () => {
     );
   });
 
+  it('CA5_spec028_si_el_autocar_tiene_documentacion_caducada_muestra_el_detalle_de_la_API', () => {
+    const detail =
+      'El autocar 5678LMN no puede salir: tiene la documentación caducada (seguro del 01/12/2026). Renueva el documento en Flota.';
+    trips.startTrip.mockReturnValue(
+      throwError(
+        () =>
+          new HttpErrorResponse({
+            status: 409,
+            error: { title: 'Documentación caducada', detail },
+          }),
+      ),
+    );
+
+    buttonOf('Trabajadores').click();
+    fixture.detectChanges();
+
+    expect(page.querySelector('[role="alert"]')?.textContent?.trim()).toBe(detail);
+  });
+
   it('CA8_tras_iniciar_el_boton_sigue_desactivado_hasta_que_la_recarga_trae_el_viaje', () => {
     const slow = new Subject<ActiveTrip[]>();
     trips.activeTrips.mockReturnValueOnce(slow);

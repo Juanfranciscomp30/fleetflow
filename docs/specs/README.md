@@ -31,3 +31,4 @@ Copia `_plantilla.md` como `NNN-nombre.md`.
 | 025 | [Aviso de retraso a las familias de la ruta](025-routes-avisos-retraso-familias.md) | Routes, Incidents, Notifications | Implementada |
 | 026 | [Pasajeros con movilidad reducida y vehículos adaptados](026-accesibilidad-pasajeros-vehiculos.md) | Fleet, Routes | Implementada |
 | 027 | [Mapa de la ruta en la pantalla del conductor](027-routes-mapa-conductor.md) | Routes, Frontend | Implementada |
+| 028 | [Decisiones de Juanfran sobre las suposiciones de 004 y 021-026](028-decisiones-suposiciones.md) | Fleet, Routes, Frontend | Implementada |

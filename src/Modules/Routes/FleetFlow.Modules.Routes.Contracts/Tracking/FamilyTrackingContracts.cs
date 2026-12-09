@@ -3,7 +3,7 @@ using FleetFlow.SharedKernel.Messaging;
 namespace FleetFlow.Modules.Routes.Contracts.Tracking;
 
 /// <summary>Enlace de seguimiento recién generado (spec 021). La URL es relativa: <c>/seguimiento/{token}</c>.</summary>
-public sealed record TrackingLinkDto(string Url);
+public sealed record TrackingLinkDto(string Url, DateOnly ExpiresOn = default);
 
 /// <summary>Contacto de la familia de un pasajero (spec 021). <paramref name="NotifyBoarding"/> envía un correo al subir y bajar.</summary>
 public sealed record SaveFamilyContactRequest(string? Email, bool NotifyBoarding);

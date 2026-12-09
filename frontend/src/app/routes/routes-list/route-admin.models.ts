@@ -50,6 +50,16 @@ export interface SavePassenger {
 export interface VehicleOption {
   id: string;
   plate: string;
+  /** Spec 026: plazas para silla de ruedas (la API las manda siempre; 0 si no tiene). */
+  wheelchairSpaces?: number;
+}
+
+/** Spec 028: documento caducado de un autocar; mientras lo tenga, no se puede asignar ni salir. */
+export interface ExpiredVehicleDocument {
+  vehicleId: string;
+  type: string;
+  /** Fecha ISO sin hora: "2026-12-03". */
+  expiresOn: string;
 }
 
 /** Usuario de la empresa (Tenants). Solo los de rol Driver se ofrecen como conductor. */
