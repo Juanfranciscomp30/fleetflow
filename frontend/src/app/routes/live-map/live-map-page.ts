@@ -309,6 +309,9 @@ function keptFrom(previous: ActiveMarker | undefined, trip: ActiveTrip): Partial
   return kept;
 }
 
+/** Título del 409 de la API cuando el autocar tiene documentos caducados (spec 028). */
+const EXPIRED_DOCUMENTS = 'Documentación caducada';
+
 function describe(err: unknown, context: 'load' | 'action' = 'load'): string {
   if (err instanceof HttpErrorResponse) {
     if (err.status === 401 || err.status === 403) {
@@ -317,6 +320,11 @@ function describe(err: unknown, context: 'load' | 'action' = 'load'): string {
         : 'No tienes permiso para ver el mapa. Inicia sesión como admin u oficina.';
     }
     if (err.status === 409) {
+      // Spec 028: un autocar con documentos caducados no sale; la API dice cuál y por qué.
+      const problem = err.error as { title?: string; detail?: string } | null;
+      if (problem?.title === EXPIRED_DOCUMENTS && problem.detail) {
+        return problem.detail;
+      }
       return 'La ruta ya tiene un viaje en curso o el viaje ya estaba finalizado.';
     }
     if (err.status === 404) {

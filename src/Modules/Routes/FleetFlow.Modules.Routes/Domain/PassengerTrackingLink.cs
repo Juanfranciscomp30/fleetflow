@@ -31,6 +31,14 @@ public sealed class PassengerTrackingLink : ITenantOwned
 
     public DateTimeOffset? RevokedAt { get; private set; }
 
+    /// <summary>Spec 028: el enlace deja de valer al acabar el curso en que se generó (00:00 de Madrid del 1 de julio).</summary>
+    public DateTimeOffset ExpiresAt { get; private set; }
+
+    /// <summary>Último día en que vale el enlace (30 de junio).</summary>
+    public DateOnly ExpiresOn => SchoolYear.Today(ExpiresAt).AddDays(-1);
+
+    public bool IsExpired(DateTimeOffset now) => now >= ExpiresAt;
+
     /// <summary>Crea un enlace nuevo con un token aleatorio y devuelve también el token en claro (no se guarda).</summary>
     public static (PassengerTrackingLink Link, string Token) Create(Guid tenantId, Guid passengerId, DateTimeOffset now) =>
         Create(tenantId, passengerId, now, _ => Base64Url.EncodeToString(RandomNumberGenerator.GetBytes(32)));
@@ -50,6 +58,7 @@ public sealed class PassengerTrackingLink : ITenantOwned
             PassengerId = passengerId,
             TokenHash = Hash(token),
             CreatedAt = now,
+            ExpiresAt = SchoolYear.EndOfDay(SchoolYear.EndOf(SchoolYear.Today(now))),
         };
         return (link, token);
     }

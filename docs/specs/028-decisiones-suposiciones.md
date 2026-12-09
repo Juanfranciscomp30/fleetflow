@@ -4,7 +4,7 @@
 - **Módulo:** Fleet, Routes, Frontend
 - **Rama:** feature/decisiones-specs-028
 - **Tests:** `tests/Modules/FleetFlow.Modules.Routes.IntegrationTests/ExpiredDocumentsBlockTests.cs` (CA-1 a CA-4),
-  `tests/Modules/FleetFlow.Modules.Routes.IntegrationTests/TrackingLinkExpiryTests.cs` (CA-6 y CA-7), `FamilyNoticeTests.CA8_spec028_*` (CA-8),
+  `tests/Modules/FleetFlow.Modules.Routes.IntegrationTests/TrackingLinkExpiryTests.cs` (CA-6 y CA-7), `FamilyNoticeTests.CA8_spec028_*` (CA-8), `tests/FleetFlow.IntegrationTests/DemoSeed/DemoSeedTests.cs` (CA14_spec028, datos de demo),
   `frontend/src/app/routes/routes-list/route-editor-page.decisions.spec.ts` (CA-5 y CA-10),
   `frontend/src/app/routes/driver/driver-page.decisions.spec.ts` y `live-map-page.spec.ts` (CA5_spec028) (CA-5),
   `frontend/src/app/routes/family-tracking/family-tracking-page.decisions.spec.ts` (CA-9)
@@ -40,6 +40,7 @@ una spec anterior choca con esta tabla, manda esta spec.
 | Curso siguiente | La oficina genera el nuevo con el mismo botón "Enlace para la familia": siempre sale un token diferente. El pasajero con el enlace caducado aparece sin enlace (`hasTrackingLink = false`) | Sin trabajos automáticos que manden enlaces sin que la oficina lo sepa |
 | Enlaces que ya existen | Caducan al final del curso en el que se crearon (todos los actuales, el 30/06/2027) | La migración calcula la fecha desde `CreatedAt` |
 | Aviso de retraso (025) | El correo no lleva el enlace si está caducado | No mandar un enlace que no funciona |
+| Datos de demo (011) | El cargador crea los documentos antes de asignar rutas e iniciar el viaje, la ITV de 1234KLM pasa a 45 días y, al relanzarlo, renueva los documentos de los autocares de las rutas que caduquen en menos de 14 días. 3456NPR sigue con el seguro caducado para enseñar el bloqueo | Que la demo no se bloquee sola entre el 15 y el 22/12 |
 
 ## Modelo y endpoints
 

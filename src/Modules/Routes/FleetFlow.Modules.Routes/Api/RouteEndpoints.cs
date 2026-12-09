@@ -72,6 +72,10 @@ internal static class RouteEndpoints
             title: "Sin plaza adaptada",
             detail: result.Detail,
             statusCode: StatusCodes.Status409Conflict),
+        RouteFailure.ExpiredDocuments => TypedResults.Problem(
+            title: ExpiredDocuments.Title,
+            detail: result.Detail,
+            statusCode: StatusCodes.Status409Conflict),
         _ => throw new InvalidOperationException($"Resultado sin error inesperado: {result.Failure}"),
     };
 }

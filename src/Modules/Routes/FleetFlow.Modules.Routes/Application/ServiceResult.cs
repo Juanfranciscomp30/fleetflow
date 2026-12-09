@@ -9,7 +9,8 @@ internal enum ServiceFailure
 }
 
 /// <summary>Resultado de un caso de uso de pasajeros o viajes. Los endpoints lo traducen a códigos HTTP.</summary>
-internal sealed record ServiceResult<T>(ServiceFailure Failure, T? Value = default, Dictionary<string, string[]>? Errors = null, string? Detail = null)
+internal sealed record ServiceResult<T>(
+    ServiceFailure Failure, T? Value = default, Dictionary<string, string[]>? Errors = null, string? Detail = null, string? Title = null)
     where T : class
 {
     public static ServiceResult<T> Ok(T value) => new(ServiceFailure.None, value);
@@ -20,5 +21,5 @@ internal sealed record ServiceResult<T>(ServiceFailure Failure, T? Value = defau
 
     public static ServiceResult<T> NotFound() => new(ServiceFailure.NotFound);
 
-    public static ServiceResult<T> Conflict(string detail) => new(ServiceFailure.Conflict, Detail: detail);
+    public static ServiceResult<T> Conflict(string detail, string? title = null) => new(ServiceFailure.Conflict, Detail: detail, Title: title);
 }

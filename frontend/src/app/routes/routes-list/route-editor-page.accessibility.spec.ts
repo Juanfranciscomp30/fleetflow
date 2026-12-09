@@ -51,6 +51,7 @@ describe('RouteEditorPage: pasajeros en silla de ruedas (spec 026)', () => {
         of({ id: 'p3', routeId: 'r1', stopOrder: 1, stopName: 'Plaza', ...body }),
       ),
       vehicles: vi.fn(() => of([{ id: 'v1', plate: '1234ABC' }])),
+      expiredVehicleDocuments: vi.fn(() => of([])),
       drivers: vi.fn(() => of([])),
     };
     TestBed.configureTestingModule({

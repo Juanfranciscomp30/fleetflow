@@ -53,7 +53,7 @@ internal sealed class FamilyTrackingService(
         db.TrackingLinks.Add(link);
         await db.SaveChangesAsync(ct);
         await transaction.CommitAsync(ct);
-        return ServiceResult<TrackingLinkDto>.Ok(new TrackingLinkDto(PublicPath + token));
+        return ServiceResult<TrackingLinkDto>.Ok(new TrackingLinkDto(PublicPath + token, link.ExpiresOn));
     }
 
     public async Task<ServiceResult<TrackingLinkDto>> RevokeAsync(Guid routeId, Guid passengerId, CancellationToken ct)
@@ -70,12 +70,15 @@ internal sealed class FamilyTrackingService(
         return ServiceResult<TrackingLinkDto>.Ok(new TrackingLinkDto(string.Empty));
     }
 
-    /// <summary>Estado para la familia, o null si el token no existe, está revocado o su pasajero o ruta ya no están (404).</summary>
-    public async Task<PublicTrackingDto?> GetPublicAsync(string token, CancellationToken ct)
+    /// <summary>
+    /// Estado para la familia. <see cref="PublicTrackingResult.NotFound"/> si el token no existe, está revocado o su pasajero
+    /// o ruta ya no están (404); <see cref="PublicTrackingResult.Expired"/> si el enlace era de un curso que ya acabó (410, spec 028).
+    /// </summary>
+    public async Task<PublicTrackingResult> GetPublicAsync(string token, CancellationToken ct)
     {
         if (!PassengerTrackingLink.IsWellFormed(token))
         {
-            return null;
+            return PublicTrackingResult.NotFound;
         }
 
         var hash = PassengerTrackingLink.Hash(token);
@@ -84,22 +87,27 @@ internal sealed class FamilyTrackingService(
             .FirstOrDefaultAsync(ct);
         if (tenantId == Guid.Empty)
         {
-            return null;
+            return PublicTrackingResult.NotFound;
         }
 
         // Sin el HttpContext de la petición: si el navegador manda el JWT de otra empresa, no debe mezclarse con la del enlace.
         await using var tenantDb = TenantRoutesDbContext.Create(dbOptions, tenantId);
 
         var link = await tenantDb.TrackingLinks.AsNoTracking().FirstOrDefaultAsync(l => l.TokenHash == hash && l.RevokedAt == null, ct);
+        var now = timeProvider.GetUtcNow();
+        if (link is not null && link.IsExpired(now))
+        {
+            return PublicTrackingResult.Expired;
+        }
+
         var passenger = link is null ? null : await tenantDb.Passengers.AsNoTracking().FirstOrDefaultAsync(p => p.Id == link.PassengerId, ct);
         var route = passenger is null ? null
             : await tenantDb.Routes.AsNoTracking().Include(r => r.Stops).FirstOrDefaultAsync(r => r.Id == passenger.RouteId, ct);
         if (passenger is null || route is null)
         {
-            return null;
+            return PublicTrackingResult.NotFound;
         }
 
-        var now = timeProvider.GetUtcNow();
         var trip = await FindTripAsync(tenantDb, route.Id, now, ct);
         var events = trip?.Events.Where(e => e.PassengerId == passenger.Id).ToList() ?? [];
         var passengerStatus = trip?.StateOf(passenger.Id) ?? PassengerTripStates.Pending;
@@ -137,7 +145,7 @@ internal sealed class FamilyTrackingService(
             : trip.IsInProgress ? PublicTripStatuses.InProgress
             : PublicTripStatuses.Finished;
 
-        return new PublicTrackingDto(
+        return new PublicTrackingResult(new PublicTrackingDto(
             passenger.FirstName,
             route.Name,
             stop?.Name ?? string.Empty,
@@ -150,7 +158,7 @@ internal sealed class FamilyTrackingService(
             events.FirstOrDefault(e => e.Kind == PassengerTripStates.Boarded)?.At,
             events.FirstOrDefault(e => e.Kind == PassengerTripStates.Alighted)?.At,
             signalLost,
-            notice);
+            notice));
     }
 
     /// <summary>
@@ -233,6 +241,14 @@ internal sealed class FamilyTrackingService(
             await db.SaveChangesAsync(ct);
         }
     }
+}
+
+/// <summary>Resultado de la página pública: el estado, o por qué no lo hay (404 o, si el curso del enlace ya acabó, 410).</summary>
+internal sealed record PublicTrackingResult(PublicTrackingDto? State, bool IsExpired = false)
+{
+    public static readonly PublicTrackingResult NotFound = new(State: null);
+
+    public static readonly PublicTrackingResult Expired = new(State: null, IsExpired: true);
 }
 
 /// <summary>Acceso a un HttpContext que nunca existe: para un <see cref="TenantContext"/> fijado a mano, ajeno al JWT de la petición.</summary>

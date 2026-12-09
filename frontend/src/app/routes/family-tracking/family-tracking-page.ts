@@ -54,6 +54,8 @@ export class FamilyTrackingPage implements AfterViewInit {
 
   protected readonly state = signal<PublicTracking | null>(null);
   protected readonly invalid = signal(false);
+  /** Spec 028: 410, el enlace era de un curso que ya acabó. */
+  protected readonly expired = signal(false);
   protected readonly failed = signal(false);
 
   protected readonly companyInitial = computed(
@@ -86,6 +88,10 @@ export class FamilyTrackingPage implements AfterViewInit {
           this.api.get(this.token).pipe(
             catchError((err: unknown) => {
               if (err instanceof HttpErrorResponse && err.status === 404) {
+                this.invalid.set(true);
+              } else if (err instanceof HttpErrorResponse && err.status === 410) {
+                // Spec 028: el enlace era del curso pasado; tampoco vuelve a valer.
+                this.expired.set(true);
                 this.invalid.set(true);
               } else {
                 // Un fallo puntual (red, 429) no borra lo que ya se ve: se reintenta en el siguiente ciclo.

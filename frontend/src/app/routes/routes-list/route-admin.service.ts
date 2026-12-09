@@ -61,9 +61,10 @@ export class RouteAdminService {
   /** Spec 028: documentos caducados de los autocares (los del conductor no bloquean la asignación). */
   expiredVehicleDocuments(): Observable<ExpiredVehicleDocument[]> {
     return this.http
-      .get<
-        (Omit<ExpiredVehicleDocument, 'vehicleId'> & { vehicleId: string | null })[]
-      >('/api/fleet/documents', { params: { status: 'Expired' } })
+      .get<(Omit<ExpiredVehicleDocument, 'vehicleId'> & { vehicleId: string | null })[]>(
+        '/api/fleet/documents',
+        { params: { status: 'Expired' } },
+      )
       .pipe(
         map((documents) =>
           documents.flatMap(({ vehicleId, type, expiresOn }) =>

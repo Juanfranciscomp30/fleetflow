@@ -14,6 +14,9 @@ internal enum RouteFailure
 
     /// <summary>El vehículo no tiene plazas de silla suficientes para los pasajeros que las necesitan (spec 026).</summary>
     NotEnoughWheelchairSpaces,
+
+    /// <summary>El vehículo tiene algún documento caducado y no puede trabajar (spec 028).</summary>
+    ExpiredDocuments,
 }
 
 /// <summary>Resultado de un caso de uso de rutas. Los endpoints lo traducen a códigos HTTP.</summary>
@@ -36,4 +39,6 @@ internal sealed record RouteResult(RouteFailure Failure, RouteDto? Route = null,
     public static RouteResult NotEnoughWheelchairSpaces(int available, int needed) => new(
         RouteFailure.NotEnoughWheelchairSpaces,
         Detail: $"El vehículo tiene {available} {(available == 1 ? "plaza adaptada" : "plazas adaptadas")} y la ruta necesita {needed}");
+
+    public static RouteResult ExpiredDocuments(string detail) => new(RouteFailure.ExpiredDocuments, Detail: detail);
 }
