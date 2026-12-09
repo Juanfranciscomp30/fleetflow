@@ -1,3 +1,4 @@
+using FleetFlow.Modules.Fleet.Contracts.Vehicles;
 using FleetFlow.Modules.Routes.Contracts.Routes;
 using FleetFlow.Modules.Routes.Contracts.Tracking;
 using FleetFlow.Modules.Routes.Contracts.Trips;
@@ -15,7 +16,7 @@ namespace FleetFlow.Modules.Routes.Application;
 /// Casos de uso de viajes (spec 006). El filtro global limita a la empresa actual; además, un conductor
 /// solo ve y opera las rutas y viajes que tiene asignados (para él, lo demás no existe: 404).
 /// </summary>
-internal sealed class TripService(RoutesDbContext db, CurrentUser currentUser, TimeProvider timeProvider)
+internal sealed class TripService(RoutesDbContext db, CurrentUser currentUser, TimeProvider timeProvider, IVehicleDirectory vehicles)
 {
     private const string AlreadyInProgress = "La ruta ya tiene un viaje en curso.";
 
@@ -60,6 +61,12 @@ internal sealed class TripService(RoutesDbContext db, CurrentUser currentUser, T
         if (await db.Trips.AnyAsync(t => t.RouteId == routeId && t.Status == TripStatuses.InProgress, ct))
         {
             return ServiceResult<TripDto>.Conflict(AlreadyInProgress);
+        }
+
+        // Spec 028: un autocar con un documento caducado no sale (lo pide igual el conductor que la oficina).
+        if (await ExpiredDocuments.BlockReasonAsync(vehicles, route.VehicleId, assigning: false, ct) is { } reason)
+        {
+            return ServiceResult<TripDto>.Conflict(reason, ExpiredDocuments.Title);
         }
 
         var now = timeProvider.GetUtcNow();

@@ -76,6 +76,7 @@ internal sealed class PassengerTrackingLinkConfiguration : IEntityTypeConfigurat
         builder.Property(l => l.Id).ValueGeneratedNever();
         builder.Property(l => l.TokenHash).HasMaxLength(64).IsRequired();
         builder.HasIndex(l => l.TokenHash).IsUnique();
+        builder.Ignore(l => l.ExpiresOn);
 
         // Como mucho un enlace activo por pasajero (spec 021).
         builder.HasIndex(l => l.PassengerId).IsUnique().HasFilter("\"RevokedAt\" IS NULL");

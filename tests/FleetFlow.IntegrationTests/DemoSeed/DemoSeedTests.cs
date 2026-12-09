@@ -204,6 +204,26 @@ public sealed class DemoSeedTests(FleetFlowApiFactory factory) : IClassFixture<F
         Assert.Equal("Lucía Navarro", Assert.Single(passengers!, p => p.HasTrackingLink).FullName);
     }
 
+    /// <summary>Spec 028: con un papel caducado el autocar no sale; relanzar el cargador lo renueva para que la demo siga funcionando.</summary>
+    [Fact]
+    public async Task CA14_spec028_Relanzar_renueva_los_documentos_caducados_de_los_autocares_de_las_rutas()
+    {
+        var client = await SeedAndLoginAsync();
+        var itv = (await client.GetFromJsonAsync<List<ComplianceDocumentDto>>("/api/fleet/documents"))!
+            .Single(d => d.VehiclePlate == "1234KLM" && d.Type == ComplianceDocumentType.Itv);
+        var yesterday = itv.ExpiresOn.AddDays(-itv.DaysLeft - 1);
+        (await client.PutAsJsonAsync($"/api/fleet/documents/{itv.Id}",
+            new SaveComplianceDocumentRequest(itv.Type, itv.VehicleId, null, itv.Reference, yesterday))).EnsureSuccessStatusCode();
+
+        await new DemoDataSeeder(factory.CreateClient(), Password).SeedAsync();
+
+        var renewed = (await client.GetFromJsonAsync<List<ComplianceDocumentDto>>("/api/fleet/documents"))!.Single(d => d.Id == itv.Id);
+        Assert.True(renewed.DaysLeft >= 14, $"La ITV de la ruta escolar sigue caducando en {renewed.DaysLeft} días");
+        Assert.Contains(
+            (await client.GetFromJsonAsync<List<ComplianceDocumentDto>>("/api/fleet/documents"))!,
+            d => d.VehiclePlate == "3456NPR" && d.Status == ComplianceStatus.Expired);
+    }
+
     /// <summary>Ejecuta el cargador (idempotente) y devuelve un cliente autenticado como el admin de demo.</summary>
     private async Task<HttpClient> SeedAndLoginAsync()
     {

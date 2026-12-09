@@ -126,3 +126,13 @@ label.checkbox {
     min-height: auto;
   }
 }
+
+/* Spec 028: por qué no se puede asignar el autocar elegido (plaza adaptada o documentación caducada). */
+.assign-blocked {
+  margin: var(--ff-space-3) 0 0;
+  padding: var(--ff-space-2) var(--ff-space-3);
+  border: 1px solid color-mix(in srgb, var(--ff-warning-text) 25%, transparent);
+  border-radius: var(--ff-radius-md);
+  background: var(--ff-warning-bg);
+  color: var(--ff-warning-text);
+}

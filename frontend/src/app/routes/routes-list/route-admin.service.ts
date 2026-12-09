@@ -9,6 +9,7 @@ import {
   RouteSummary,
   SavePassenger,
   SaveRoute,
+  ExpiredVehicleDocument,
   VehicleOption,
 } from './route-admin.models';
 
@@ -57,6 +58,22 @@ export class RouteAdminService {
     return this.http.get<VehicleOption[]>('/api/fleet/vehicles');
   }
 
+  /** Spec 028: documentos caducados de los autocares (los del conductor no bloquean la asignación). */
+  expiredVehicleDocuments(): Observable<ExpiredVehicleDocument[]> {
+    return this.http
+      .get<(Omit<ExpiredVehicleDocument, 'vehicleId'> & { vehicleId: string | null })[]>(
+        '/api/fleet/documents',
+        { params: { status: 'Expired' } },
+      )
+      .pipe(
+        map((documents) =>
+          documents.flatMap(({ vehicleId, type, expiresOn }) =>
+            vehicleId ? [{ vehicleId, type, expiresOn }] : [],
+          ),
+        ),
+      );
+  }
+
   /** Solo los usuarios con rol Driver. */
   drivers(): Observable<CompanyUser[]> {
     return this.http
@@ -65,8 +82,12 @@ export class RouteAdminService {
   }
 
   /** Genera (o regenera) el enlace de seguimiento para la familia (spec 021): el anterior deja de valer. */
-  trackingLink(routeId: string, passengerId: string): Observable<{ url: string }> {
-    return this.http.post<{ url: string }>(
+  /** Spec 021; `expiresOn` (spec 028) es el último día del curso en que vale el enlace. */
+  trackingLink(
+    routeId: string,
+    passengerId: string,
+  ): Observable<{ url: string; expiresOn?: string }> {
+    return this.http.post<{ url: string; expiresOn?: string }>(
       `/api/routes/${routeId}/passengers/${passengerId}/tracking-link`,
       null,
     );

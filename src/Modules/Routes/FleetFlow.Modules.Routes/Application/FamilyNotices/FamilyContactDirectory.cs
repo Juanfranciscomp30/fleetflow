@@ -9,7 +9,8 @@ namespace FleetFlow.Modules.Routes.Application.FamilyNotices;
 /// Familias con correo de los pasajeros activos de una ruta y su enlace de seguimiento (spec 025). Avisa a todas,
 /// tengan o no <c>NotifyBoarding</c>: un retraso importa a todas las familias.
 /// </summary>
-internal sealed class FamilyContactDirectory(DbContextOptions<RoutesDbContext> dbOptions, TrackingTokens tokens) : IFamilyContactDirectory
+internal sealed class FamilyContactDirectory(DbContextOptions<RoutesDbContext> dbOptions, TrackingTokens tokens, TimeProvider timeProvider)
+    : IFamilyContactDirectory
 {
     public async Task<RouteFamilyContactsDto?> GetAsync(Guid tenantId, Guid routeId, CancellationToken ct)
     {
@@ -27,8 +28,10 @@ internal sealed class FamilyContactDirectory(DbContextOptions<RoutesDbContext> d
             .ToListAsync(ct);
         var ids = passengers.Select(p => p.Id).ToList();
         // Debería haber como mucho uno activo por pasajero; si hubiera más, vale el más reciente.
+        // Spec 028: un enlace del curso pasado no se manda (ya no funciona).
+        var now = timeProvider.GetUtcNow();
         var links = (await db.TrackingLinks.AsNoTracking()
-                .Where(l => ids.Contains(l.PassengerId) && l.RevokedAt == null)
+                .Where(l => ids.Contains(l.PassengerId) && l.RevokedAt == null && l.ExpiresAt > now)
                 .ToListAsync(ct))
             .GroupBy(l => l.PassengerId)
             .ToDictionary(g => g.Key, g => g.MaxBy(l => l.CreatedAt)!);

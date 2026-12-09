@@ -98,7 +98,7 @@ public sealed class DemoDataSeeder(HttpClient http, string password)
     /// </summary>
     private static readonly (string? Plate, ComplianceDocumentType Type, string Reference, int DaysLeft)[] Documents =
     [
-        ("1234KLM", ComplianceDocumentType.Itv, "ITV-2026-118", 12),
+        ("1234KLM", ComplianceDocumentType.Itv, "ITV-2026-118", 45),
         ("1234KLM", ComplianceDocumentType.Insurance, "Póliza 55-4410", 200),
         ("5678LMN", ComplianceDocumentType.Itv, "ITV-2026-342", 150),
         ("5678LMN", ComplianceDocumentType.Tachograph, "TAC-7781", 25),
@@ -108,6 +108,12 @@ public sealed class DemoDataSeeder(HttpClient http, string password)
         (null, ComplianceDocumentType.DrivingLicence, "Carnet D", 400),
         (null, ComplianceDocumentType.Cap, "CAP 2021", 20),
     ];
+
+    /// <summary>
+    /// Spec 028: un autocar con un documento caducado no puede salir ni asignarse. Los documentos de los autocares de las
+    /// rutas de demo que caduquen antes de estos días se renuevan al relanzar el cargador, para que la demo no se bloquee.
+    /// </summary>
+    private const int RenewRouteDocumentsWithinDays = 14;
 
     /// <summary>Presupuestos (spec 024): cliente, origen, destino, pasajeros, líneas y hasta qué estado se llevan.</summary>
     private static readonly (string Customer, string Origin, string Destination, int Passengers, QuoteLineRequest[] Lines, QuoteStatus Status)[] Quotes =
@@ -139,11 +145,12 @@ public sealed class DemoDataSeeder(HttpClient http, string password)
         await EnsureUsersAsync(cancellationToken);
         var vehicleIds = await EnsureVehiclesAsync(cancellationToken);
         await EnsureIncidentsAsync(vehicleIds, cancellationToken);
+        // Antes de asignar rutas e iniciar el viaje: con un documento caducado la API los bloquea (spec 028).
+        await EnsureDocumentsAsync(vehicleIds, cancellationToken);
         var routeIds = await EnsureRoutesAsync(vehicleIds, cancellationToken);
         await EnsurePassengersAsync(routeIds, cancellationToken);
         await EnsureActiveTripAsync(routeIds[TripRouteName], cancellationToken);
         await EnsureBillingAsync(cancellationToken);
-        await EnsureDocumentsAsync(vehicleIds, cancellationToken);
         await EnsureQuotesAsync(cancellationToken);
         var trackingUrl = await EnsureTrackingLinkAsync(routeIds[TripRouteName], cancellationToken);
         return new DemoSeedResult(trackingUrl);
@@ -327,19 +334,27 @@ public sealed class DemoDataSeeder(HttpClient http, string password)
     {
         var driverId = (await GetAsync<List<UserResponse>>("/api/users", ct)).Single(u => u.Email.Equals(DriverEmail, StringComparison.OrdinalIgnoreCase)).Id;
         var existing = (await GetAsync<List<ComplianceDocumentDto>>("/api/fleet/documents", ct))
-            .Select(d => (d.Type, d.VehicleId, d.DriverUserId)).ToHashSet();
+            .GroupBy(d => (d.Type, d.VehicleId, d.DriverUserId)).ToDictionary(g => g.Key, g => g.First());
+        var routePlates = DemoRoutes.Select(r => r.Plate).ToHashSet(StringComparer.OrdinalIgnoreCase);
         var today = TodayInMadrid();
 
         foreach (var document in Documents)
         {
             Guid? vehicleId = document.Plate is null ? null : vehicleIds[document.Plate];
             Guid? driverUserId = document.Plate is null ? driverId : null;
-            if (existing.Contains((document.Type, vehicleId, driverUserId)))
+            var request = new SaveComplianceDocumentRequest(document.Type, vehicleId, driverUserId, document.Reference, today.AddDays(document.DaysLeft));
+            if (existing.TryGetValue((document.Type, vehicleId, driverUserId), out var current))
             {
+                // Los autocares de las rutas no pueden quedarse con papeles caducados (spec 028): se renuevan como en la demo.
+                if (document.Plate is not null && routePlates.Contains(document.Plate) && current.DaysLeft < RenewRouteDocumentsWithinDays)
+                {
+                    var renewed = await http.PutAsJsonAsync($"/api/fleet/documents/{current.Id}", request, ct);
+                    await EnsureSuccessAsync(renewed, $"renovar el documento {document.Reference}", ct);
+                }
+
                 continue;
             }
 
-            var request = new SaveComplianceDocumentRequest(document.Type, vehicleId, driverUserId, document.Reference, today.AddDays(document.DaysLeft));
             var response = await http.PostAsJsonAsync("/api/fleet/documents", request, ct);
             await EnsureSuccessAsync(response, $"crear el documento {document.Reference}", ct);
         }

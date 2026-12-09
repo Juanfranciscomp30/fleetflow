@@ -72,6 +72,9 @@ namespace FleetFlow.Modules.Routes.Infrastructure.Persistence.Migrations
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<DateTimeOffset>("ExpiresAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<Guid>("PassengerId")
                         .HasColumnType("uuid");
 

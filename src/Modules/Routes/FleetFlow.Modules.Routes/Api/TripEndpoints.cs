@@ -107,7 +107,15 @@ internal static class TripEndpoints
     public static void MapPublicTrackingEndpoints(this IEndpointRouteBuilder endpoints)
     {
         endpoints.MapGet("/api/public/tracking/{token}", async (string token, FamilyTrackingService service, CancellationToken ct) =>
-                await service.GetPublicAsync(token, ct) is { } state ? Results.Ok(state) : Results.NotFound())
+                await service.GetPublicAsync(token, ct) switch
+                {
+                    { State: { } state } => Results.Ok(state),
+                    { IsExpired: true } => TypedResults.Problem(
+                        title: "Enlace caducado",
+                        detail: "Este enlace era del curso pasado y ya no funciona. Pide a la empresa el enlace del curso nuevo.",
+                        statusCode: StatusCodes.Status410Gone),
+                    _ => Results.NotFound(),
+                })
             .AllowAnonymous()
             .RequireRateLimiting(RoutesModule.PublicTrackingRateLimit)
             .WithTags("Routes");
@@ -119,7 +127,7 @@ internal static class TripEndpoints
         ServiceFailure.None => onSuccess(result.Value!),
         ServiceFailure.Invalid => TypedResults.ValidationProblem(result.Errors!),
         ServiceFailure.NotFound => TypedResults.NotFound(),
-        ServiceFailure.Conflict => TypedResults.Problem(title: "Operación no permitida", detail: result.Detail, statusCode: StatusCodes.Status409Conflict),
+        ServiceFailure.Conflict => TypedResults.Problem(title: result.Title ?? "Operación no permitida", detail: result.Detail, statusCode: StatusCodes.Status409Conflict),
         _ => throw new InvalidOperationException($"Resultado inesperado: {result.Failure}"),
     };
 }

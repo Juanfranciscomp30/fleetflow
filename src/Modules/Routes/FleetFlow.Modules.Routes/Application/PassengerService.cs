@@ -25,8 +25,10 @@ internal sealed class PassengerService(RoutesDbContext db, TimeProvider timeProv
 
         var passengers = await db.Passengers.AsNoTracking().Where(p => p.RouteId == routeId).ToListAsync(ct);
         var ids = passengers.Select(p => p.Id).ToList();
+        // Spec 028: un enlace del curso pasado ya no cuenta; la oficina tiene que generar el del curso nuevo.
+        var now = timeProvider.GetUtcNow();
         var withLink = (await db.TrackingLinks.AsNoTracking()
-            .Where(l => ids.Contains(l.PassengerId) && l.RevokedAt == null)
+            .Where(l => ids.Contains(l.PassengerId) && l.RevokedAt == null && l.ExpiresAt > now)
             .Select(l => l.PassengerId)
             .ToListAsync(ct)).ToHashSet();
         return ServiceResult<IReadOnlyList<PassengerDto>>.Ok(passengers

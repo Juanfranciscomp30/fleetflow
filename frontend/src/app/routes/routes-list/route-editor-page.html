@@ -124,10 +124,10 @@
         <div class="form-grid">
           <label>
             Vehículo
-            <select id="vehicle" (change)="vehicleId.set($any($event.target).value)">
+            <select id="vehicle" (change)="chooseVehicle($any($event.target).value)">
               <option value="" [selected]="vehicleId() === ''">Sin asignar</option>
               @for (v of vehicleOptions(); track v.id) {
-                <option [value]="v.id" [selected]="vehicleId() === v.id">{{ v.plate }}</option>
+                <option [value]="v.id" [selected]="vehicleId() === v.id">{{ v.label }}</option>
               }
             </select>
           </label>
@@ -141,8 +141,17 @@
             </select>
           </label>
         </div>
+        @if (assignBlock(); as reason) {
+          <p class="assign-blocked" role="alert">{{ reason }}</p>
+        }
         <div class="form-actions">
-          <button type="button" [disabled]="busy() || !ready()" (click)="assign()">Asignar</button>
+          <button
+            type="button"
+            [disabled]="busy() || !ready() || !!assignBlock()"
+            (click)="assign()"
+          >
+            Asignar
+          </button>
         </div>
       </div>
 

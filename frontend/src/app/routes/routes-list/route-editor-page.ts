@@ -16,8 +16,10 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { catchError, Observable, of, Subscription } from 'rxjs';
 import { Icon } from '../../design/icon';
 import { ToastService } from '../../design/toast.service';
+import { ComplianceDocumentType, DOCUMENT_TYPES } from '../../fleet/documents/compliance-document';
 import {
   CompanyUser,
+  ExpiredVehicleDocument,
   Passenger,
   RouteDetail,
   SaveRoute,
@@ -115,12 +117,43 @@ export class RouteEditorPage implements OnInit {
     () => !this.loading() && (!this.routeId() || this.version() !== undefined),
   );
 
+  /** Spec 028: documentos caducados de los autocares; con alguno, el autocar no se puede asignar. */
+  protected readonly expiredDocuments = signal<ExpiredVehicleDocument[]>([]);
+  /** Spec 028: 409 de la API al asignar (sin plaza adaptada o documentación caducada), junto al botón. */
+  private readonly assignConflict = signal<{ vehicleId: string; detail: string } | null>(null);
+
+  /** Pasajeros de la ruta que necesitan plaza de silla de ruedas (spec 026). */
+  private readonly wheelchairNeeded = computed(
+    () => this.passengers().filter((p) => p.needsWheelchairSpace).length,
+  );
+
   protected readonly vehicleOptions = computed(() =>
     withCurrent(this.vehicles(), this.assignedVehicleId(), (id) => ({
       id,
       plate: 'Vehículo asignado',
-    })),
+    })).map((v) => {
+      const block = this.blockOf(v);
+      return { ...v, label: block ? `${v.plate} · ${block.short}` : v.plate };
+    }),
   );
+
+  /**
+   * Specs 026 y 028: por qué no se puede asignar el autocar elegido, o null. Como en la API, solo cuenta al cambiar
+   * de autocar: el que ya tiene la ruta se puede volver a guardar (p. ej. para cambiar solo el conductor).
+   */
+  protected readonly assignBlock = computed(() => {
+    const id = this.vehicleId();
+    const vehicle = this.vehicles().find((v) => v.id === id);
+    const conflict = this.assignConflict();
+    if (conflict && conflict.vehicleId === id) {
+      // El detalle de "Documentación caducada" ya nombra el autocar; el de plaza adaptada no.
+      return conflict.detail.startsWith('El autocar ')
+        ? conflict.detail
+        : `No se puede asignar ${vehicle?.plate ?? 'este autocar'}: ${lowerFirst(conflict.detail)}`;
+    }
+    const block = vehicle ? this.blockOf(vehicle) : null;
+    return block ? `No se puede asignar ${vehicle!.plate}: ${block.reason}` : null;
+  });
   protected readonly driverOptions = computed(() =>
     withCurrent(this.drivers(), this.assignedDriverId(), (id) => ({
       id,
@@ -203,8 +236,46 @@ export class RouteEditorPage implements OnInit {
     this.loadPassengers(id);
   }
 
+  /** Motivo por el que un autocar no se puede asignar a esta ruta (spec 028 y 026), o null. */
+  private blockOf(vehicle: VehicleOption): { short: string; reason: string } | null {
+    if (vehicle.id === this.assignedVehicleId()) {
+      return null;
+    }
+    const expired = this.expiredDocuments().filter((d) => d.vehicleId === vehicle.id);
+    if (expired.length > 0) {
+      const list = expired
+        .map((d) => `${documentLabel(d.type)} del ${spanishDate(d.expiresOn)}`)
+        .join(', ');
+      return {
+        short: 'documentación caducada',
+        reason: `tiene la documentación caducada (${list}). Renuévala en Flota.`,
+      };
+    }
+    const needed = this.wheelchairNeeded();
+    const spaces = vehicle.wheelchairSpaces ?? 0;
+    if (needed > 0 && vehicle.wheelchairSpaces !== undefined && spaces < needed) {
+      return {
+        short: 'sin plaza adaptada',
+        reason: `tiene ${spaces} ${spaces === 1 ? 'plaza adaptada' : 'plazas adaptadas'} y la ruta necesita ${needed}.`,
+      };
+    }
+    return null;
+  }
+
+  protected chooseVehicle(id: string): void {
+    this.vehicleId.set(id);
+    this.assignConflict.set(null);
+  }
+
   /** Vehículos y conductores para los selectores; si fallan, se vuelven a pedir al recargar. */
   private loadLookups(): void {
+    this.api
+      .expiredVehicleDocuments()
+      .pipe(
+        catchError(() => of([])),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe((d) => this.expiredDocuments.set(d));
     this.api
       .vehicles()
       .pipe(
@@ -315,7 +386,7 @@ export class RouteEditorPage implements OnInit {
 
   protected assign(): void {
     const id = this.routeId();
-    if (!id || !this.ready()) {
+    if (!id || !this.ready() || this.assignBlock()) {
       return;
     }
 
@@ -333,7 +404,7 @@ export class RouteEditorPage implements OnInit {
         this.assignedVehicleId.set(route.vehicleId ?? '');
         this.assignedDriverId.set(route.driverId ?? '');
       },
-      { offerReload: true },
+      { offerReload: true, inlineConflictFor: body.vehicleId ?? '' },
     );
   }
 
@@ -382,7 +453,7 @@ export class RouteEditorPage implements OnInit {
   protected copyTrackingLink(passenger: Passenger): void {
     const id = this.routeId();
     if (id) {
-      this.run(this.api.trackingLink(id, passenger.id), ({ url }) => {
+      this.run(this.api.trackingLink(id, passenger.id), ({ url, expiresOn }) => {
         const full = `${location.origin}${url}`;
         this.passengers.update((list) =>
           list.map((p) => (p.id === passenger.id ? { ...p, hasTrackingLink: true } : p)),
@@ -392,9 +463,13 @@ export class RouteEditorPage implements OnInit {
           this.toast.error(`Copia este enlace para la familia: ${full}`);
           return;
         }
+        // Spec 028: el enlace vale hasta el final del curso.
+        const validity = expiresOn
+          ? ` (válido hasta el ${spanishDate(expiresOn)}, fin de curso)`
+          : '';
         navigator.clipboard
           .writeText(full)
-          .then(() => this.toast.success(`Enlace de ${passenger.fullName} copiado`))
+          .then(() => this.toast.success(`Enlace de ${passenger.fullName} copiado${validity}`))
           .catch(() => this.toast.error(`No se pudo copiar. Enlace: ${full}`));
       });
     }
@@ -539,7 +614,7 @@ export class RouteEditorPage implements OnInit {
   private run<T>(
     call: Observable<T>,
     onSuccess: (result: T) => void,
-    options: { offerReload?: boolean; onDone?: () => void } = {},
+    options: { offerReload?: boolean; onDone?: () => void; inlineConflictFor?: string } = {},
   ): void {
     this.busy.set(true);
     this.error.set(null);
@@ -553,17 +628,49 @@ export class RouteEditorPage implements OnInit {
       error: (err: unknown) => {
         this.busy.set(false);
         options.onDone?.();
+        // Specs 026 y 028: el autocar no se puede asignar. El motivo va junto al botón "Asignar", no arriba.
+        const title = (
+          err instanceof HttpErrorResponse ? (err.error as { title?: string } | null) : null
+        )?.title;
+        if (
+          options.inlineConflictFor !== undefined &&
+          err instanceof HttpErrorResponse &&
+          err.status === 409 &&
+          (title === NO_WHEELCHAIR_SPACE || title === EXPIRED_DOCUMENTS)
+        ) {
+          this.assignConflict.set({ vehicleId: options.inlineConflictFor, detail: describe(err) });
+          return;
+        }
         this.error.set(describe(err));
         this.canReload.set(
           !!options.offerReload &&
             err instanceof HttpErrorResponse &&
             err.status === 409 &&
             // Spec 026: faltar plazas de silla no se arregla recargando.
-            err.error?.title !== 'Sin plaza adaptada',
+            title !== NO_WHEELCHAIR_SPACE,
         );
       },
     });
   }
+}
+
+const NO_WHEELCHAIR_SPACE = 'Sin plaza adaptada';
+const EXPIRED_DOCUMENTS = 'Documentación caducada';
+
+function lowerFirst(text: string): string {
+  return text.charAt(0).toLowerCase() + text.slice(1);
+}
+
+/** "2026-12-03" → "03/12/2026". */
+function spanishDate(iso: string): string {
+  const [year, month, day] = iso.slice(0, 10).split('-');
+  return `${day}/${month}/${year}`;
+}
+
+/** "ITV", "seguro", "tacógrafo": en minúscula salvo la sigla. */
+function documentLabel(type: string): string {
+  const label = DOCUMENT_TYPES[type as ComplianceDocumentType] ?? type;
+  return label === label.toUpperCase() ? label : label.toLowerCase();
 }
 
 /** La hora no se ha tocado y la original lleva segundos que el campo "HH:mm" perdería. */

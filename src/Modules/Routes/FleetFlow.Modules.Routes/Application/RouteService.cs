@@ -133,9 +133,14 @@ internal sealed class RouteService(
             return RouteResult.ConcurrentUpdate;
         }
 
-        // Spec 026: solo se comprueba al cambiar de vehículo; con el mismo, cambiar el conductor no se bloquea.
+        // Specs 026 y 028: solo se comprueba al cambiar de vehículo; con el mismo, cambiar el conductor no se bloquea.
         if (request.VehicleId is { } vehicleId && vehicleId != route.VehicleId)
         {
+            if (await ExpiredDocuments.BlockReasonAsync(vehicleDirectory, vehicleId, assigning: true, ct) is { } reason)
+            {
+                return RouteResult.ExpiredDocuments(reason);
+            }
+
             var needed = await db.Passengers.CountAsync(p => p.RouteId == id && p.NeedsWheelchairSpace, ct);
             if (needed > 0)
             {

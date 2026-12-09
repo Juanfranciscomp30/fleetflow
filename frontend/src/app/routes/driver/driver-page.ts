@@ -501,6 +501,10 @@ export class DriverPage implements OnInit {
         if (!(err instanceof HttpErrorResponse) || !reloadOn.includes(err.status)) {
           return;
         }
+        // Spec 028: el autocar tiene documentos caducados. No hay otro viaje que mostrar: recargar borraría el motivo.
+        if ((err.error as { title?: string } | null)?.title === EXPIRED_DOCUMENTS) {
+          return;
+        }
         if (err.status === 404) {
           // La ruta o el viaje ya no son suyos: se vuelven a pedir sus rutas antes de ofrecer nada.
           this.loadingTrip.set(true);
@@ -512,6 +516,9 @@ export class DriverPage implements OnInit {
     });
   }
 }
+
+/** Título del 409 de la API cuando el autocar tiene documentos caducados (spec 028). */
+const EXPIRED_DOCUMENTS = 'Documentación caducada';
 
 function describe(err: unknown): string {
   if (err instanceof HttpErrorResponse) {

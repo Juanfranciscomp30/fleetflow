@@ -7,7 +7,12 @@
     </div>
   </header>
 
-  @if (invalid()) {
+  @if (expired()) {
+    <section class="card card-body empty-state" role="alert">
+      <h2>Este enlace era del curso pasado y ya no funciona</h2>
+      <p>Pide a la empresa el enlace del curso nuevo.</p>
+    </section>
+  } @else if (invalid()) {
     <section class="card card-body empty-state" role="alert">
       <h2>Este enlace ya no es válido</h2>
       <p>Pide uno nuevo a la empresa de transporte.</p>

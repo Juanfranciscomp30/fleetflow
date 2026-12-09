@@ -114,6 +114,7 @@ describe('RouteEditorPage (spec 016, CA-2 a CA-6)', () => {
       removePassenger: vi.fn(() => of(null)),
       trackingLink: vi.fn(() => of({ url: '/seguimiento/abc' })),
       vehicles: vi.fn(() => of([{ id: 'v1', plate: '1234ABC' }])),
+      expiredVehicleDocuments: vi.fn(() => of([])),
       drivers: vi.fn(() =>
         of([{ id: 'u2', email: 'c@x.es', fullName: 'Carlos Ruiz', role: 'Driver' }]),
       ),
