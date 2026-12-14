@@ -3,7 +3,7 @@
 [![CI](https://github.com/Juanfranciscomp30/fleetflow/actions/workflows/ci.yml/badge.svg)](https://github.com/Juanfranciscomp30/fleetflow/actions/workflows/ci.yml)
 ![.NET 10](https://img.shields.io/badge/.NET-10-512BD4)
 ![Angular](https://img.shields.io/badge/Angular-22-DD0031)
-![Tests](https://img.shields.io/badge/tests-764%20en%20verde-2ea44f)
+![Tests](https://img.shields.io/badge/tests-804%20en%20verde-2ea44f)
 
 **Plataforma SaaS multiempresa para pymes de transporte**: rutas, flota, pasajeros, incidencias, presupuestos y facturación en un solo sitio, con app móvil para el conductor y un enlace de seguimiento para las familias.
 
@@ -182,7 +182,7 @@ docs/specs/                   Specs con criterios de aceptación
 
 ## Calidad y tests
 
-**764 tests en verde**: 420 de backend y 344 de frontend. El CI de GitHub Actions los pasa en cada PR, y `main` está protegida: solo entra código por PR con el CI en verde.
+**804 tests en verde**: 441 de backend y 363 de frontend. El CI de GitHub Actions los pasa en cada PR, y `main` está protegida: solo entra código por PR con el CI en verde.
 
 | Tipo | Herramienta | Qué comprueba |
 |---|---|---|
@@ -198,10 +198,10 @@ Cada test está ligado a un criterio de aceptación de su spec (`CA-1`, `CA-2`�
 
 FleetFlow se desarrolla con **IA como herramienta de ingeniería, no como funcionalidad del producto**:
 
-1. **Spec primero** (Spec-Driven Development): cada funcionalidad empieza con una spec en [`docs/specs/`](docs/specs/) con criterios de aceptación *Dado / Cuando / Entonces*. Hay [26 specs](docs/specs/README.md), todas implementadas.
+1. **Spec primero** (Spec-Driven Development): cada funcionalidad empieza con una spec en [`docs/specs/`](docs/specs/) con criterios de aceptación *Dado / Cuando / Entonces*. Hay [27 specs](docs/specs/README.md), todas implementadas.
 2. **Tests en rojo** (TDD): un test por criterio, que falla antes de escribir la implementación. Se ve en el historial: por ejemplo, el commit `(ROJO)` de la spec 000 introduce una violación de arquitectura que los tests detectan, y el siguiente la corrige.
 3. **Implementación con Claude Code**, guiada por [`CLAUDE.md`](CLAUDE.md), que fija el stack, las reglas de arquitectura y el flujo de trabajo.
-4. **Revisión y CI**: cada PR se revisa contra su spec y solo se fusiona con el CI en verde (build, 764 tests e imagen Docker). Las decisiones de producto y de arquitectura las tomo yo.
+4. **Revisión y CI**: cada PR se revisa contra su spec y solo se fusiona con el CI en verde (build, 804 tests e imagen Docker). Las decisiones de producto y de arquitectura las tomo yo.
 
 El objetivo es entregar rápido sin renunciar a la calidad: la IA acelera la escritura, y las specs, los tests y la revisión garantizan que lo escrito es lo que se pidió.
 
